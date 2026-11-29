@@ -30,7 +30,7 @@ Staff screens (`apps/mobile/src/app/(staff)/`) use the same Garden kit, tokens, 
 
 ## Wiring
 - **Toast host:** `src/app/(staff)/_layout.tsx` wraps everything in `GardenToastProvider`, outside `BottomSheetModalProvider`, exactly like `(tabs)/_layout.tsx`. `useToast()` works on every staff screen.
-- **Tab bar + More:** the staff layout uses the shared `GardenTabBar` (`features/navigation/garden`) with `STAFF_TABS`, the shared `useUnreadMessages` badge, and `StaffMoreSheet` (`features/staff-more`). The More sheet's tiles and rows come from `features/more/garden/MoreTiles.tsx`, shared with the parent sheet. A new staff destination gets a `MoreItem` with a `routeName` so the More tab lights up and the tile shows "you're here".
+- **Tab bar + More:** the staff layout uses the shared `GardenTabBar` (`features/navigation/garden`) with `STAFF_TABS` (Home / Students / To-Dos / Messages / More; Attendance lives in More), a `badges` map keyed by tab name (`messages` from the shared `useUnreadMessages`, `todos` from `features/staff-todos/useMyOpenTodos`, which the To-Dos screen also publishes to so ticks move the badge instantly), and `StaffMoreSheet` (`features/staff-more`). The More sheet's tiles and rows come from `features/more/garden/MoreTiles.tsx`, shared with the parent sheet. A new staff destination gets a `MoreItem` with a `routeName` so the More tab lights up and the tile shows "you're here".
 - **Read-only preview** is a parent-side concept, so staff screens don't need `useWriteGuard`.
 - **External staff sheets** spread `gardenSheetChrome` and use Bricolage titles:
   - `StaffWeekActivityPrefsSheet`

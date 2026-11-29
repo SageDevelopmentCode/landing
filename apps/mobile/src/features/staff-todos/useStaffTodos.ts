@@ -7,6 +7,8 @@
 //   • per-row lock for ticks so a run of quick taps all save (staff.md #1)
 //   • writes check row counts: an RLS-blocked write changes 0 rows silently
 //   • every load / write returns { ok } so the UI can give feedback
+//   • the list hides copies completed more than 30 days ago; opening one loads
+//     every live copy of its batch so a finished person is not assigned again
 import type { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { useFocusEffect } from "@react-navigation/native";
 import { useLocalSearchParams } from "expo-router";
@@ -15,6 +17,7 @@ import { localDateKey, type GardenActionSheetHandle } from "@/components/garden"
 import { notifyError } from "@/lib/discord";
 import { supabase } from "@/lib/supabase";
 import { useStaffRole } from "@/features/staff-shared/useStaffRole";
+import { publishMyOpenTodos } from "./useMyOpenTodos";
 import { matchTodoPeople, type StaffUserRow, type TodoPerson } from "./todoPeople";
 import {
   TODO_COLUMNS,
@@ -57,6 +60,19 @@ function errMsg(e: unknown): string {
   return String(e);
 }
 
+/** Every live copy of one to-do. The list omits copies completed more than 30 days ago; this does not. */
+async function fetchBatch(batchId: string): Promise<Todo[]> {
+  const { data, error } = await supabase
+    .schema("teachers")
+    .from("staff_todos")
+    .select(TODO_COLUMNS)
+    .eq("batch_id", batchId)
+    .eq("is_deleted", false)
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  return ((data ?? []) as TodoRow[]).map(toTodo);
+}
+
 export function useStaffTodos() {
   const { userId, isSuperAdmin } = useStaffRole();
   const params = useLocalSearchParams<{ person?: string; todoId?: string }>();
@@ -82,8 +98,10 @@ export function useStaffTodos() {
 
   const composeRef = useRef<BottomSheetModal>(null);
   const actionsRef = useRef<GardenActionSheetHandle>(null);
+  const composeReq = useRef(0);
   const [composeMode, setComposeMode] = useState<ComposeMode>("new");
   const [composeTodo, setComposeTodo] = useState<Todo | null>(null);
+  const [composeBatch, setComposeBatch] = useState<Todo[] | null>(null);
   const [composePreset, setComposePreset] = useState<string[]>([]);
 
   useEffect(
@@ -198,6 +216,11 @@ export function useStaffTodos() {
     for (const t of todos) if (!t.completedAt) m[t.assigneeId] = (m[t.assigneeId] ?? 0) + 1;
     return m;
   }, [todos]);
+  // Keep the To-Dos tab badge in step with what this screen shows.
+  const myOpen = userId ? (openCounts[userId] ?? 0) : 0;
+  useEffect(() => {
+    if (loaded) publishMyOpenTodos(myOpen);
+  }, [loaded, myOpen]);
   const everyoneOpen = useMemo(
     () => todos.filter((t) => !t.completedAt && peopleIds.has(t.assigneeId)).length,
     [todos, peopleIds],
@@ -222,8 +245,10 @@ export function useStaffTodos() {
 
   const openNew = useCallback(
     (presetIds?: string[]) => {
+      composeReq.current += 1;
       setComposeMode("new");
       setComposeTodo(null);
+      setComposeBatch(null);
       setComposePreset(presetIds ?? (selectedId === "all" ? [] : [selectedId]));
       requestAnimationFrame(() => composeRef.current?.present());
     },
@@ -231,11 +256,22 @@ export function useStaffTodos() {
   );
 
   const openTodo = useCallback(
-    (t: Todo) => {
-      setComposeMode(canEdit(t) ? "edit" : "view");
-      setComposeTodo(t);
-      setComposePreset([]);
-      requestAnimationFrame(() => composeRef.current?.present());
+    async (todo: Todo): Promise<LoadResult> => {
+      const seq = ++composeReq.current;
+      try {
+        const batch = await fetchBatch(todo.batchId);
+        if (seq !== composeReq.current) return { ok: true };
+        setComposeMode(canEdit(todo) ? "edit" : "view");
+        setComposeTodo(todo);
+        setComposeBatch(batch.length ? batch : [todo]);
+        setComposePreset([]);
+        requestAnimationFrame(() => composeRef.current?.present());
+        return { ok: true };
+      } catch (e) {
+        if (seq !== composeReq.current) return { ok: true };
+        void notifyError(`${TAG}-open`, e);
+        return { ok: false, error: errMsg(e) };
+      }
     },
     [canEdit],
   );
@@ -303,8 +339,6 @@ export function useStaffTodos() {
       if (!userId) return { ok: false, error: "Sign in again to edit to-dos." };
       if (!title) return { ok: false, error: "Give the to-do a name." };
       if (!draft.assigneeIds.length) return { ok: false, error: "Pick at least one person." };
-      const batch = todos.filter((t) => t.batchId === todo.batchId);
-      const have = new Set(batch.map((t) => t.assigneeId));
       const want = new Set(draft.assigneeIds);
       const patch = {
         title,
@@ -313,6 +347,9 @@ export function useStaffTodos() {
         is_priority: draft.isPriority,
       };
       try {
+        // Diff against every live copy, including ones the list hides after 30 days.
+        const batch = await fetchBatch(todo.batchId);
+        const have = new Set(batch.map((t) => t.assigneeId));
         const tbl = () => supabase.schema("teachers").from("staff_todos");
 
         // 1. Add copies for newly picked people first (add before you remove).
@@ -323,9 +360,10 @@ export function useStaffTodos() {
               ...patch,
               batch_id: todo.batchId,
               assignee_id: assigneeId,
-              // RLS requires created_by = the signer, so a super admin adding
-              // someone to another person's to-do shows as the one who added it.
-              created_by: userId,
+              // Every copy in a batch keeps the batch owner, so the owner can
+              // still edit / delete the whole batch after a super admin adds
+              // someone. The DB insert guard enforces this either way.
+              created_by: todo.createdBy,
             })),
           );
           if (error) throw error;
@@ -355,7 +393,7 @@ export function useStaffTodos() {
         return { ok: false, error: errMsg(e) };
       }
     },
-    [todos, userId, load],
+    [userId, load],
   );
 
   /** Tick or untick. Returns the new state in `done`. */
@@ -467,6 +505,7 @@ export function useStaffTodos() {
     actionsRef,
     composeMode,
     composeTodo,
+    composeBatch,
     composePreset,
     openNew,
     openTodo,

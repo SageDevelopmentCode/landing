@@ -38,7 +38,7 @@ export function TodosHero({ fb }: { fb: TodosFeedback }) {
   return (
     <GardenScreenHero
       title="To-Dos"
-      fallbackHref="/(staff)/home"
+      hideBack
       right={<GardenIconButton icon="add" tone="coral" label="New to-do" onPress={() => fb.openNew()} />}
     />
   );
@@ -328,7 +328,7 @@ function TodoRowView({ todo, t, fb }: { todo: Todo; t: StaffTodos; fb: TodosFeed
       </Pressable>
 
       <PressableScale
-        onPress={() => t.openTodo(todo)}
+        onPress={() => void fb.openTodo(todo)}
         onLongPress={() => fb.openActions(todo)}
         delayLongPress={320}
         pressedScale={0.99}

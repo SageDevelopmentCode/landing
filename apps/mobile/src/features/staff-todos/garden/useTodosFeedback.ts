@@ -161,10 +161,20 @@ export function useTodosFeedback(t: StaffTodos) {
     [t],
   );
 
+  const openTodo = useCallback(
+    async (todo: Todo) => {
+      const r = await t.openTodo(todo);
+      if (!r.ok) {
+        toast.show({ tone: "error", title: "Couldn't open to-do", message: RETRY_MSG });
+      }
+    },
+    [t, toast],
+  );
+
   const openActions = useCallback(
     (todo: Todo) => {
       if (!t.canEdit(todo)) {
-        t.openTodo(todo);
+        void openTodo(todo);
         return;
       }
       haptic.press();
@@ -174,7 +184,7 @@ export function useTodosFeedback(t: StaffTodos) {
         title: todo.title,
         subtitle: siblings.length ? `Assigned to ${siblings.length + 1} people` : todo.assigneeId === t.userId ? "On your list" : `For ${who}`,
         actions: [
-          { label: "Edit", icon: "create-outline", onPress: () => t.openTodo(todo) },
+          { label: "Edit", icon: "create-outline", onPress: () => void openTodo(todo) },
           {
             label: todo.completedAt ? "Mark as not done" : "Mark as done",
             icon: todo.completedAt ? "ellipse-outline" : "checkmark-circle-outline",
@@ -200,7 +210,7 @@ export function useTodosFeedback(t: StaffTodos) {
         ],
       });
     },
-    [t, toggle, remove, nameOrYou],
+    [t, toggle, remove, nameOrYou, openTodo],
   );
 
   return {
@@ -214,6 +224,7 @@ export function useTodosFeedback(t: StaffTodos) {
     save,
     remove,
     openNew,
+    openTodo,
     openActions,
   };
 }

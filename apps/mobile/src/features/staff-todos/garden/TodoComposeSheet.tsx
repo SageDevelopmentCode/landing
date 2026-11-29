@@ -110,8 +110,11 @@ function TodoComposeSheet({ t, fb }: { t: StaffTodos; fb: TodosFeedback }) {
     [],
   );
 
-  // Fill the form each time the sheet is opened for something.
-  const batchIds = todo ? [todo.assigneeId, ...t.siblingsOf(todo).map((x) => x.assigneeId)] : [];
+  // Fill the form each time the sheet is opened for something. Assignee checks
+  // come from the full batch (including copies the list hides after 30 days),
+  // one id per person.
+  const batch = todo ? (t.composeBatch?.length ? t.composeBatch : [todo]) : [];
+  const batchIds = todo ? [...new Set([todo.assigneeId, ...batch.map((x) => x.assigneeId)])] : [];
   const batchKey = batchIds.join(",");
   useEffect(() => {
     setError(null);
@@ -124,7 +127,7 @@ function TodoComposeSheet({ t, fb }: { t: StaffTodos; fb: TodosFeedback }) {
     }
     // composePreset is a fresh array on every openNew, so this runs per open.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, todo, t.composePreset]);
+  }, [mode, todo, t.composePreset, batchKey]);
 
   const patch = (p: Partial<TodoDraft>) => {
     setError(null);
@@ -252,7 +255,7 @@ function TodoComposeSheet({ t, fb }: { t: StaffTodos; fb: TodosFeedback }) {
   function renderForm() {
     const today = t.today;
     const tomorrow = addDays(today, 1);
-    const siblingsCount = todo ? t.siblingsOf(todo).length : 0;
+    const siblingsCount = todo ? batch.filter((x) => x.id !== todo.id).length : 0;
     const due = draft.dueDate;
     const custom = !!due && due !== today && due !== tomorrow;
     const dueValue = due ? dueMeta(due, today).label : "None";
@@ -525,7 +528,8 @@ function DateChip({
 
 // ─── Read-only detail (not the creator) ─────────────────────────────────────
 function TodoDetail({ todo, t }: { todo: Todo; t: StaffTodos }) {
-  const assignees = [todo, ...t.siblingsOf(todo)];
+  const loaded = t.composeBatch?.length ? t.composeBatch : [todo, ...t.siblingsOf(todo)];
+  const assignees = [todo, ...loaded.filter((a) => a.id !== todo.id)];
   const creator = t.userInfo(todo.createdBy);
   const due = todo.dueDate ? dueMeta(todo.dueDate, t.today) : null;
   const added = new Date(todo.createdAt).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
