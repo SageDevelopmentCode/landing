@@ -28,7 +28,6 @@ import {
   FlatList,
   KeyboardAvoidingView,
   Linking,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -357,7 +356,7 @@ export function ChannelThreadScreen() {
   return (
     <SafeAreaView style={s.safe} edges={["top"]}>
       <ChatHeader onBack={back} left={headerLeft} right={headerRight} />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <View style={{ flex: 1 }}>
           {t.loading ? (
             <View style={{ flex: 1, padding: 18, gap: 12, justifyContent: "flex-end" }}>

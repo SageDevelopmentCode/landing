@@ -32,7 +32,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useFocusEffect, useLocalSearchParams, useNavigation } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Alert, KeyboardAvoidingView, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import Animated, { FadeIn, FadeOut, LinearTransition, useReducedMotion } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useActivityForm, type ActivityForm, type FoodDraft, type ImgItem } from "../useActivityForm";
@@ -145,7 +145,7 @@ export function ActivityFormScreen() {
           <GardenEmpty emoji="🍂" title="Activity not found" actionLabel="Back" onAction={() => guard.leave()} />
         </View>
       ) : (
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
           <ScrollView
             ref={scrollRef}
             contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: 24, gap: 14 }}

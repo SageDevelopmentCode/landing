@@ -50,6 +50,15 @@ const ADMIN: MoreItem[] = [
   },
 ];
 
+/** Full-width tile at the top of Work, so the 2×2 grid below stays even. */
+const TODOS: MoreItem = {
+  label: "To-Dos",
+  icon: "checkbox-outline",
+  tint: "butter",
+  route: "/(staff)/todos",
+  routeName: "todos",
+};
+
 const WORK: MoreItem[] = [
   { label: "Feed", icon: "newspaper-outline", tint: "sky", route: "/(staff)/feed", routeName: "feed" },
   { label: "Calendar", icon: "calendar-outline", tint: "lav", route: "/(staff)/calendar", routeName: "calendar" },
@@ -98,7 +107,7 @@ const HERE_ALIASES: Record<string, string> = {
 
 /** Every staff tab route reached through More (the tab bar lights up "More" on these). */
 export const STAFF_MORE_ROUTE_NAMES: ReadonlySet<string> = new Set([
-  ...[...ADMIN, ...WORK, ...CLASSROOM, ...COMMUNITY, ...ACCOUNT].flatMap((i) => (i.routeName ? [i.routeName] : [])),
+  ...[...ADMIN, TODOS, ...WORK, ...CLASSROOM, ...COMMUNITY, ...ACCOUNT].flatMap((i) => (i.routeName ? [i.routeName] : [])),
   ...Object.keys(HERE_ALIASES),
 ]);
 
@@ -169,7 +178,8 @@ export const StaffMoreSheet = forwardRef<BottomSheetModal, Props>(function Staff
 
   // Running index so the stagger flows top to bottom across sections.
   const adminCount = isSuperAdmin ? ADMIN.length : 0;
-  const workStart = adminCount;
+  const todosIndex = adminCount;
+  const workStart = todosIndex + 1;
   const classStart = workStart + WORK.length;
   const communityStart = classStart + CLASSROOM.length;
   const accountStart = communityStart + COMMUNITY.length;
@@ -244,6 +254,9 @@ export const StaffMoreSheet = forwardRef<BottomSheetModal, Props>(function Staff
 
           {/* ── Work ───────────────────────────────────────────── */}
           <MoreSectionTitle>Work</MoreSectionTitle>
+          <Animated.View entering={enter(todosIndex)} style={{ marginBottom: MORE_GAP }}>
+            <WideTile item={TODOS} here={here === TODOS.routeName} onPress={() => onItemPress(TODOS)} />
+          </Animated.View>
           <View style={moreTileStyles.grid}>{wideGrid(WORK, workStart, w2)}</View>
 
           {/* ── Classroom ──────────────────────────────────────── */}

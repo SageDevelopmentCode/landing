@@ -13,13 +13,13 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 import {
   BottomSheetBackdrop,
   BottomSheetModal,
   BottomSheetScrollView,
+  BottomSheetTextInput,
 } from "@gorhom/bottom-sheet";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
@@ -313,6 +313,9 @@ export const ParentTeacherConferenceSheet = forwardRef<
       ref={sheetRef}
       snapPoints={["92%"]}
       enablePanDownToClose
+      keyboardBehavior="interactive"
+      keyboardBlurBehavior="restore"
+      android_keyboardInputMode="adjustResize"
       onDismiss={() => {
         setSubmitError(null);
         setSuccessMessage(null);
@@ -709,7 +712,7 @@ export const ParentTeacherConferenceSheet = forwardRef<
                   If none of these times work for you, let us know here so we
                   can best accommodate you and find a time that works.
                 </Text>
-                <TextInput
+                <BottomSheetTextInput
                   value={accommodationNote}
                   onChangeText={(text) =>
                     updateActiveSelection({ accommodationNote: text })

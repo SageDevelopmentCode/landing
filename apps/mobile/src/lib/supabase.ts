@@ -1,5 +1,6 @@
 import 'react-native-url-polyfill/auto'
 import * as SecureStore from 'expo-secure-store'
+import * as Sentry from '@sentry/react-native'
 import { createClient } from '@supabase/supabase-js'
 import { Platform } from 'react-native'
 
@@ -9,18 +10,29 @@ const CHUNK_SIZE = 1800
 
 const LargeSecureStore = {
   async getItem(key: string): Promise<string | null> {
-    const chunkCount = await SecureStore.getItemAsync(`${key}.chunks`)
-    if (!chunkCount) {
-      return SecureStore.getItemAsync(key)
+    try {
+      const chunkCount = await SecureStore.getItemAsync(`${key}.chunks`)
+      if (!chunkCount) {
+        return await SecureStore.getItemAsync(key)
+      }
+      const count = parseInt(chunkCount, 10)
+      const parts: string[] = []
+      for (let i = 0; i < count; i++) {
+        const chunk = await SecureStore.getItemAsync(`${key}.chunk_${i}`)
+        if (chunk === null) return null
+        parts.push(chunk)
+      }
+      return parts.join('')
+    } catch (error) {
+      // On Android the keystore key can be lost after an app update or a
+      // backup restore, so stored values can no longer be decrypted. Treat it
+      // as signed out (clear the bad entry) instead of throwing, which would
+      // leave the app stuck on the splash screen.
+      console.error('[secure-store] getItem failed, clearing session:', error)
+      Sentry.captureException(error, { tags: { area: 'secure-store' } })
+      await LargeSecureStore.removeItem(key).catch(() => {})
+      return null
     }
-    const count = parseInt(chunkCount, 10)
-    const parts: string[] = []
-    for (let i = 0; i < count; i++) {
-      const chunk = await SecureStore.getItemAsync(`${key}.chunk_${i}`)
-      if (chunk === null) return null
-      parts.push(chunk)
-    }
-    return parts.join('')
   },
 
   async setItem(key: string, value: string): Promise<void> {
@@ -39,9 +51,10 @@ const LargeSecureStore = {
   },
 
   async removeItem(key: string): Promise<void> {
-    const chunkCount = await SecureStore.getItemAsync(`${key}.chunks`)
+    const chunkCount = await SecureStore.getItemAsync(`${key}.chunks`).catch(() => null)
     if (!chunkCount) {
       await SecureStore.deleteItemAsync(key)
+      await SecureStore.deleteItemAsync(`${key}.chunks`).catch(() => {})
       return
     }
     const count = parseInt(chunkCount, 10)
