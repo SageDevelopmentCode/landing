@@ -42,7 +42,7 @@ export default function TabsLayout() {
             <GardenTabBar
               {...props}
               tabs={PARENT_TABS}
-              unread={totalUnread}
+              badges={{ messages: totalUnread }}
               moreOpen={moreOpen}
               moreRoutes={MORE_ROUTE_NAMES}
             />

@@ -330,6 +330,9 @@ export const ParentActivityPreferenceSheet = forwardRef<BottomSheetModal, Props>
           ref={sheetRef}
           snapPoints={["75%", "92%"]}
           enablePanDownToClose
+          keyboardBehavior="interactive"
+          keyboardBlurBehavior="restore"
+          android_keyboardInputMode="adjustResize"
           onChange={handleSheetChange}
           backdropComponent={renderBackdrop}
         >

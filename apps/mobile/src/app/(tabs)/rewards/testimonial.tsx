@@ -23,7 +23,7 @@ import { BottomTabInset } from "@/constants/theme";
 import { GUTTER, PromptsNote } from "@/features/rewards/garden/RewardsParts";
 import { useTestimonial } from "@/features/rewards/useRewards";
 import { useEffect, useRef } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, useReducedMotion } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -64,7 +64,7 @@ export default function TestimonialScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: Garden.cream }} edges={["top"]}>
       <GardenScreenHero title="Share Your Experience" />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
           contentContainerStyle={[st.content, { paddingBottom: BottomTabInset + 40 }]}
           keyboardShouldPersistTaps="handled"

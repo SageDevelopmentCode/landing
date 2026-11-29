@@ -15,6 +15,7 @@ export function GardenScreenHero({
   size = 32,
   style,
   fallbackHref = "/(tabs)/home",
+  hideBack = false,
 }: {
   title: string;
   /** Override the back press (e.g. to confirm discarding changes). */
@@ -25,11 +26,13 @@ export function GardenScreenHero({
   style?: StyleProp<ViewStyle>;
   /** Where Back goes when there's no history (staff screens pass a staff route). */
   fallbackHref?: string;
+  /** Tab roots have nowhere to go back to: drop the back button. */
+  hideBack?: boolean;
 }) {
   const goBack = useGardenGoBack(fallbackHref);
   return (
     <View style={[styles.hero, style]}>
-      <GardenIconButton icon="chevron-back" label={backLabel} onPress={onBack ?? goBack} />
+      {!hideBack && <GardenIconButton icon="chevron-back" label={backLabel} onPress={onBack ?? goBack} />}
       <Display size={title.length > 18 ? size - 6 : size} numberOfLines={2} style={{ flex: 1 }}>
         {title}
       </Display>

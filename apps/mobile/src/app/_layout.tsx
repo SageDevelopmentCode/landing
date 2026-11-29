@@ -31,6 +31,9 @@ import { STRIPE_PUBLISHABLE_KEY, STRIPE_URL_SCHEME } from '@/constants/stripe';
 
 SplashScreen.preventAutoHideAsync();
 
+// Upper bound on how long the native splash can stay up while we route.
+const SPLASH_TIMEOUT_MS = 8_000;
+
 Sentry.init({
   dsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
   environment: __DEV__ ? 'development' : 'production',
@@ -41,7 +44,7 @@ function RootLayout() {
   const colorScheme = useColorScheme();
   const router = useRouter();
   const userRoleRef = useRef<string | null>(null);
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     DancingScript_700Bold,
     Merriweather_400Regular,
     Merriweather_700Bold,
@@ -59,9 +62,25 @@ function RootLayout() {
 
   useAppUpdatePrompt();
 
+  // A font failure must not block startup; fall back to system fonts.
+  const fontsReady = fontsLoaded || !!fontError;
+
   useEffect(() => {
-    if (!fontsLoaded) return;
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
+    if (!fontsReady) return;
+    let cancelled = false;
+    // Safety net: never leave the user on the native splash, even if a
+    // network/native call below hangs.
+    const splashTimeout = setTimeout(() => {
+      Sentry.captureMessage('Startup routing timed out; hiding splash', {
+        level: 'warning',
+        tags: { area: 'startup' },
+      });
+      void SplashScreen.hideAsync().catch(() => {});
+    }, SPLASH_TIMEOUT_MS);
+
+    const routeFromSession = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (cancelled) return;
       if (session) {
         const { data } = await supabase
           .schema('admin')
@@ -99,20 +118,26 @@ function RootLayout() {
         } else {
           router.replace('/(staff)/home');
         }
-        const token = await registerForPushNotificationsAsync();
-        if (token) {
-          const { error: tokenSaveError } = await supabase.functions.invoke('save-push-token', {
-            body: { push_token: token },
-          });
-          if (tokenSaveError) {
-            console.error('[push-token] save error:', tokenSaveError.message);
-            Sentry.captureException(tokenSaveError, { tags: { area: 'push-token-save' } });
-          }
-        }
+        // Push registration runs from the onAuthStateChange listener below
+        // (INITIAL_SESSION), so it never holds up the splash screen.
       }
-      SplashScreen.hideAsync();
-    });
-  }, [fontsLoaded]);
+    };
+
+    routeFromSession()
+      .catch((error) => {
+        console.error('[startup] routing failed:', error);
+        Sentry.captureException(error, { tags: { area: 'startup' } });
+      })
+      .finally(() => {
+        clearTimeout(splashTimeout);
+        void SplashScreen.hideAsync().catch(() => {});
+      });
+
+    return () => {
+      cancelled = true;
+      clearTimeout(splashTimeout);
+    };
+  }, [fontsReady]);
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
@@ -164,7 +189,16 @@ function RootLayout() {
         activityId?: string;
         channelId?: string;
         role?: string;
+        todoId?: string;
+        assigneeId?: string;
       };
+      if (data.todoId) {
+        router.push({
+          pathname: '/(staff)/todos',
+          params: { person: data.assigneeId ?? '', todoId: data.todoId },
+        });
+        return;
+      }
       if (data.postId) {
         router.push({ pathname: '/(tabs)/feed/[postId]', params: { postId: data.postId } });
         return;
@@ -202,7 +236,7 @@ function RootLayout() {
     return () => sub.remove();
   }, []);
 
-  if (!fontsLoaded) return <SplashView />;
+  if (!fontsReady) return <SplashView />;
 
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: '#ffffff' }}>

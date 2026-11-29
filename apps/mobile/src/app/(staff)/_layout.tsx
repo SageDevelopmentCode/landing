@@ -5,6 +5,7 @@ import { floatingTabBarStyle } from "@/constants/theme";
 import { GardenToastProvider } from "@/components/garden/GardenToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUnreadMessages } from "@/features/messages/useUnreadMessages";
+import { useMyOpenTodos } from "@/features/staff-todos/useMyOpenTodos";
 import { GardenTabBar, STAFF_TABS } from "@/features/navigation/garden/GardenTabBar";
 import { StaffMoreSheet, STAFF_MORE_ROUTE_NAMES } from "@/features/staff-more/garden/StaffMoreSheet";
 
@@ -13,6 +14,7 @@ export default function StaffLayout() {
   const bottomSheetRef = useRef<BottomSheetModal>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const { unread, refresh: refreshUnread } = useUnreadMessages({ userId, channelKey: "staff" });
+  const { count: myOpenTodos, refresh: refreshTodos } = useMyOpenTodos(userId);
 
   const openMoreSheet = useCallback(() => {
     bottomSheetRef.current?.present();
@@ -27,7 +29,7 @@ export default function StaffLayout() {
           <GardenTabBar
             {...props}
             tabs={STAFF_TABS}
-            unread={unread}
+            badges={{ messages: unread, todos: myOpenTodos }}
             moreOpen={moreOpen}
             moreRoutes={STAFF_MORE_ROUTE_NAMES}
           />
@@ -48,7 +50,14 @@ export default function StaffLayout() {
             },
           }}
         />
-        <Tabs.Screen name="attendance" options={{ title: "Attendance" }} />
+        <Tabs.Screen
+          name="todos"
+          options={{ title: "To-Dos" }}
+          listeners={{
+            // Re-count on focus (picks up to-dos others assigned to me).
+            focus: () => void refreshTodos(),
+          }}
+        />
         <Tabs.Screen
           name="messages"
           options={{ title: "Messages" }}
@@ -87,6 +96,7 @@ export default function StaffLayout() {
         <Tabs.Screen name="photos" options={{ href: null }} />
         <Tabs.Screen name="notifications" options={{ href: null }} />
         <Tabs.Screen name="teacher-ids" options={{ href: null }} />
+        <Tabs.Screen name="attendance" options={{ href: null }} />
         <Tabs.Screen name="admin/tours" options={{ href: null }} />
         <Tabs.Screen name="admin/employee-hours" options={{ href: null }} />
       </Tabs>

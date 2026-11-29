@@ -10,6 +10,7 @@ import {
   GardenField,
   GardenFonts,
   GardenRadii,
+  GardenScreenHero,
   GardenSkeleton,
   GardenTints,
   HandNote,
@@ -54,9 +55,11 @@ export const PROGRAM_TINT: Record<(typeof PROGRAMS)[number]["key"], GardenTint> 
 export function AttendanceHero({ a, fb }: { a: StaffAttendance; fb: StaffAttendanceFeedback }) {
   return (
     <View style={{ paddingTop: 10, gap: 12, paddingBottom: 14 }}>
-      <View style={{ paddingHorizontal: GUTTER }}>
-        <Display size={34}>Attendance</Display>
-      </View>
+      <GardenScreenHero
+        title="Attendance"
+        fallbackHref="/(staff)/home"
+        style={{ paddingTop: 0, paddingBottom: 0 }}
+      />
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}

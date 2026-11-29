@@ -20,6 +20,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Alert,
   Animated,
+  KeyboardAvoidingView,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -1012,6 +1013,7 @@ export default function StaffHoursScreen() {
       </ScrollView>
 
       {/* Main scrollable content */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={styles.scrollContent}
@@ -1101,6 +1103,7 @@ export default function StaffHoursScreen() {
           />
         )}
       </ScrollView>
+      </KeyboardAvoidingView>
 
     </SafeAreaView>
   );

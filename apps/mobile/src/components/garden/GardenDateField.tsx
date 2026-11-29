@@ -2,7 +2,7 @@
 // year) with "Today" / "Yesterday" shortcuts. Value is a local YYYY-MM-DD
 // string ("" = no date). Same API as the old components/photos/DatePickerField.
 import { Ionicons } from "@expo/vector-icons";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Display } from "./GardenBits";
@@ -128,6 +128,10 @@ export type GardenDateFieldProps = {
   /** Red ring + message under the pill. */
   error?: string | null;
   disabled?: boolean;
+  /** Replace the pill with your own trigger (e.g. a compact chip). Gets the opener and the display label. */
+  renderTrigger?: (open: () => void, label: string) => ReactNode;
+  /** Quick picks in the wheel sheet: "past" = Today / Yesterday (default), "future" = Today / Tomorrow. */
+  shortcuts?: "past" | "future";
 };
 
 export function GardenDateField({
@@ -140,6 +144,8 @@ export function GardenDateField({
   maxYear,
   error,
   disabled,
+  renderTrigger,
+  shortcuts = "past",
 }: GardenDateFieldProps) {
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
@@ -155,7 +161,9 @@ export function GardenDateField({
   const days = Array.from({ length: daysInMonth(draft.month, draft.year) }, (_, i) => String(i + 1));
 
   const today = localDateKey();
-  const yesterday = localDateKey(new Date(Date.now() - 86_400_000));
+  const now = new Date();
+  const yesterday = localDateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12));
+  const tomorrow = localDateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12));
   const todayInRange = (y: number) => y >= lo && y <= hi;
 
   function openPicker() {
@@ -173,6 +181,7 @@ export function GardenDateField({
 
   return (
     <>
+      {renderTrigger ? renderTrigger(openPicker, value ? formatDateKey(value) : placeholder) : (
       <Pressable
         onPress={openPicker}
         disabled={disabled}
@@ -196,6 +205,7 @@ export function GardenDateField({
         </Text>
         <Ionicons name="chevron-down" size={16} color={Garden.muted} />
       </Pressable>
+      )}
       {error ? (
         <Text style={styles.errorText} maxFontSizeMultiplier={1.4}>
           {error}
@@ -231,11 +241,19 @@ export function GardenDateField({
             {todayInRange(currentYear) ? (
               <QuickChip label="Today" on={toKey(draft) === today} onPress={() => setDraft(parseDate(today))} />
             ) : null}
-            <QuickChip
-              label="Yesterday"
-              on={toKey(draft) === yesterday}
-              onPress={() => setDraft(parseDate(yesterday))}
-            />
+            {shortcuts === "future" ? (
+              <QuickChip
+                label="Tomorrow"
+                on={toKey(draft) === tomorrow}
+                onPress={() => setDraft(parseDate(tomorrow))}
+              />
+            ) : (
+              <QuickChip
+                label="Yesterday"
+                on={toKey(draft) === yesterday}
+                onPress={() => setDraft(parseDate(yesterday))}
+              />
+            )}
           </View>
 
           <View style={styles.wheels}>

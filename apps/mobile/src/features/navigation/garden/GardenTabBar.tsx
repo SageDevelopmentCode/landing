@@ -41,7 +41,14 @@ import {
 
 type IoniconName = React.ComponentProps<typeof Ionicons>["name"];
 
-export type TabDef = { name: string; label: string; active: IoniconName; inactive: IoniconName };
+export type TabDef = {
+  name: string;
+  label: string;
+  active: IoniconName;
+  inactive: IoniconName;
+  /** Read after the badge count by screen readers ("3 unread"). */
+  badgeNoun?: string;
+};
 
 const MORE_TAB: TabDef = {
   name: "more",
@@ -55,6 +62,7 @@ const MESSAGES_TAB: TabDef = {
   label: "Messages",
   active: "chatbubbles",
   inactive: "chatbubbles-outline",
+  badgeNoun: "unread",
 };
 
 /** Parent tabs (`app/(tabs)`). */
@@ -71,10 +79,11 @@ export const STAFF_TABS: TabDef[] = [
   { name: "home", label: "Home", active: "home", inactive: "home-outline" },
   { name: "students", label: "Students", active: "people", inactive: "people-outline" },
   {
-    name: "attendance",
-    label: "Attendance",
-    active: "checkmark-done-circle",
-    inactive: "checkmark-done-circle-outline",
+    name: "todos",
+    label: "To-Dos",
+    active: "checkbox",
+    inactive: "checkbox-outline",
+    badgeNoun: "open to-dos",
   },
   MESSAGES_TAB,
   MORE_TAB,
@@ -87,15 +96,15 @@ const PAD = 6;
 type Props = BottomTabBarProps & {
   /** Visible tabs, in order (`PARENT_TABS` / `STAFF_TABS`). */
   tabs: TabDef[];
-  /** Unread messages for the Messages badge. */
-  unread: number;
+  /** Count badges keyed by tab name (e.g. `{ messages: unread }`). 0 / missing = no badge. */
+  badges: Partial<Record<string, number>>;
   /** The More sheet is open (light up the More tab). */
   moreOpen: boolean;
   /** Hidden tab routes that live under More (light up More while on them). */
   moreRoutes: ReadonlySet<string>;
 };
 
-export function GardenTabBar({ state, descriptors, navigation, tabs, unread, moreOpen, moreRoutes }: Props) {
+export function GardenTabBar({ state, descriptors, navigation, tabs, badges, moreOpen, moreRoutes }: Props) {
   const reduce = useReducedMotion();
   const focused = state.routes[state.index];
   const focusedOptions = descriptors[focused.key]?.options;
@@ -160,7 +169,7 @@ export function GardenTabBar({ state, descriptors, navigation, tabs, unread, mor
           {visible.map(({ def, route }, i) => {
             const isFocused = route.key === focused.key;
             const active = i === activeIdx;
-            const badge = def.name === "messages" ? unread : 0;
+            const badge = badges[def.name] ?? 0;
             const onPress = () => {
               const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
               if (isFocused) haptic.tap();
@@ -171,7 +180,7 @@ export function GardenTabBar({ state, descriptors, navigation, tabs, unread, mor
             };
             const onLongPress = () => navigation.emit({ type: "tabLongPress", target: route.key });
             let a11y = def.label;
-            if (badge > 0) a11y += `, ${badge} unread`;
+            if (badge > 0) a11y += `, ${badge}${def.badgeNoun ? ` ${def.badgeNoun}` : ""}`;
             if (def.name === "more") a11y += ", opens menu";
             return (
               <TabButton

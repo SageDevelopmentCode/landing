@@ -5,6 +5,8 @@ import { Platform } from 'react-native';
 
 export const isExpoGo = Constants.appOwnership === 'expo';
 
+const PUSH_TOKEN_TIMEOUT_MS = 10_000;
+
 // Conditionally require to avoid module-init throw in Expo Go on Android (SDK 53+)
 const Notifications = isExpoGo
   ? null
@@ -59,7 +61,19 @@ export async function registerForPushNotificationsAsync(): Promise<string | null
   }
 
   try {
-    const tokenData = await Notifications.getExpoPushTokenAsync({ projectId });
+    // On some Android devices the FCM token request never settles; don't wait forever.
+    const tokenData = await Promise.race([
+      Notifications.getExpoPushTokenAsync({ projectId }),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), PUSH_TOKEN_TIMEOUT_MS)),
+    ]);
+    if (!tokenData) {
+      console.warn('[push-token] getExpoPushTokenAsync timed out');
+      Sentry.captureMessage('getExpoPushTokenAsync timed out', {
+        level: 'warning',
+        tags: { area: 'push-notifications' },
+      });
+      return null;
+    }
     console.log('[push-token] obtained:', tokenData.data);
     return tokenData.data;
   } catch (error) {

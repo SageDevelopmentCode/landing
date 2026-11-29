@@ -15,7 +15,7 @@ import { floatingTabBarStyle } from "@/constants/theme";
 import { useFocusEffect } from "@react-navigation/native";
 import { useNavigation, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Linking, Platform, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Linking, StyleSheet, Text, TextInput, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { buildChatItems, formatClock, pickChatFile, pickChatImage, type ChatListItem } from "../chatShared";
@@ -198,7 +198,7 @@ export function DmThreadScreen() {
   return (
     <SafeAreaView style={s.safe} edges={["top"]}>
       <ChatHeader onBack={back} left={headerLeft} />
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         {t.loading ? (
           <View style={{ flex: 1, padding: 18, gap: 12, justifyContent: "flex-end" }}>
             <GardenSkeleton width="55%" height={44} radius={20} />

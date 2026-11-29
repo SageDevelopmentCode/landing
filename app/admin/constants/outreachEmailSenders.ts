@@ -29,6 +29,8 @@ import { sendSchoolYearOctoberDueTomorrowTuitionReminderGeneralEmail } from "@/a
 import { sendSchoolYearOctoberDueSoonTuitionReminderEmail } from "@/app/actions/sendSchoolYearOctoberDueSoonTuitionReminderEmail";
 import { sendSchoolYearNovemberTuitionReminderGeneralEmail } from "@/app/actions/sendSchoolYearNovemberTuitionReminderGeneralEmail";
 import { sendSchoolYearNovemberDueTonightTuitionReminderGeneralEmail } from "@/app/actions/sendSchoolYearNovemberDueTonightTuitionReminderGeneralEmail";
+import { sendSchoolYearDecemberDueIn2DaysTuitionReminderGeneralEmail } from "@/app/actions/sendSchoolYearDecemberDueIn2DaysTuitionReminderGeneralEmail";
+import { sendSchoolYearDecemberTuitionReminderGeneralEmail } from "@/app/actions/sendSchoolYearDecemberTuitionReminderGeneralEmail";
 import { sendSchoolYearOctoberTuitionReminderGeneralEmail } from "@/app/actions/sendSchoolYearOctoberTuitionReminderGeneralEmail";
 import { sendSchoolYearOctoberTuitionReminderEmail } from "@/app/actions/sendSchoolYearOctoberTuitionReminderEmail";
 import { sendSchoolYearSeptemberDropInTuitionReminderEmail } from "@/app/actions/sendSchoolYearSeptemberDropInTuitionReminderEmail";
@@ -567,6 +569,22 @@ const OUTREACH_EMAIL_SENDERS: Record<string, OutreachEmailSender> = {
   "november-tuition-reminder-due-tonight-general": (app) =>
     withEmail(app, (email) =>
       sendSchoolYearNovemberDueTonightTuitionReminderGeneralEmail({
+        g1FullName: app.g1_full_name ?? "",
+        childLegalName: app.child_legal_name ?? "",
+        email,
+      }),
+    ),
+  "december-tuition-reminder-general": (app) =>
+    withEmail(app, (email) =>
+      sendSchoolYearDecemberTuitionReminderGeneralEmail({
+        g1FullName: app.g1_full_name ?? "",
+        childLegalName: app.child_legal_name ?? "",
+        email,
+      }),
+    ),
+  "december-tuition-reminder-due-in-2-days-general": (app) =>
+    withEmail(app, (email) =>
+      sendSchoolYearDecemberDueIn2DaysTuitionReminderGeneralEmail({
         g1FullName: app.g1_full_name ?? "",
         childLegalName: app.child_legal_name ?? "",
         email,

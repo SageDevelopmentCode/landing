@@ -32,7 +32,6 @@ import {
   KeyboardAvoidingView,
   Linking,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -171,7 +170,7 @@ export default function SectionEditorScreen() {
         {!ro ? <GardenButton label="Done" tone="sage" size="sm" icon="checkmark" onPress={done} /> : null}
       </View>
 
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
           contentContainerStyle={{ paddingHorizontal: GUTTER, paddingBottom: insets.bottom + 32, gap: 14 }}
           keyboardShouldPersistTaps="handled"

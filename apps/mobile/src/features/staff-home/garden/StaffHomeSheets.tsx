@@ -639,6 +639,7 @@ function AddStudentSheet({ h, fb }: { h: StaffHome; fb: StaffHomeFeedback }) {
       snapPoints={["62%", "90%"]}
       enableDynamicSizing={false}
       keyboardBehavior="extend"
+      android_keyboardInputMode="adjustResize"
       onDismiss={() => h.setAddStudentSearch("")}
     >
       <BottomSheetScrollView
