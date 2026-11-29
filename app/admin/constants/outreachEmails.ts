@@ -246,6 +246,11 @@ export const OUTREACH_EMAIL_CATALOG: OutreachEmailCatalogEntry[] = [
     label: "Send December Tuition Reminder — Due This Tuesday (General — Custom Pricing)",
     category: "schoolYear",
   },
+  {
+    id: "december-tuition-reminder-due-in-2-days-general",
+    label: "Send December Tuition Reminder — Due Tuesday in 2 Days (General — Custom Pricing)",
+    category: "schoolYear",
+  },
   { id: "labor-day-reminder", label: "Send Labor Day Reminder", category: "schoolYear" },
   // Other
   { id: "free-friday-announcement", label: "Send Free Friday Announcement", category: "other" },

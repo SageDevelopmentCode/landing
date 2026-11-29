@@ -633,12 +633,17 @@ export default function ContractorAgreementsClient({
 }) {
   const router = useRouter();
   const [agreements, setAgreements] = useState(initialAgreements);
+  const [agreementsFromServer, setAgreementsFromServer] = useState(initialAgreements);
   const [filter, setFilter] = useState<Filter>("all");
   const [openId, setOpenId] = useState<string | null>(initialOpenId);
   const [creating, setCreating] = useState(false);
   const [createBusy, setCreateBusy] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [formKey, setFormKey] = useState(0);
+  if (initialAgreements !== agreementsFromServer) {
+    setAgreementsFromServer(initialAgreements);
+    setAgreements(initialAgreements);
+  }
 
   const shown = useMemo(() => agreements.filter((a) => FILTERS.find((f) => f.key === filter)!.match(a.status)), [agreements, filter]);
   const open = agreements.find((a) => a.id === openId) ?? null;

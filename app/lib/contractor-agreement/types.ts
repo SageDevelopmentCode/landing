@@ -45,6 +45,8 @@ export interface ContractorAgreement {
   id: string;
   token: string;
   template_version: string;
+  /** Bumped by a DB trigger whenever a terms column changes. */
+  terms_revision: number;
   status: AgreementStatus;
 
   contractor_name: string;
@@ -173,6 +175,8 @@ const signatureSchema = z.object({
 
 export const submissionSchema = z.object({
   token: z.string().min(16).max(128),
+  /** The terms revision the teacher read and signed. */
+  terms_revision: z.number().int().min(1),
   contractor_address: z.string().trim().min(5, "Please enter your address").max(500),
   contractor_phone: z.string().trim().min(7, "Please enter your phone number").max(40),
   signer_email: z.string().trim().email("Please enter a valid email").max(200),

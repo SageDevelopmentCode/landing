@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { Dancing_Script } from "next/font/google";
 import { FieldError, inputCls } from "@/app/parent/_garden/fields";
 import { CheckIcon, btnGhostSm, btnSageSm } from "@/app/parent/_garden/ui";
@@ -50,11 +50,24 @@ export default function ContractorSignatureBlock({
   const nameId = useId();
   const errId = `${nameId}-err`;
 
-  // Keep the prefilled name in step with "Your details" until the person types here.
-  useEffect(() => {
-    if (!existingSig && !signature) setPrintedName(legalName);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [legalName]);
+  // Adjust local fields when "Your details" changes. A legal-name change that
+  // clears a saved signature must also drop the stale local name and signature;
+  // otherwise the block shows the old signature as ready to save and then rejects it.
+  const [tracked, setTracked] = useState({ legalName, existingSig });
+  if (legalName !== tracked.legalName || existingSig !== tracked.existingSig) {
+    const nameChanged = legalName !== tracked.legalName;
+    const savedCleared = Boolean(tracked.existingSig) && !existingSig;
+    setTracked({ legalName, existingSig });
+    if (nameChanged && savedCleared) {
+      setPrintedName(legalName);
+      setSignature("");
+      setIsEditing(false);
+      setError(null);
+    } else if (nameChanged && !existingSig && !signature) {
+      // Keep the prefilled name in step with "Your details" until the person signs here.
+      setPrintedName(legalName);
+    }
+  }
 
   if (existingSig && !isEditing) {
     const signedOn = formatSignedAt(existingSig.signed_at);

@@ -46,7 +46,15 @@ function reportError(context: string, error: unknown, details?: Record<string, s
 
 // ─── Public: teacher submits via private link ────────────────────────────────
 
-export async function submitContractorAgreement(input: SubmissionInput): Promise<Result<{ signedAt: string }>> {
+type SubmitResult = { ok: true; data: { signedAt: string } } | { ok: false; error: string; code?: "terms_changed" };
+
+const termsChanged = {
+  ok: false,
+  code: "terms_changed",
+  error: "The School updated this agreement while you had it open. Please review the changes and sign again.",
+} as const;
+
+export async function submitContractorAgreement(input: SubmissionInput): Promise<SubmitResult> {
   const parsed = submissionSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
   const v = parsed.data;
@@ -55,6 +63,8 @@ export async function submitContractorAgreement(input: SubmissionInput): Promise
   if (!agreement) return { ok: false, error: "This agreement link isn't valid." };
   if (agreement.status === "voided") return { ok: false, error: "This agreement link is no longer active." };
   if (!isOpenForSigning(agreement.status)) return { ok: false, error: "This agreement has already been signed." };
+  // Signatures must attach to the terms the teacher actually read.
+  if (agreement.terms_revision !== v.terms_revision) return termsChanged;
 
   const template = getTemplate(agreement.template_version);
   const finalName = normalizeName(v.final_printed_name);
@@ -94,7 +104,9 @@ export async function submitContractorAgreement(input: SubmissionInput): Promise
       status: "signed",
     })
     .eq("id", agreement.id)
+    .eq("is_deleted", false)
     .in("status", ["sent", "viewed"])
+    .eq("terms_revision", v.terms_revision)
     .select("id")
     .maybeSingle();
 
@@ -102,7 +114,14 @@ export async function submitContractorAgreement(input: SubmissionInput): Promise
     reportError("submitContractorAgreement", error, { agreement: agreement.id });
     return { ok: false, error: "We couldn't save your signature. Please try again." };
   }
-  if (!data) return { ok: false, error: "This agreement has already been signed." };
+  if (!data) {
+    // Lost a race: the terms were edited, or it was signed, voided or deleted meanwhile.
+    const latest = await getAgreementByToken(v.token);
+    if (!latest) return { ok: false, error: "This agreement link is no longer active." };
+    if (isOpenForSigning(latest.status) && latest.terms_revision !== v.terms_revision) return termsChanged;
+    if (latest.status === "voided") return { ok: false, error: "This agreement link is no longer active." };
+    return { ok: false, error: "This agreement has already been signed." };
+  }
 
   await sendDiscordNotification(
     createContractorAgreementSignedEmbed({

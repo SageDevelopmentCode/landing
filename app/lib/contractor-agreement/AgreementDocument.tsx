@@ -91,7 +91,11 @@ export default function AgreementDocument({
   showAudit?: boolean;
 }) {
   const t = getTemplate(agreement.template_version);
-  const values = buildValues(agreement);
+  // Section 1 must name the party who actually signed (they may have corrected their legal name).
+  const values = buildValues({
+    ...agreement,
+    contractor_name: agreement.signed_printed_name || agreement.contractor_name,
+  });
   const sigs = agreement.section_signatures ?? {};
   const full = agreement as Partial<ContractorAgreement>;
 

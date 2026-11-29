@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -21,7 +21,8 @@ import type { PublicAgreement, SectionSignature, SectionSignatureMap } from "@/a
 import ContractorSignatureBlock from "./ContractorSignatureBlock";
 
 type Details = { name: string; email: string; phone: string; address: string };
-type Draft = { details: Details; sigs: SectionSignatureMap; final?: SectionSignature; consent: boolean };
+/** `rev` is the terms revision the signatures were made against. */
+type Draft = { rev?: number; details: Details; sigs: SectionSignatureMap; final?: SectionSignature; consent: boolean };
 
 const norm = (s: string) => s.trim().replace(/\s+/g, " ").toLowerCase();
 const prefersReducedMotion = () =>
@@ -141,6 +142,18 @@ function readDraft(token: string): Partial<Draft> {
   }
 }
 
+/**
+ * Restores a saved draft. Signatures only count for the terms revision they
+ * were made against, so if the School has edited the terms since (or the draft
+ * predates revisions), keep the teacher's details but drop every signature.
+ */
+function restoreDraft(token: string, termsRevision: number): { draft: Partial<Draft>; signaturesCleared: boolean } {
+  const d = readDraft(token);
+  const hasSignatures = Object.keys(d.sigs ?? {}).length > 0 || Boolean(d.final) || Boolean(d.consent);
+  if (d.rev === termsRevision || !hasSignatures) return { draft: d, signaturesCleared: false };
+  return { draft: { details: d.details }, signaturesCleared: true };
+}
+
 const noopSubscribe = () => () => {};
 
 /**
@@ -156,7 +169,8 @@ export default function AgreementSigningPage({ agreement, token }: { agreement: 
       </Shell>
     );
   }
-  return <SigningFlow agreement={agreement} token={token} />;
+  // Remount when the terms change so the stale-draft check runs again.
+  return <SigningFlow key={agreement.terms_revision} agreement={agreement} token={token} />;
 }
 
 function SigningFlow({ agreement, token }: { agreement: PublicAgreement; token: string }) {
@@ -165,7 +179,13 @@ function SigningFlow({ agreement, token }: { agreement: PublicAgreement; token: 
   const template = getTemplate(agreement.template_version);
   const sectionIds = useMemo(() => template.sections.map((s) => s.id), [template]);
   const storageKey = draftKey(token);
-  const [draft] = useState(() => readDraft(token));
+  const [{ draft, signaturesCleared }] = useState(() => restoreDraft(token, agreement.terms_revision));
+  const clearedNoticeShown = useRef(false);
+  useEffect(() => {
+    if (!signaturesCleared || clearedNoticeShown.current) return;
+    clearedNoticeShown.current = true;
+    toast.show({ tone: "info", title: "This agreement was updated", message: "Please review the terms and re-sign each section." });
+  }, [signaturesCleared, toast]);
 
   const [details, setDetails] = useState<Details>(() => ({
     name: agreement.contractor_name ?? "",
@@ -184,12 +204,12 @@ function SigningFlow({ agreement, token }: { agreement: PublicAgreement; token: 
   useEffect(() => {
     if (justSigned) return;
     try {
-      const d: Draft = { details, sigs, final: finalSig, consent };
+      const d: Draft = { rev: agreement.terms_revision, details, sigs, final: finalSig, consent };
       localStorage.setItem(storageKey, JSON.stringify(d));
     } catch {
       /* storage full / private mode */
     }
-  }, [details, sigs, finalSig, consent, storageKey, justSigned]);
+  }, [details, sigs, finalSig, consent, storageKey, justSigned, agreement.terms_revision]);
 
   const values = useMemo(
     () =>
@@ -245,6 +265,7 @@ function SigningFlow({ agreement, token }: { agreement: PublicAgreement; token: 
     setSubmitting(true);
     const res = await submitContractorAgreement({
       token,
+      terms_revision: agreement.terms_revision,
       contractor_address: details.address,
       contractor_phone: details.phone,
       signer_email: details.email,
@@ -256,6 +277,11 @@ function SigningFlow({ agreement, token }: { agreement: PublicAgreement; token: 
     setSubmitting(false);
     if (!res.ok) {
       setSubmitError(res.error);
+      if (res.code === "terms_changed") {
+        // Load the new terms; the remount (keyed on revision) clears the stale signatures.
+        router.refresh();
+        return;
+      }
       toast.show({ tone: "error", title: "Couldn't submit", message: res.error });
       return;
     }
