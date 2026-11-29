@@ -1,6 +1,8 @@
 // Push the assignee when another staff member gives them a to-do.
 // Called by the "send-todo-notification" trigger on teachers.staff_todos
-// (AFTER INSERT, only when assignee_id <> created_by). Authenticates with the
+// (AFTER INSERT, only when the assignee is not the acting user). created_by is
+// the batch owner. assigned_by is who added this copy; fall back to created_by
+// when an older payload has no assigned_by. Authenticates with the
 // x-webhook-secret header like the other notification functions.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -12,6 +14,7 @@ type TodoRecord = {
   id: string;
   assignee_id: string;
   created_by: string;
+  assigned_by?: string | null;
   title: string;
   due_date: string | null;
   is_priority: boolean;
@@ -41,8 +44,9 @@ Deno.serve(async (req) => {
 
   const payload = await req.json().catch(() => null);
   const record = payload?.record as TodoRecord | undefined;
-  if (!record?.id || !record.assignee_id || !record.created_by) return json({ ok: true, sent: 0 });
-  if (record.assignee_id === record.created_by || record.is_deleted) return json({ ok: true, sent: 0 });
+  const actorId = record?.assigned_by || record?.created_by;
+  if (!record?.id || !record.assignee_id || !actorId) return json({ ok: true, sent: 0 });
+  if (record.assignee_id === actorId || record.is_deleted) return json({ ok: true, sent: 0 });
 
   const admin = createClient(
     Deno.env.get("SUPABASE_URL")!,
@@ -53,20 +57,20 @@ Deno.serve(async (req) => {
     .schema("admin")
     .from("users")
     .select("id, full_name, push_token, role")
-    .in("id", [record.assignee_id, record.created_by]);
+    .in("id", [record.assignee_id, actorId]);
   if (error) return json({ ok: false, error: error.message }, 500);
 
   const assignee = users?.find((u: { id: string }) => u.id === record.assignee_id) as
     | { push_token: string | null; role: string | null }
     | undefined;
-  const creator = users?.find((u: { id: string }) => u.id === record.created_by) as
+  const actor = users?.find((u: { id: string }) => u.id === actorId) as
     | { full_name: string | null }
     | undefined;
 
   if (!assignee?.push_token) return json({ ok: true, sent: 0, skipped: "no_push_token" });
 
-  const creatorFirst = creator?.full_name?.trim().split(/\s+/)[0];
-  const title = creatorFirst ? `New to-do from ${creatorFirst}` : "New to-do";
+  const actorFirst = actor?.full_name?.trim().split(/\s+/)[0];
+  const title = actorFirst ? `New to-do from ${actorFirst}` : "New to-do";
   const parts = [`${record.is_priority ? "🚩 " : ""}${record.title.slice(0, 140)}`];
   if (record.due_date) parts.push(`due ${dueLabel(record.due_date)}`);
 

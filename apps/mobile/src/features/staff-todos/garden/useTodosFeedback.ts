@@ -106,8 +106,8 @@ export function useTodosFeedback(t: StaffTodos) {
   );
 
   const save = useCallback(
-    async (todo: Todo, draft: TodoDraft): Promise<boolean> => {
-      const r = await t.update(todo, draft);
+    async (todo: Todo, draft: TodoDraft, shownAssigneeIds: string[]): Promise<boolean> => {
+      const r = await t.update(todo, draft, shownAssigneeIds);
       if (!r.ok) {
         toast.show({ tone: "error", title: "Couldn't save changes", message: RETRY_MSG });
         return false;

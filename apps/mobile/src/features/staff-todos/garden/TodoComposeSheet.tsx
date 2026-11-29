@@ -165,14 +165,19 @@ function TodoComposeSheet({ t, fb }: { t: StaffTodos; fb: TodosFeedback }) {
     }
     savingRef.current = true;
     setSaving(true);
-    const ok = mode === "edit" && todo ? await fb.save(todo, draft) : await fb.create(draft);
+    // batchKey is the assignee list the form was filled from, so the save only
+    // removes people unchecked here, not ones another admin added meanwhile.
+    const ok =
+      mode === "edit" && todo
+        ? await fb.save(todo, draft, batchKey ? batchKey.split(",") : [todo.assigneeId])
+        : await fb.create(draft);
     savingRef.current = false;
     setSaving(false);
     if (!ok) return; // the sheet stays open; the toast explains
     if (mode === "new") newDraftRef.current = EMPTY_DRAFT;
     setSaved(true);
     closeTimer.current = setTimeout(() => t.closeCompose(), SUCCESS_HOLD_MS);
-  }, [draft, mode, todo, fb, t, saved]);
+  }, [draft, mode, todo, fb, t, saved, batchKey]);
 
   const n = draft.assigneeIds.length;
   const primaryLabel = mode === "edit" ? "Save changes" : n > 1 ? `Add for ${n} people` : "Add to-do";

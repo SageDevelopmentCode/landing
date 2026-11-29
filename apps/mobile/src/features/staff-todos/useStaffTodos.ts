@@ -9,6 +9,8 @@
 //   • every load / write returns { ok } so the UI can give feedback
 //   • the list hides copies completed more than 30 days ago; opening one loads
 //     every live copy of its batch so a finished person is not assigned again
+//   • saving an edit only removes people unchecked from the list the editor
+//     showed, so someone added meanwhile by another admin is not lost
 import type { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { useFocusEffect } from "@react-navigation/native";
 import { useLocalSearchParams } from "expo-router";
@@ -333,13 +335,19 @@ export function useStaffTodos() {
     [userId],
   );
 
+  /**
+   * Save an edit. `shownAssigneeIds` is the assignee list the editor showed when
+   * editing began: only people unchecked from it are removed, so a copy someone
+   * else added while the editor was open is kept (and gets the same patch).
+   */
   const update = useCallback(
-    async (todo: Todo, draft: TodoDraft): Promise<WriteResult> => {
+    async (todo: Todo, draft: TodoDraft, shownAssigneeIds: string[]): Promise<WriteResult> => {
       const title = draft.title.trim();
       if (!userId) return { ok: false, error: "Sign in again to edit to-dos." };
       if (!title) return { ok: false, error: "Give the to-do a name." };
       if (!draft.assigneeIds.length) return { ok: false, error: "Pick at least one person." };
       const want = new Set(draft.assigneeIds);
+      const shown = new Set(shownAssigneeIds);
       const patch = {
         title,
         notes: draft.notes.trim() || null,
@@ -369,8 +377,13 @@ export function useStaffTodos() {
           if (error) throw error;
         }
 
-        // 2. Patch every kept copy.
-        const keepIds = batch.filter((t) => want.has(t.assigneeId)).map((t) => t.id);
+        // Only people the editor saw and unchecked come off. Copies added by
+        // someone else after the editor opened are not in `shown`, so they stay.
+        const drop = batch.filter((t) => shown.has(t.assigneeId) && !want.has(t.assigneeId));
+        const dropSet = new Set(drop.map((t) => t.id));
+
+        // 2. Patch every kept copy (including ones added meanwhile).
+        const keepIds = batch.filter((t) => !dropSet.has(t.id)).map((t) => t.id);
         if (keepIds.length) {
           const { error, count } = await tbl().update(patch, { count: "exact" }).in("id", keepIds);
           if (error) throw error;
@@ -378,7 +391,7 @@ export function useStaffTodos() {
         }
 
         // 3. Soft-delete copies for people taken off it.
-        const dropIds = batch.filter((t) => !want.has(t.assigneeId)).map((t) => t.id);
+        const dropIds = drop.map((t) => t.id);
         if (dropIds.length) {
           const { error, count } = await tbl().update({ is_deleted: true }, { count: "exact" }).in("id", dropIds);
           if (error) throw error;

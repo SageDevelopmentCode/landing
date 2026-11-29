@@ -4,12 +4,16 @@
 //   foreground, and when the To-Dos tab gains focus (`refresh()`).
 // - The To-Dos screen publishes its own in-memory count after every load and
 //   write (`publishMyOpenTodos`), so ticks and adds move the badge instantly.
-import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+// - A published change bumps the shared generation, so a head-count that
+//   started earlier cannot write the old number back over it.
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { AppState } from "react-native";
 import { notifyError } from "@/lib/discord";
 import { supabase } from "@/lib/supabase";
 
 let count = 0;
+/** Bumped when a head-count starts and when the screen publishes a new count. */
+let countReq = 0;
 const listeners = new Set<() => void>();
 
 function subscribe(fn: () => void) {
@@ -24,20 +28,21 @@ const getSnapshot = () => count;
 /** Set the badge (called by useStaffTodos with the screen's own count). */
 export function publishMyOpenTodos(n: number) {
   if (n === count) return;
+  // Drop head-counts already in flight. They still hold the previous total.
+  countReq += 1;
   count = n;
   for (const fn of listeners) fn();
 }
 
 export function useMyOpenTodos(userId: string | null) {
   const value = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
-  const reqId = useRef(0);
 
   const refresh = useCallback(async () => {
+    const seq = ++countReq;
     if (!userId) {
       publishMyOpenTodos(0);
       return;
     }
-    const seq = ++reqId.current;
     try {
       const { count: n, error } = await supabase
         .schema("teachers")
@@ -47,7 +52,8 @@ export function useMyOpenTodos(userId: string | null) {
         .eq("is_deleted", false)
         .is("completed_at", null);
       if (error) throw error;
-      if (seq === reqId.current) publishMyOpenTodos(n ?? 0);
+      // Check before publish: a real change bumps countReq again.
+      if (seq === countReq) publishMyOpenTodos(n ?? 0);
     } catch (e) {
       void notifyError("staff-todos-badge", e);
     }
