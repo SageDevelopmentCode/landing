@@ -292,6 +292,7 @@ function TodoRowView({ todo, t, fb }: { todo: Todo; t: StaffTodos; fb: TodosFeed
 
   const a11y = [
     todo.title,
+    todo.isPrivate ? "private" : null,
     todo.isPriority ? "priority" : null,
     due?.a11y,
     showAssignee && assignee ? `for ${assignee.firstName}` : null,
@@ -351,6 +352,7 @@ function TodoRowView({ todo, t, fb }: { todo: Todo; t: StaffTodos; fb: TodosFeed
         ) : null}
 
         <View style={s.meta}>
+          {todo.isPrivate ? <Pill tint="lav">🔒 Private</Pill> : null}
           {todo.isPriority && !done ? (
             <Pill tint="coral">🚩 Priority</Pill>
           ) : null}

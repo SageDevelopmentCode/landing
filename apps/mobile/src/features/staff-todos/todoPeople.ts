@@ -22,6 +22,8 @@ export type TodoPerson = {
   name: string;
   firstName: string;
   photoUrl: string | null;
+  /** Can be given private to-dos. */
+  isSuperAdmin: boolean;
 };
 
 /** "  Julius  S. Cecilia " → "julius cecilia" (first + last word, lowercased). */
@@ -57,6 +59,7 @@ export function matchTodoPeople(rows: StaffUserRow[]): { people: TodoPerson[]; m
       name,
       firstName: name.split(" ")[0],
       photoUrl: row.profile_image_url ?? null,
+      isSuperAdmin: row.role === "super_admin",
     });
   }
   return { people, missing };

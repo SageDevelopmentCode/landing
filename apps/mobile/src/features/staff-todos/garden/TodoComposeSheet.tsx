@@ -53,7 +53,14 @@ import type { TodosFeedback } from "./useTodosFeedback";
 const SUCCESS_HOLD_MS = 650;
 const SIDE = 18;
 
-const EMPTY_DRAFT: TodoDraft = { title: "", notes: "", dueDate: "", isPriority: false, assigneeIds: [] };
+const EMPTY_DRAFT: TodoDraft = {
+  title: "",
+  notes: "",
+  dueDate: "",
+  isPriority: false,
+  isPrivate: false,
+  assigneeIds: [],
+};
 
 function draftFrom(todo: Todo, assigneeIds: string[]): TodoDraft {
   return {
@@ -61,6 +68,7 @@ function draftFrom(todo: Todo, assigneeIds: string[]): TodoDraft {
     notes: todo.notes ?? "",
     dueDate: todo.dueDate ?? "",
     isPriority: todo.isPriority,
+    isPrivate: todo.isPrivate,
     assigneeIds,
   };
 }
@@ -121,7 +129,12 @@ function TodoComposeSheet({ t, fb }: { t: StaffTodos; fb: TodosFeedback }) {
     setSaved(false);
     if (mode === "new") {
       const kept = newDraftRef.current;
-      setDraft({ ...kept, assigneeIds: t.composePreset.length ? t.composePreset : kept.assigneeIds });
+      // A kept private draft only takes super admins from the preset: anyone
+      // else would be selected but hidden (pickable narrows), and create
+      // rejects them. kept.assigneeIds is already narrowed by togglePrivate.
+      const allowed = kept.isPrivate ? new Set(t.privatePeople.map((p) => p.id)) : null;
+      const preset = allowed ? t.composePreset.filter((id) => allowed.has(id)) : t.composePreset;
+      setDraft({ ...kept, assigneeIds: preset.length ? preset : kept.assigneeIds });
     } else if (todo) {
       setDraft(draftFrom(todo, batchKey ? batchKey.split(",") : [todo.assigneeId]));
     }
@@ -138,13 +151,23 @@ function TodoComposeSheet({ t, fb }: { t: StaffTodos; fb: TodosFeedback }) {
     });
   };
 
+  const togglePrivate = () => {
+    haptic.select();
+    const on = !draft.isPrivate;
+    if (!on) return patch({ isPrivate: false });
+    const allowed = new Set(t.privatePeople.map((p) => p.id));
+    patch({ isPrivate: true, assigneeIds: draft.assigneeIds.filter((id) => allowed.has(id)) });
+  };
+
   const togglePerson = (id: string) => {
     haptic.select();
     const has = draft.assigneeIds.includes(id);
     patch({ assigneeIds: has ? draft.assigneeIds.filter((x) => x !== id) : [...draft.assigneeIds, id] });
   };
 
-  const allIds = t.people.map((p) => p.id);
+  // A private to-do can only go to super admins, so the chips narrow to them.
+  const pickable = draft.isPrivate ? t.privatePeople : t.people;
+  const allIds = pickable.map((p) => p.id);
   const allOn = allIds.length > 0 && allIds.every((id) => draft.assigneeIds.includes(id));
   const toggleAll = () => {
     haptic.select();
@@ -186,10 +209,13 @@ function TodoComposeSheet({ t, fb }: { t: StaffTodos; fb: TodosFeedback }) {
   // Handwritten live summary under the title (feedback only).
   const summary = (() => {
     if (n === 0) return "pick who it's for ↓";
-    if (n === 1 && draft.assigneeIds[0] === t.userId) return "just for you";
-    if (allOn && n > 2) return "for everyone";
-    const ordered = [...draft.assigneeIds].sort((a, b) => (a === t.userId ? -1 : b === t.userId ? 1 : 0));
-    return `for ${joinNames(ordered.map((id) => (id === t.userId ? "you" : t.userName(id))))}`;
+    const who = (() => {
+      if (n === 1 && draft.assigneeIds[0] === t.userId) return "just for you";
+      if (allOn && n > 2) return "for everyone";
+      const ordered = [...draft.assigneeIds].sort((a, b) => (a === t.userId ? -1 : b === t.userId ? 1 : 0));
+      return `for ${joinNames(ordered.map((id) => (id === t.userId ? "you" : t.userName(id))))}`;
+    })();
+    return draft.isPrivate ? `${who} · private` : who;
   })();
 
   const renderFooter = (props: BottomSheetFooterProps) => (
@@ -325,7 +351,7 @@ function TodoComposeSheet({ t, fb }: { t: StaffTodos; fb: TodosFeedback }) {
             contentContainerStyle={s.assignRow}
           >
             <AssignChip label="Everyone" icon="people" on={allOn} onPress={toggleAll} />
-            {t.people.map((p) => (
+            {pickable.map((p) => (
               <AssignChip
                 key={p.id}
                 label={p.id === t.userId ? "Me" : p.firstName}
@@ -414,6 +440,35 @@ function TodoComposeSheet({ t, fb }: { t: StaffTodos; fb: TodosFeedback }) {
               <View style={[s.knob, draft.isPriority && s.knobOn]} />
             </View>
           </PressableScale>
+
+          {t.isSuperAdmin ? (
+            <>
+              <View style={s.hairline} />
+              <PressableScale
+                onPress={togglePrivate}
+                haptics={false}
+                pressedScale={0.99}
+                accessibilityRole="switch"
+                accessibilityState={{ checked: draft.isPrivate }}
+                accessibilityLabel="Private"
+                accessibilityHint="Only super admins can see a private to-do"
+                style={s.priorityRow}
+              >
+                <IconSquare icon={draft.isPrivate ? "lock-closed" : "lock-open-outline"} tint="lav" />
+                <View style={{ flex: 1, gap: 1 }}>
+                  <Text style={s.rowTitle} maxFontSizeMultiplier={1.35}>
+                    Private
+                  </Text>
+                  <Text style={s.helper} maxFontSizeMultiplier={1.3}>
+                    Only super admins can see it
+                  </Text>
+                </View>
+                <View style={[s.track, draft.isPrivate && s.trackPrivate]}>
+                  <View style={[s.knob, draft.isPrivate && s.knobOn]} />
+                </View>
+              </PressableScale>
+            </>
+          ) : null}
         </View>
 
         {mode === "edit" && siblingsCount > 0 ? (
@@ -545,8 +600,9 @@ function TodoDetail({ todo, t }: { todo: Todo; t: StaffTodos }) {
           <Text style={[s.detailTitle, todo.completedAt && s.detailDone]} maxFontSizeMultiplier={1.4}>
             {todo.title}
           </Text>
-          {todo.isPriority || due || todo.completedAt ? (
+          {todo.isPrivate || todo.isPriority || due || todo.completedAt ? (
             <View style={s.chipRow}>
+              {todo.isPrivate ? <Pill tint="lav">🔒 Private</Pill> : null}
               {todo.isPriority ? <Pill tint="coral">🚩 Priority</Pill> : null}
               {due ? <Pill tint={due.tint ?? "sky"}>{due.label}</Pill> : null}
               {todo.completedAt ? <Pill tint="sage">Done ✓</Pill> : null}
@@ -798,6 +854,7 @@ const s = StyleSheet.create({
     padding: 3,
   },
   trackOn: { backgroundColor: Garden.coralDeep },
+  trackPrivate: { backgroundColor: GardenTints.lav.fg },
   knob: {
     width: 22,
     height: 22,

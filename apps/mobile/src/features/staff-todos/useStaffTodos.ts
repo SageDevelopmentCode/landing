@@ -11,6 +11,9 @@
 //     every live copy of its batch so a finished person is not assigned again
 //   • saving an edit only removes people unchecked from the list the editor
 //     showed, so someone added meanwhile by another admin is not lost
+//   • a super admin can mark a to-do private: RLS hides it from everyone but
+//     super admins, and it can only be assigned to super admins; the DB makes
+//     the batch's deleted copies private too, so teachers can't read them
 import type { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { useFocusEffect } from "@react-navigation/native";
 import { useLocalSearchParams } from "expo-router";
@@ -47,6 +50,8 @@ export type TodoDraft = {
   /** "" = no date. */
   dueDate: string;
   isPriority: boolean;
+  /** Super admins only: hidden from teachers, assignable to super admins only. */
+  isPrivate: boolean;
   assigneeIds: string[];
 };
 
@@ -56,6 +61,8 @@ export type ComposeMode = "new" | "edit" | "view";
 export type PersonFilter = string | "all";
 
 type UserInfo = { name: string; firstName: string; photoUrl: string | null };
+
+const PRIVATE_ASSIGNEE_ERROR = "Private to-dos can only go to super admins.";
 
 function errMsg(e: unknown): string {
   if (e && typeof e === "object" && "message" in e) return String((e as { message: unknown }).message);
@@ -198,6 +205,9 @@ export function useStaffTodos() {
   const selectedPerson = selectedId === "all" ? null : (people.find((p) => p.id === selectedId) ?? null);
 
   const peopleIds = useMemo(() => new Set(people.map((p) => p.id)), [people]);
+  /** Who a private to-do can be assigned to. */
+  const privatePeople = useMemo(() => people.filter((p) => p.isSuperAdmin), [people]);
+  const privateIds = useMemo(() => new Set(privatePeople.map((p) => p.id)), [privatePeople]);
 
   const visible = useMemo(
     () =>
@@ -310,6 +320,10 @@ export function useStaffTodos() {
       if (!userId) return { ok: false, error: "Sign in again to add to-dos." };
       if (!title) return { ok: false, error: "Give the to-do a name." };
       if (!draft.assigneeIds.length) return { ok: false, error: "Pick at least one person." };
+      const isPrivate = isSuperAdmin && draft.isPrivate;
+      if (isPrivate && draft.assigneeIds.some((id) => !privateIds.has(id))) {
+        return { ok: false, error: PRIVATE_ASSIGNEE_ERROR };
+      }
       try {
         const batchId = makeBatchId();
         const rows = draft.assigneeIds.map((assigneeId) => ({
@@ -319,6 +333,7 @@ export function useStaffTodos() {
           notes: draft.notes.trim() || null,
           due_date: draft.dueDate || null,
           is_priority: draft.isPriority,
+          is_private: isPrivate,
           created_by: userId,
           // The insert policy requires assigned_by = auth.uid(); the DB guard
           // sets it too, but sending it keeps the row valid on its own.
@@ -335,7 +350,7 @@ export function useStaffTodos() {
         return { ok: false, error: errMsg(e) };
       }
     },
-    [userId],
+    [userId, isSuperAdmin, privateIds],
   );
 
   /**
@@ -349,6 +364,11 @@ export function useStaffTodos() {
       if (!userId) return { ok: false, error: "Sign in again to edit to-dos." };
       if (!title) return { ok: false, error: "Give the to-do a name." };
       if (!draft.assigneeIds.length) return { ok: false, error: "Pick at least one person." };
+      // Only a super admin can change privacy; anyone else keeps what it was.
+      const isPrivate = isSuperAdmin ? draft.isPrivate : todo.isPrivate;
+      if (isPrivate && draft.assigneeIds.some((id) => !privateIds.has(id))) {
+        return { ok: false, error: PRIVATE_ASSIGNEE_ERROR };
+      }
       const want = new Set(draft.assigneeIds);
       const shown = new Set(shownAssigneeIds);
       const patch = {
@@ -356,6 +376,7 @@ export function useStaffTodos() {
         notes: draft.notes.trim() || null,
         due_date: draft.dueDate || null,
         is_priority: draft.isPriority,
+        is_private: isPrivate,
       };
       try {
         // Diff against every live copy, including ones the list hides after 30 days.
@@ -363,7 +384,34 @@ export function useStaffTodos() {
         const have = new Set(batch.map((t) => t.assigneeId));
         const tbl = () => supabase.schema("teachers").from("staff_todos");
 
-        // 1. Add copies for newly picked people first (add before you remove).
+        // Only people the editor saw and unchecked come off. Copies added by
+        // someone else after the editor opened are not in `shown`, so they stay.
+        const drop = batch.filter((t) => shown.has(t.assigneeId) && !want.has(t.assigneeId));
+        const dropSet = new Set(drop.map((t) => t.id));
+
+        // 1. Patch every kept copy (including ones added meanwhile). This runs
+        // before adding people: a new copy turns private in the DB if any live
+        // copy in the batch is private, so making a to-do public must land on
+        // every live copy (kept and about-to-be-removed) before a teacher is added.
+        const keepIds = batch.filter((t) => !dropSet.has(t.id)).map((t) => t.id);
+        if (keepIds.length) {
+          const { error, count } = await tbl().update(patch, { count: "exact" }).in("id", keepIds);
+          if (error) throw error;
+          if (!count) throw new Error("No to-dos were updated (not allowed?)");
+        }
+
+        // 1b. Copies being removed stay live until step 3, so when the to-do is
+        // going public, clear their privacy too (privacy only; they're removed next).
+        const unprivateIds = isPrivate ? [] : drop.filter((t) => t.isPrivate).map((t) => t.id);
+        if (unprivateIds.length) {
+          const { error, count } = await tbl()
+            .update({ is_private: false }, { count: "exact" })
+            .in("id", unprivateIds);
+          if (error) throw error;
+          if (!count) throw new Error("No to-dos were updated (not allowed?)");
+        }
+
+        // 2. Add copies for newly picked people (add before you remove).
         const toAdd = draft.assigneeIds.filter((id) => !have.has(id));
         if (toAdd.length) {
           const { error } = await tbl().insert(
@@ -381,20 +429,8 @@ export function useStaffTodos() {
           if (error) throw error;
         }
 
-        // Only people the editor saw and unchecked come off. Copies added by
-        // someone else after the editor opened are not in `shown`, so they stay.
-        const drop = batch.filter((t) => shown.has(t.assigneeId) && !want.has(t.assigneeId));
-        const dropSet = new Set(drop.map((t) => t.id));
-
-        // 2. Patch every kept copy (including ones added meanwhile).
-        const keepIds = batch.filter((t) => !dropSet.has(t.id)).map((t) => t.id);
-        if (keepIds.length) {
-          const { error, count } = await tbl().update(patch, { count: "exact" }).in("id", keepIds);
-          if (error) throw error;
-          if (!count) throw new Error("No to-dos were updated (not allowed?)");
-        }
-
-        // 3. Soft-delete copies for people taken off it.
+        // 3. Soft-delete copies for people taken off it. If the to-do is now
+        //    private, the DB guard marks these copies private as well.
         const dropIds = drop.map((t) => t.id);
         if (dropIds.length) {
           const { error, count } = await tbl().update({ is_deleted: true }, { count: "exact" }).in("id", dropIds);
@@ -410,7 +446,7 @@ export function useStaffTodos() {
         return { ok: false, error: errMsg(e) };
       }
     },
-    [userId, load],
+    [userId, isSuperAdmin, privateIds, load],
   );
 
   /** Tick or untick. Returns the new state in `done`. */
@@ -494,6 +530,7 @@ export function useStaffTodos() {
     today,
     // data
     people,
+    privatePeople,
     todos,
     groups,
     doneTodos,
