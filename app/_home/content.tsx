@@ -187,7 +187,7 @@ export const OFFER = {
     {
       badge: "School Year",
       title: "School Year 2026–2027",
-      dates: "August 17, 2026 – March 2027",
+      dates: "August 17, 2026 – May 27, 2027",
       details: [
         "Ages 4–11",
         "Mon-Thu",

@@ -320,6 +320,9 @@ export function useStaffTodos() {
           due_date: draft.dueDate || null,
           is_priority: draft.isPriority,
           created_by: userId,
+          // The insert policy requires assigned_by = auth.uid(); the DB guard
+          // sets it too, but sending it keeps the row valid on its own.
+          assigned_by: userId,
         }));
         const { data, error } = await supabase.schema("teachers").from("staff_todos").insert(rows).select(TODO_COLUMNS);
         if (error) throw error;
@@ -372,6 +375,7 @@ export function useStaffTodos() {
               // still edit / delete the whole batch after a super admin adds
               // someone. The DB insert guard enforces this either way.
               created_by: todo.createdBy,
+              assigned_by: userId,
             })),
           );
           if (error) throw error;
