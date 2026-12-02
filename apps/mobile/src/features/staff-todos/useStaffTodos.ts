@@ -11,6 +11,8 @@
 //     every live copy of its batch so a finished person is not assigned again
 //   • saving an edit only removes people unchecked from the list the editor
 //     showed, so someone added meanwhile by another admin is not lost
+//   • a super admin can mark a to-do private: RLS hides it from everyone but
+//     super admins, and it can only be assigned to super admins
 import type { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { useFocusEffect } from "@react-navigation/native";
 import { useLocalSearchParams } from "expo-router";
@@ -47,6 +49,8 @@ export type TodoDraft = {
   /** "" = no date. */
   dueDate: string;
   isPriority: boolean;
+  /** Super admins only: hidden from teachers, assignable to super admins only. */
+  isPrivate: boolean;
   assigneeIds: string[];
 };
 
@@ -56,6 +60,8 @@ export type ComposeMode = "new" | "edit" | "view";
 export type PersonFilter = string | "all";
 
 type UserInfo = { name: string; firstName: string; photoUrl: string | null };
+
+const PRIVATE_ASSIGNEE_ERROR = "Private to-dos can only go to super admins.";
 
 function errMsg(e: unknown): string {
   if (e && typeof e === "object" && "message" in e) return String((e as { message: unknown }).message);
@@ -198,6 +204,9 @@ export function useStaffTodos() {
   const selectedPerson = selectedId === "all" ? null : (people.find((p) => p.id === selectedId) ?? null);
 
   const peopleIds = useMemo(() => new Set(people.map((p) => p.id)), [people]);
+  /** Who a private to-do can be assigned to. */
+  const privatePeople = useMemo(() => people.filter((p) => p.isSuperAdmin), [people]);
+  const privateIds = useMemo(() => new Set(privatePeople.map((p) => p.id)), [privatePeople]);
 
   const visible = useMemo(
     () =>
@@ -310,6 +319,10 @@ export function useStaffTodos() {
       if (!userId) return { ok: false, error: "Sign in again to add to-dos." };
       if (!title) return { ok: false, error: "Give the to-do a name." };
       if (!draft.assigneeIds.length) return { ok: false, error: "Pick at least one person." };
+      const isPrivate = isSuperAdmin && draft.isPrivate;
+      if (isPrivate && draft.assigneeIds.some((id) => !privateIds.has(id))) {
+        return { ok: false, error: PRIVATE_ASSIGNEE_ERROR };
+      }
       try {
         const batchId = makeBatchId();
         const rows = draft.assigneeIds.map((assigneeId) => ({
@@ -319,6 +332,7 @@ export function useStaffTodos() {
           notes: draft.notes.trim() || null,
           due_date: draft.dueDate || null,
           is_priority: draft.isPriority,
+          is_private: isPrivate,
           created_by: userId,
           // The insert policy requires assigned_by = auth.uid(); the DB guard
           // sets it too, but sending it keeps the row valid on its own.
@@ -335,7 +349,7 @@ export function useStaffTodos() {
         return { ok: false, error: errMsg(e) };
       }
     },
-    [userId],
+    [userId, isSuperAdmin, privateIds],
   );
 
   /**
@@ -349,6 +363,11 @@ export function useStaffTodos() {
       if (!userId) return { ok: false, error: "Sign in again to edit to-dos." };
       if (!title) return { ok: false, error: "Give the to-do a name." };
       if (!draft.assigneeIds.length) return { ok: false, error: "Pick at least one person." };
+      // Only a super admin can change privacy; anyone else keeps what it was.
+      const isPrivate = isSuperAdmin ? draft.isPrivate : todo.isPrivate;
+      if (isPrivate && draft.assigneeIds.some((id) => !privateIds.has(id))) {
+        return { ok: false, error: PRIVATE_ASSIGNEE_ERROR };
+      }
       const want = new Set(draft.assigneeIds);
       const shown = new Set(shownAssigneeIds);
       const patch = {
@@ -356,6 +375,7 @@ export function useStaffTodos() {
         notes: draft.notes.trim() || null,
         due_date: draft.dueDate || null,
         is_priority: draft.isPriority,
+        is_private: isPrivate,
       };
       try {
         // Diff against every live copy, including ones the list hides after 30 days.
@@ -410,7 +430,7 @@ export function useStaffTodos() {
         return { ok: false, error: errMsg(e) };
       }
     },
-    [userId, load],
+    [userId, isSuperAdmin, privateIds, load],
   );
 
   /** Tick or untick. Returns the new state in `done`. */
@@ -494,6 +514,7 @@ export function useStaffTodos() {
     today,
     // data
     people,
+    privatePeople,
     todos,
     groups,
     doneTodos,

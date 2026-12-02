@@ -10,6 +10,7 @@ export type TodoRow = {
   notes: string | null;
   due_date: string | null;
   is_priority: boolean;
+  is_private: boolean;
   completed_at: string | null;
   completed_by: string | null;
   created_by: string;
@@ -24,6 +25,8 @@ export type Todo = {
   notes: string | null;
   dueDate: string | null;
   isPriority: boolean;
+  /** Only super admins can see it. */
+  isPrivate: boolean;
   completedAt: string | null;
   completedBy: string | null;
   createdBy: string;
@@ -31,7 +34,7 @@ export type Todo = {
 };
 
 export const TODO_COLUMNS =
-  "id, batch_id, assignee_id, title, notes, due_date, is_priority, completed_at, completed_by, created_by, created_at";
+  "id, batch_id, assignee_id, title, notes, due_date, is_priority, is_private, completed_at, completed_by, created_by, created_at";
 
 export function toTodo(r: TodoRow): Todo {
   return {
@@ -42,6 +45,7 @@ export function toTodo(r: TodoRow): Todo {
     notes: r.notes,
     dueDate: r.due_date,
     isPriority: r.is_priority,
+    isPrivate: r.is_private ?? false,
     completedAt: r.completed_at,
     completedBy: r.completed_by,
     createdBy: r.created_by,
