@@ -390,11 +390,23 @@ export function useStaffTodos() {
         const dropSet = new Set(drop.map((t) => t.id));
 
         // 1. Patch every kept copy (including ones added meanwhile). This runs
-        // before adding people: a new copy inherits the batch's privacy in the
-        // DB, so making a to-do public must land before a teacher is added.
+        // before adding people: a new copy turns private in the DB if any live
+        // copy in the batch is private, so making a to-do public must land on
+        // every live copy (kept and about-to-be-removed) before a teacher is added.
         const keepIds = batch.filter((t) => !dropSet.has(t.id)).map((t) => t.id);
         if (keepIds.length) {
           const { error, count } = await tbl().update(patch, { count: "exact" }).in("id", keepIds);
+          if (error) throw error;
+          if (!count) throw new Error("No to-dos were updated (not allowed?)");
+        }
+
+        // 1b. Copies being removed stay live until step 3, so when the to-do is
+        // going public, clear their privacy too (privacy only; they're removed next).
+        const unprivateIds = isPrivate ? [] : drop.filter((t) => t.isPrivate).map((t) => t.id);
+        if (unprivateIds.length) {
+          const { error, count } = await tbl()
+            .update({ is_private: false }, { count: "exact" })
+            .in("id", unprivateIds);
           if (error) throw error;
           if (!count) throw new Error("No to-dos were updated (not allowed?)");
         }

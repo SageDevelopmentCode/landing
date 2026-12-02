@@ -6,7 +6,9 @@
 -- save, and copies deleted in earlier saves, kept is_private = false, so a
 -- teacher could still read the title and notes. Rule from here on: if any copy
 -- in a batch is private, every deleted copy in that batch is private.
---   • guard: a copy soft-deleted from a batch with a private copy turns private,
+--   • guard: a copy soft-deleted from a batch with a live private copy turns
+--     private (deleted private copies left from before the batch was made
+--     public again don't count),
 --     and the "private copies go to super admins" check only covers live rows
 --     (a deleted, private copy may belong to a teacher; it can't come back)
 --   • staff_todos_private_batch: making a live copy private marks the batch's
@@ -46,13 +48,17 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
-  -- A copy taken off a private to-do stays private, so teachers can't read it.
+  -- A copy taken off a to-do whose live copies are private stays private, so
+  -- teachers can't read it. Only live copies count: a batch made public again
+  -- keeps its older deleted copies private, and those mustn't drag new
+  -- deletions private (the teacher's write would fail, and Undo would skip it).
   IF NEW.is_deleted AND NOT OLD.is_deleted AND NOT NEW.is_private
      AND EXISTS (
        SELECT 1 FROM teachers.staff_todos s
         WHERE s.batch_id = NEW.batch_id
           AND s.id <> NEW.id
           AND s.is_private
+          AND NOT s.is_deleted
      ) THEN
     NEW.is_private := true;
   END IF;
