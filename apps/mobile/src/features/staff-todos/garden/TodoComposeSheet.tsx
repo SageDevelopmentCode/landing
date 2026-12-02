@@ -129,7 +129,12 @@ function TodoComposeSheet({ t, fb }: { t: StaffTodos; fb: TodosFeedback }) {
     setSaved(false);
     if (mode === "new") {
       const kept = newDraftRef.current;
-      setDraft({ ...kept, assigneeIds: t.composePreset.length ? t.composePreset : kept.assigneeIds });
+      // A kept private draft only takes super admins from the preset: anyone
+      // else would be selected but hidden (pickable narrows), and create
+      // rejects them. kept.assigneeIds is already narrowed by togglePrivate.
+      const allowed = kept.isPrivate ? new Set(t.privatePeople.map((p) => p.id)) : null;
+      const preset = allowed ? t.composePreset.filter((id) => allowed.has(id)) : t.composePreset;
+      setDraft({ ...kept, assigneeIds: preset.length ? preset : kept.assigneeIds });
     } else if (todo) {
       setDraft(draftFrom(todo, batchKey ? batchKey.split(",") : [todo.assigneeId]));
     }
