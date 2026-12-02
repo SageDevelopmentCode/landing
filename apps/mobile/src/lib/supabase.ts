@@ -77,16 +77,44 @@ async function writeRaw(key: string, value: string): Promise<void> {
   await SecureStore.setItemAsync(`${key}.chunks`, String(chunks.length), STORE_OPTIONS)
 }
 
+// Best-effort: try every delete even after one fails, then report what failed.
+// Deleting a missing key never throws, so any error here is a real failure.
 async function deleteRaw(key: string): Promise<void> {
-  const chunkCount = await SecureStore.getItemAsync(`${key}.chunks`, STORE_OPTIONS).catch(
-    () => null,
-  )
-  await SecureStore.deleteItemAsync(key, STORE_OPTIONS).catch(() => {})
-  await SecureStore.deleteItemAsync(`${key}.chunks`, STORE_OPTIONS).catch(() => {})
-  if (!chunkCount) return
-  const count = parseInt(chunkCount, 10)
+  const markerKey = `${key}.chunks`
+  const failures: { key: string; error: unknown }[] = []
+  const tryDelete = async (k: string) => {
+    try {
+      await SecureStore.deleteItemAsync(k, STORE_OPTIONS)
+    } catch (error) {
+      failures.push({ key: k, error })
+    }
+  }
+
+  let chunkCount: string | null = null
+  try {
+    chunkCount = await SecureStore.getItemAsync(markerKey, STORE_OPTIONS)
+  } catch (error) {
+    // Can't tell which chunks exist; once the marker is gone they're unreadable.
+    failures.push({ key: `${markerKey} (read)`, error })
+  }
+  await tryDelete(key)
+  await tryDelete(markerKey)
+  const count = chunkCount ? parseInt(chunkCount, 10) : 0
   for (let i = 0; i < count; i++) {
-    await SecureStore.deleteItemAsync(`${key}.chunk_${i}`, STORE_OPTIONS).catch(() => {})
+    await tryDelete(`${key}.chunk_${i}`)
+  }
+
+  if (failures.length === 0) return
+  const failedKeys = failures.map((f) => f.key)
+  console.warn('[secure-store] removeItem failed for:', failedKeys, failures[0].error)
+  Sentry.captureException(failures[0].error, {
+    tags: { area: 'secure-store', reason: 'delete' },
+    extra: { failedKeys },
+  })
+  // If the value or its chunk marker survived, the session can still be read
+  // back, so don't report success. Orphaned chunks without a marker are unreadable.
+  if (failures.some((f) => f.key === key || f.key === markerKey)) {
+    throw new Error(`SecureStore could not remove ${failedKeys.join(', ')}`)
   }
 }
 

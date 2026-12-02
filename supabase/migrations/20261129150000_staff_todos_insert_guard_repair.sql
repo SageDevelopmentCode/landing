@@ -7,7 +7,8 @@
 -- every insert fails with "new row violates row-level security policy".
 --
 -- This migration is idempotent. It brings teachers.staff_todos to the intended
--- 130000 + 140000 end state whatever was applied before it.
+-- 130000 + 140000 end state whatever was applied before it, including 130000's
+-- backfill that gives every copy in a batch the batch owner's created_by.
 
 -- ─── Column ────────────────────────────────────────────────────────────────────
 ALTER TABLE teachers.staff_todos
@@ -115,6 +116,20 @@ DROP TRIGGER IF EXISTS staff_todos_guard ON teachers.staff_todos;
 CREATE TRIGGER staff_todos_guard
   BEFORE UPDATE ON teachers.staff_todos
   FOR EACH ROW EXECUTE FUNCTION teachers.staff_todos_guard();
+
+-- ─── Backfill: give mixed batches one owner ───────────────────────────────────
+-- Same as 20261129130000. Runs after the assigned_by backfill above, so
+-- assigned_by keeps whoever actually added each copy, and after the update
+-- guard is in place (it lets migration writes through: no auth.uid()).
+UPDATE teachers.staff_todos t
+   SET created_by = o.owner
+  FROM (
+    SELECT DISTINCT ON (batch_id) batch_id, created_by AS owner
+      FROM teachers.staff_todos
+     ORDER BY batch_id, created_at, id
+  ) o
+ WHERE t.batch_id = o.batch_id
+   AND t.created_by IS DISTINCT FROM o.owner;
 
 -- ─── Insert policy: assigned_by is the caller; created_by may be the owner ──
 -- RLS checks the row after the guard has set both columns.

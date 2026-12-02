@@ -1,5 +1,7 @@
 import { createAdminClient } from "@/app/lib/supabase-server";
 import { maybeSendMobilePaymentNotifications } from "@/app/lib/mobile-payment-notifications";
+import { buildMobilePaymentSplitRows } from "@/app/lib/mobile-payment-split-rows";
+import { createErrorEmbed, sendDiscordNotification } from "@/app/lib/discord";
 import type Stripe from "stripe";
 
 export async function recordMobilePaymentIntent(
@@ -54,55 +56,33 @@ export async function recordMobilePaymentIntent(
     console.error("Failed to record mobile billing transaction:", billingError);
   }
 
-  if (
-    metadata.payment_type === "school_year_tuition" &&
-    metadata.sibling_student_ids
-  ) {
-    const sibStudentIds = metadata.sibling_student_ids
-      .split(",")
-      .filter(Boolean);
-    const sibMonthsArr = metadata.sibling_selected_months?.split(",") ?? [];
-    const sibCents =
-      metadata.sibling_intended_cents?.split(",").map(Number) ?? [];
+  // Sibling and bundle rows — same set the web Checkout webhook writes, so every
+  // child covered by this payment gets its own row (and its "Paid for" month).
+  const splitRows = buildMobilePaymentSplitRows(intent);
+  for (const row of splitRows) {
+    const { error: splitError } = await supabase
+      .schema("billing")
+      .from("stripe_transactions")
+      .upsert(row, { onConflict: "stripe_session_id" });
 
-    for (let i = 0; i < sibStudentIds.length; i++) {
-      const selectedMonths = (sibMonthsArr[i] ?? "")
-        .replace(/;/g, ",")
-        .split(",")
-        .filter(Boolean);
-
-      const { error: sibError } = await supabase
-        .schema("billing")
-        .from("stripe_transactions")
-        .upsert(
-          {
-            stripe_session_id: `${intent.id}_sib_${i}`,
-            stripe_payment_intent_id: intent.id,
-            payment_type: "school_year_tuition",
-            amount_cents: sibCents[i] ?? 0,
-            intended_amount_cents: sibCents[i] ?? null,
-            currency: intent.currency,
-            cover_fees: false,
-            payer_email: payerEmail ?? "",
-            student_id: sibStudentIds[i],
-            parent_id: parentId,
-            metadata: {
-              payment_type: "school_year_tuition",
-              selected_months: selectedMonths.join(","),
-              is_sibling_split: "true",
-              primary_session_id: intent.id,
-            },
-            status: "completed",
-            is_deleted: false,
+    if (splitError) {
+      console.error(
+        `Failed to record mobile split row ${row.stripe_session_id}:`,
+        splitError,
+      );
+      sendDiscordNotification(
+        createErrorEmbed({
+          context: "Mobile payment split row not recorded",
+          error: splitError.message,
+          details: {
+            paymentIntentId: intent.id,
+            splitRow: row.stripe_session_id,
+            paymentType: row.payment_type,
+            studentId: row.student_id ?? "none",
+            parentEmail: payerEmail ?? "N/A",
           },
-          { onConflict: "stripe_session_id" },
-        );
-      if (sibError) {
-        console.error(
-          `Failed to record mobile school year tuition sibling[${i}]:`,
-          sibError,
-        );
-      }
+        }),
+      ).catch(() => {});
     }
   }
 
