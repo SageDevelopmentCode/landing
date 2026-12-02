@@ -116,7 +116,7 @@ export const HS_PROGRAM = {
   learnMore: "Learn More",
   interest: "Interest Form",
   title: "School Year 2026–2027",
-  dates: "August 17, 2026 – March 2027",
+  dates: "August 17, 2026 – May 27, 2027",
   details: ["Ages 4–11", "Mon-Thu", "6-month commitment", "~10 children per class", "Field Fridays", "Aftercare available"],
   description:
     "A full school-year microschool experience blending Montessori, Waldorf, and Reggio-inspired methods with TEKS-aligned academics.",

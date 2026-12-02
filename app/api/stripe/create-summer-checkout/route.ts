@@ -173,6 +173,14 @@ export async function POST(request: NextRequest) {
           payment_method: paymentMethod,
           intended_amount_cents: String(totalIntendedCents),
           description,
+          ...(siblings.length > 0 && {
+            sibling_student_ids: siblings.map((s) => s.studentId).join(","),
+            sibling_application_ids: siblings.map((s) => s.applicationId).join(","),
+            sibling_plan_types: siblings.map((s) => s.planType).join(","),
+            sibling_weeks: siblings.map((s) => s.selectedWeeks.join(";")).join(","),
+            sibling_grade_tiers: siblings.map((s) => s.gradeTier).join(","),
+            sibling_intended_cents: siblings.map((s) => String(s.intendedAmountCents)).join(","),
+          }),
         },
       });
       const ephemeralKey = await getStripe().ephemeralKeys.create(

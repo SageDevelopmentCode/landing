@@ -45,7 +45,7 @@ const programs = [
     badge: "School Year",
     badgeColor: "bg-primary/10",
     title: "School Year 2026–2027",
-    dates: "August 17, 2026 – March 2027",
+    dates: "August 17, 2026 – May 27, 2027",
     details: [
       "Ages 4–11",
       "Mon-Thu",
@@ -167,7 +167,7 @@ const faqs = [
   },
   {
     q: "What programs are available for enrollment?",
-    a: "We offer three programs: Summer 2026 (May 26–Aug 13, Mon–Thu, ages 4–11), School Year 2026–2027 (Aug 17, 2026–March 2027, Mon–Thu, ages 4–11), and Homeschool Drop-In (flexible weekly sessions). You can apply for one or more at the same time.",
+    a: "We offer three programs: Summer 2026 (May 26–Aug 13, Mon–Thu, ages 4–11), School Year 2026–2027 (Aug 17, 2026–May 27, 2027, Mon–Thu, ages 4–11), and Homeschool Drop-In (flexible weekly sessions). You can apply for one or more at the same time.",
   },
 ];
 
