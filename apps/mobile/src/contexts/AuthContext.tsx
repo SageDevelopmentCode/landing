@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import * as SecureStore from "expo-secure-store";
+import { AppState } from "react-native";
 import { supabase } from "@/lib/supabase";
 
 const IMPERSONATE_ID_KEY = "impersonate_parent_id";
@@ -242,20 +243,56 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     init();
 
+    // IMPORTANT: keep this callback synchronous and never await a Supabase call
+    // in it. auth-js awaits listeners while it holds its startup lock, and any
+    // Supabase request needs that lock (via getSession), so awaiting one here
+    // deadlocks every request in the app. Defer the work with setTimeout.
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (event === "SIGNED_OUT" || !session) {
-        await clearPersistedImpersonation();
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") {
+        setState(EMPTY_STATE);
+        setTimeout(() => {
+          void clearPersistedImpersonation().catch(() => {});
+        }, 0);
+      } else if (!session) {
+        // A null session that isn't a sign-out can be a transient storage
+        // read (locked keychain). Keep the impersonation keys.
         setState(EMPTY_STATE);
       } else if (event === "SIGNED_IN") {
-        const persisted = await loadPersistedImpersonation();
-        await applySession(session.user.id, persisted.parentId, persisted.parentName);
+        const userId = session.user.id;
+        setTimeout(() => {
+          void loadPersistedImpersonation()
+            .then((persisted) =>
+              applySession(userId, persisted.parentId, persisted.parentName),
+            )
+            .catch(() => {});
+        }, 0);
       }
     });
 
     return () => subscription.unsubscribe();
   }, [applySession]);
+
+  // If the session couldn't be read when the app started (e.g. it launched in
+  // the background while the phone was locked), load it once the app is in
+  // the foreground again.
+  const signedIn = state.userId !== null;
+  useEffect(() => {
+    if (signedIn) return;
+    const sub = AppState.addEventListener("change", (appState) => {
+      if (appState !== "active") return;
+      void (async () => {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (!session) return;
+        const persisted = await loadPersistedImpersonation();
+        await applySession(session.user.id, persisted.parentId, persisted.parentName);
+      })().catch(() => {});
+    });
+    return () => sub.remove();
+  }, [signedIn, applySession]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
