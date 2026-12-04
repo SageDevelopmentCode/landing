@@ -56,8 +56,11 @@ import {
 const TODAY = new Date();
 TODAY.setHours(0, 0, 0, 0);
 
-const MAX_MONTH = 11; // December (0-indexed)
-const MAX_YEAR = 2026;
+// Same window as the first-available search below (today through the next 365 days).
+const MAX_DATE = new Date(TODAY);
+MAX_DATE.setDate(MAX_DATE.getDate() + 365);
+const MAX_MONTH = MAX_DATE.getMonth();
+const MAX_YEAR = MAX_DATE.getFullYear();
 
 const isAvailableDay = (date: Date) => date.getDay() !== 0;
 const isPastDate = (date: Date) => date < TODAY;
