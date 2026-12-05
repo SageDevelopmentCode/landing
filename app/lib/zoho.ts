@@ -1,6 +1,7 @@
 "use server";
 
 import {
+  AFTERCARE_DAILY_CENTS,
   formatCents,
   getHomeschoolSchoolYearPricing,
   HOMESCHOOL_TIERS,
@@ -3186,6 +3187,53 @@ export async function buildSummerTuitionDueDateTodayReminderEmail(opts: {
 
   <p style="margin-top: 32px; margin-bottom: 4px;">See you soon! ☀️</p>
   <p style="margin-top: 4px;">With warmth,</p>
+  <p style="margin-top: 4px;"><strong>Sabrina &amp; the Sage Field Team</strong><br />Sage Field School<br /><a href="mailto:sabrina@sagefield.co" style="color: #5a7a5a;">sabrina@sagefield.co</a></p>
+
+</body>
+</html>
+  `.trim();
+
+  return { subject, content };
+}
+
+export async function buildAftercareTodayReminderEmail(opts: {
+  g1FullName: string;
+  childLegalName: string;
+}): Promise<{ subject: string; content: string }> {
+  const dateLabel = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/Chicago",
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  }).format(new Date());
+  const amount = formatCents(AFTERCARE_DAILY_CENTS).replace(/\.00$/, "");
+  const subject = `Aftercare for ${dateLabel} — ${amount} due for ${opts.childLegalName}`;
+  const content = `
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8" /></head>
+<body style="font-family: Georgia, serif; color: #2c2c2c; max-width: 600px; margin: 0 auto; padding: 32px 24px; line-height: 1.7;">
+
+  <p style="margin-bottom: 24px;">Dear ${opts.g1FullName},</p>
+
+  <p style="margin-bottom: 16px;"><strong>${opts.childLegalName}</strong> was picked up after <strong>3:30pm</strong> today, <strong>${dateLabel}</strong>, so today's aftercare is due.</p>
+
+  <p style="margin-bottom: 16px;">Aftercare — <strong>Extended Learning (3:00–5:00pm)</strong> — is <strong>${amount}</strong> for the day.</p>
+
+  <div style="background: #f7f4f0; border-left: 3px solid #a8c5a0; padding: 14px 18px; margin: 20px 0; border-radius: 4px; font-size: 14px;">
+    <p style="margin: 0 0 8px 0;"><strong>Parent billing portal</strong></p>
+    <p style="margin: 0 0 12px 0;">Open <a href="https://www.sagefield.co/parent/billing" style="color: #5a7a5a;">sagefield.co/parent/billing</a>, go to Add-ons, choose <strong>Extended Learning</strong>, select the daily plan, and choose today's date.</p>
+    <p style="margin: 0 0 8px 0;"><strong>Sage Field mobile app</strong></p>
+    <p style="margin: 0;">Open Billing, choose <strong>Extended Learning</strong>, select the daily plan, and choose today's date.</p>
+  </div>
+
+  <div style="text-align: center; margin: 28px 0;">
+    <a href="https://www.sagefield.co/parent/billing" style="background: #2C5F2E; color: #fff; padding: 12px 28px; border-radius: 8px; text-decoration: none; font-family: Georgia, serif; font-size: 15px; display: inline-block;">Pay Aftercare</a>
+  </div>
+
+  <p style="margin-bottom: 24px; font-size: 14px; color: #555;">If you've already paid for today, you can ignore this note.</p>
+
+  <p style="margin-top: 32px; margin-bottom: 4px;">With warmth,</p>
   <p style="margin-top: 4px;"><strong>Sabrina &amp; the Sage Field Team</strong><br />Sage Field School<br /><a href="mailto:sabrina@sagefield.co" style="color: #5a7a5a;">sabrina@sagefield.co</a></p>
 
 </body>
@@ -7359,6 +7407,65 @@ export async function buildSchoolYearDecemberDueTonightTuitionReminderGeneralEma
 
   <div style="background: #fffbeb; border: 1px solid #fcd34d; border-radius: 8px; padding: 20px 24px; margin-bottom: 24px; font-size: 14px; color: #2c2c2c;">
     <p style="margin: 0; color: #b45309;">⚠️ A <strong>$50 late fee</strong> applies if payment is not received by <strong>December 4</strong>.</p>
+  </div>
+
+  <p style="margin-bottom: 16px; font-size: 14px; color: #3a3a3a;">
+    Payments are due on the <strong>1st of each month</strong>.
+    A <strong>$50 late fee</strong> applies to any payment not received by the <strong>4th of the month</strong>.
+  </p>
+
+  <div style="background: #eef6ee; border: 1px solid #a8c5a0; border-radius: 10px; padding: 24px; margin: 0 0 28px 0; text-align: center;">
+    <p style="margin: 0 0 16px 0; font-size: 14px; color: #555;">Go to <strong>Billing</strong>, open the <strong>"School Year"</strong> tab, and pay what you owe (use your tuition code there if your family has one).</p>
+    <p style="margin: 0 0 16px 0; font-size: 14px; color: #555;">You can also pay in the Sage Field mobile app.</p>
+    <a href="https://sagefield.co/parent/billing"
+       style="display: inline-block; background: #2C5F2E; color: #ffffff; text-decoration: none; padding: 12px 28px; border-radius: 8px; font-size: 15px; font-weight: bold; letter-spacing: 0.3px;">
+      Pay Tuition Now →
+    </a>
+  </div>
+
+  <p style="margin-bottom: 24px; font-size: 14px; color: #555;">If you have any questions about your specific tuition or billing, please don't hesitate to reach out. We are happy to help!</p>
+
+  <p style="margin-top: 32px;">With warmth,</p>
+  <p style="margin-top: 4px;">
+    <strong>Sabrina</strong><br />
+    Sage Field School<br />
+    <a href="mailto:sabrina@sagefield.co" style="color: #5a7a5a;">sabrina@sagefield.co</a> · <a href="tel:5126775872" style="color: #5a7a5a;">(512) 677-5872</a>
+  </p>
+
+</body>
+</html>
+  `.trim();
+
+  return { subject, content };
+}
+
+export async function buildSchoolYearDecemberOverdueTuitionReminderGeneralEmail(opts: {
+  g1FullName?: string;
+  childLegalName?: string;
+  email: string;
+}): Promise<{ subject: string; content: string }> {
+  const firstName = opts.g1FullName?.split(" ")[0] || "there";
+  const subject = `December Tuition Overdue — Due Tuesday, December 1 — Late Fee Tomorrow, December 4 — 2026–2027`;
+
+  const content = `
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8" /></head>
+<body style="font-family: Georgia, serif; color: #2c2c2c; max-width: 600px; margin: 0 auto; padding: 32px 24px; line-height: 1.7;">
+
+  <p style="margin-bottom: 12px;">Hi ${firstName}!</p>
+
+  <p style="margin-bottom: 16px;">
+    If you've already paid December tuition — thank you, you're all set! 🎉
+  </p>
+
+  <p style="margin-bottom: 16px;">
+    If you haven't yet — <strong>December tuition was due two days ago, on Tuesday, December 1, and is now overdue</strong>.
+    Please submit payment through your parent billing portal under the <strong>"School Year"</strong> tab, or in the Sage Field mobile app.
+  </p>
+
+  <div style="background: #fffbeb; border: 1px solid #fcd34d; border-radius: 8px; padding: 20px 24px; margin-bottom: 24px; font-size: 14px; color: #2c2c2c;">
+    <p style="margin: 0; color: #b45309;">⚠️ A <strong>$50 late fee</strong> applies <strong>tomorrow, Friday, December 4</strong>, if payment is not received by then.</p>
   </div>
 
   <p style="margin-bottom: 16px; font-size: 14px; color: #3a3a3a;">

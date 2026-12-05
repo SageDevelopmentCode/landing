@@ -1,4 +1,5 @@
 import { sendActivityPreferenceReminderPreview } from "@/app/actions/sendActivityPreferenceReminderEmail";
+import { sendAftercareTodayReminderEmail } from "@/app/actions/sendAftercareTodayReminderEmail";
 import { sendCommunityChannelUnreadDigestPreview } from "@/app/actions/sendCommunityChannelUnreadDigestPreview";
 import { sendCommunityGardenDayInviteEmail } from "@/app/actions/sendCommunityGardenDayInviteEmail";
 import { sendEnrollmentChecklistDeadlineReminderEmail } from "@/app/actions/sendEnrollmentChecklistDeadlineReminderEmail";
@@ -32,6 +33,7 @@ import { sendSchoolYearNovemberDueTonightTuitionReminderGeneralEmail } from "@/a
 import { sendSchoolYearDecemberDueIn2DaysTuitionReminderGeneralEmail } from "@/app/actions/sendSchoolYearDecemberDueIn2DaysTuitionReminderGeneralEmail";
 import { sendSchoolYearDecemberDueTomorrowTuitionReminderGeneralEmail } from "@/app/actions/sendSchoolYearDecemberDueTomorrowTuitionReminderGeneralEmail";
 import { sendSchoolYearDecemberDueTonightTuitionReminderGeneralEmail } from "@/app/actions/sendSchoolYearDecemberDueTonightTuitionReminderGeneralEmail";
+import { sendSchoolYearDecemberOverdueTuitionReminderGeneralEmail } from "@/app/actions/sendSchoolYearDecemberOverdueTuitionReminderGeneralEmail";
 import { sendSchoolYearDecemberTuitionReminderGeneralEmail } from "@/app/actions/sendSchoolYearDecemberTuitionReminderGeneralEmail";
 import { sendSchoolYearOctoberTuitionReminderGeneralEmail } from "@/app/actions/sendSchoolYearOctoberTuitionReminderGeneralEmail";
 import { sendSchoolYearOctoberTuitionReminderEmail } from "@/app/actions/sendSchoolYearOctoberTuitionReminderEmail";
@@ -357,6 +359,14 @@ const OUTREACH_EMAIL_SENDERS: Record<string, OutreachEmailSender> = {
         email,
       }),
     ),
+  "aftercare-today-reminder": (app) =>
+    withEmail(app, (email) =>
+      sendAftercareTodayReminderEmail({
+        g1FullName: app.g1_full_name ?? "",
+        childLegalName: app.child_legal_name ?? "",
+        email,
+      }),
+    ),
   "school-year-week-one-newsletter": (app) =>
     withEmail(app, (email) =>
       sendSchoolYearWeekOneNewsletterEmail({
@@ -603,6 +613,14 @@ const OUTREACH_EMAIL_SENDERS: Record<string, OutreachEmailSender> = {
   "december-tuition-reminder-due-tonight-general": (app) =>
     withEmail(app, (email) =>
       sendSchoolYearDecemberDueTonightTuitionReminderGeneralEmail({
+        g1FullName: app.g1_full_name ?? "",
+        childLegalName: app.child_legal_name ?? "",
+        email,
+      }),
+    ),
+  "december-tuition-reminder-overdue-general": (app) =>
+    withEmail(app, (email) =>
+      sendSchoolYearDecemberOverdueTuitionReminderGeneralEmail({
         g1FullName: app.g1_full_name ?? "",
         childLegalName: app.child_legal_name ?? "",
         email,

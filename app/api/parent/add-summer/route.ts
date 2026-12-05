@@ -3,6 +3,7 @@ import {
   createServerSupabaseClient,
   createAdminClient,
 } from "@/app/lib/supabase-server";
+import { resolveActingParentId } from "@/app/lib/parent-access";
 
 export async function POST(request: Request) {
   const supabase = await createServerSupabaseClient();
@@ -21,13 +22,15 @@ export async function POST(request: Request) {
   }
 
   const adminClient = createAdminClient();
+  // A linked account (dashboard-access grantee) manages the owner's applications.
+  const actingParentId = await resolveActingParentId(user.id);
 
   const { data: app, error: fetchError } = await adminClient
     .schema("parent_app")
     .from("applications")
     .select("id, program, user_id")
     .eq("id", applicationId)
-    .eq("user_id", user.id)
+    .eq("user_id", actingParentId)
     .single();
 
   if (fetchError || !app) {

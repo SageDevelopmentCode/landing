@@ -9,7 +9,7 @@ import DashboardNav from "@/app/parent/dashboard/DashboardNav";
 import ImpersonateNotificationBell from "../../ImpersonateNotificationBell";
 import { getConferenceTeacherAssignments } from "@/app/lib/get-conference-teacher-assignments";
 import { getConferenceBookings } from "@/app/lib/get-conference-bookings";
-import { getTeacherFavoritePhotos } from "@/app/lib/get-teacher-favorite-photos";
+import { getTeacherFavorites } from "@/app/lib/get-teacher-favorites";
 import { getPublishedNewslettersList } from "@/app/actions/newsletter";
 import HomePageClient from "@/app/parent/home/HomePageClient";
 import { getOnboardingProgressForParent } from "@/app/actions/getOnboardingProgress";
@@ -76,7 +76,7 @@ export default async function ImpersonateHomePage({
     { data: defaultPrefsData },
     publishedActivities,
     { data: testimonialData },
-    teacherPhotos,
+    teacherFavorites,
     homeNewsletters,
   ] = await Promise.all([
     studentIds.length > 0
@@ -151,7 +151,7 @@ export default async function ImpersonateHomePage({
       .eq("is_deleted", false)
       .limit(1)
       .maybeSingle(),
-    getTeacherFavoritePhotos(),
+    getTeacherFavorites(),
     getPublishedNewslettersList(5),
   ]);
 
@@ -365,7 +365,7 @@ export default async function ImpersonateHomePage({
           conferenceStudents={conferenceStudents}
           conferenceBookingsByStudent={bookingsByStudentId}
           conferenceTakenSlotKeys={takenSlotKeys}
-          teacherPhotos={teacherPhotos}
+          teacherFavorites={teacherFavorites}
           newsletters={homeNewsletters}
         />
       </main>

@@ -107,6 +107,11 @@ export const OUTREACH_EMAIL_CATALOG: OutreachEmailCatalogEntry[] = [
   },
   // School Year
   {
+    id: "aftercare-today-reminder",
+    label: "Send Aftercare for Today ($35)",
+    category: "schoolYear",
+  },
+  {
     id: "school-year-week-one-newsletter",
     label: "Send School Year Week One Newsletter",
     category: "schoolYear",
@@ -259,6 +264,11 @@ export const OUTREACH_EMAIL_CATALOG: OutreachEmailCatalogEntry[] = [
   {
     id: "december-tuition-reminder-due-tonight-general",
     label: "Send December Tuition Reminder — Due Tonight at Midnight, Tuesday December 1 (General — Custom Pricing)",
+    category: "schoolYear",
+  },
+  {
+    id: "december-tuition-reminder-overdue-general",
+    label: "Send December Tuition Reminder — Overdue, Due Tuesday December 1 — Late Fee Tomorrow, December 4 (General — Custom Pricing)",
     category: "schoolYear",
   },
   { id: "labor-day-reminder", label: "Send Labor Day Reminder", category: "schoolYear" },

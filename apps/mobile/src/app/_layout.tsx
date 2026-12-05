@@ -14,11 +14,11 @@ import {
   Nunito_800ExtraBold,
 } from '@expo-google-fonts/nunito';
 import { GochiHand_400Regular } from '@expo-google-fonts/gochi-hand';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, usePathname, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import * as Sentry from '@sentry/react-native';
-import { useEffect, useRef } from 'react';
-import { Alert, Linking, Text, useColorScheme } from 'react-native';
+import { useCallback, useEffect, useRef } from 'react';
+import { Alert, AppState, Linking, Text, useColorScheme } from 'react-native';
 import * as Device from 'expo-device';
 import * as SecureStore from 'expo-secure-store';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -40,10 +40,58 @@ Sentry.init({
   tracesSampleRate: 0.2,
 });
 
+// Get this device's Expo push token and save it for the signed-in user.
+// Runs outside the auth listener (see the note in RootLayout).
+// Resolves true only once the token is saved; false means no token was
+// obtained (no permission, timeout, etc.) and the caller may try again later.
+// Throws if saving the token fails.
+async function registerPushToken(): Promise<boolean> {
+  const token = await registerForPushNotificationsAsync();
+  if (token) {
+    const { error: tokenSaveError } = await supabase.functions.invoke('save-push-token', {
+      body: { push_token: token },
+    });
+    if (tokenSaveError) {
+      console.error('[push-token] save error:', tokenSaveError.message);
+      throw tokenSaveError;
+    }
+    return true;
+  }
+  if (!Device.isDevice || isExpoGo) return false;
+  const Notifs = require('expo-notifications') as typeof import('expo-notifications');
+  const { status } = await Notifs.getPermissionsAsync();
+  console.log('[push-token] registration returned null, permission status:', status);
+  if (status !== 'denied') return false;
+  const shown = await SecureStore.getItemAsync('notif_prompt_v1');
+  if (shown) return false;
+  await SecureStore.setItemAsync('notif_prompt_v1', '1');
+  setTimeout(() => {
+    Alert.alert(
+      'Enable Notifications',
+      "You'll miss messages if notifications are turned off. Tap Open Settings to enable them for Sagefield.",
+      [
+        { text: 'Later', style: 'cancel' },
+        { text: 'Open Settings', onPress: () => Linking.openSettings() },
+      ]
+    );
+  }, 1500);
+  return false;
+}
+
 function RootLayout() {
   const colorScheme = useColorScheme();
   const router = useRouter();
+  const pathname = usePathname();
+  // Refs so routeFromSession stays stable and the startup effect runs once.
+  const routerRef = useRef(router);
+  routerRef.current = router;
   const userRoleRef = useRef<string | null>(null);
+  const pathnameRef = useRef(pathname);
+  pathnameRef.current = pathname;
+  const routingRef = useRef(false);
+  // User whose push token is saved, and user with a registration in flight.
+  const pushRegisteredForRef = useRef<string | null>(null);
+  const pushRegisteringForRef = useRef<string | null>(null);
   const [fontsLoaded, fontError] = useFonts({
     DancingScript_700Bold,
     Merriweather_400Regular,
@@ -65,6 +113,52 @@ function RootLayout() {
   // A font failure must not block startup; fall back to system fonts.
   const fontsReady = fontsLoaded || !!fontError;
 
+  // Route a signed-in user from the Welcome screen to their home. Returns
+  // false when there is no session, so the caller can leave them on Welcome.
+  const routeFromSession = useCallback(async (): Promise<boolean> => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) return false;
+    const { data } = await supabase
+      .schema('admin')
+      .from('users')
+      .select('role')
+      .eq('id', session.user.id)
+      .single();
+    userRoleRef.current = data?.role ?? null;
+    Sentry.setUser({ id: session.user.id, email: session.user.email ?? undefined });
+    Sentry.addBreadcrumb({ message: `Authenticated as ${data?.role ?? 'unknown'}`, category: 'auth' });
+    if (data?.role === 'parent') {
+      const { data: grant } = await supabase
+        .schema('parent_app')
+        .from('dashboard_access_grants')
+        .select('owner_id')
+        .eq('grantee_id', session.user.id)
+        .eq('status', 'active')
+        .maybeSingle();
+      if (grant) {
+        routerRef.current.replace('/(tabs)/home');
+      } else {
+        const { data: enrolled } = await supabase
+          .schema('parent_app')
+          .from('applications')
+          .select('id')
+          .eq('user_id', session.user.id)
+          .eq('status', 'enrolled')
+          .limit(1);
+        if ((enrolled?.length ?? 0) > 0) {
+          routerRef.current.replace('/(tabs)/home');
+        } else {
+          routerRef.current.replace('/not-enrolled');
+        }
+      }
+    } else {
+      routerRef.current.replace('/(staff)/home');
+    }
+    // Push registration runs from the onAuthStateChange listener below
+    // (INITIAL_SESSION), so it never holds up the splash screen.
+    return true;
+  }, []);
+
   useEffect(() => {
     if (!fontsReady) return;
     let cancelled = false;
@@ -78,57 +172,15 @@ function RootLayout() {
       void SplashScreen.hideAsync().catch(() => {});
     }, SPLASH_TIMEOUT_MS);
 
-    const routeFromSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (cancelled) return;
-      if (session) {
-        const { data } = await supabase
-          .schema('admin')
-          .from('users')
-          .select('role')
-          .eq('id', session.user.id)
-          .single();
-        userRoleRef.current = data?.role ?? null;
-        Sentry.setUser({ id: session.user.id, email: session.user.email ?? undefined });
-        Sentry.addBreadcrumb({ message: `Authenticated as ${data?.role ?? 'unknown'}`, category: 'auth' });
-        if (data?.role === 'parent') {
-          const { data: grant } = await supabase
-            .schema('parent_app')
-            .from('dashboard_access_grants')
-            .select('owner_id')
-            .eq('grantee_id', session.user.id)
-            .eq('status', 'active')
-            .maybeSingle();
-          if (grant) {
-            router.replace('/(tabs)/home');
-          } else {
-            const { data: enrolled } = await supabase
-              .schema('parent_app')
-              .from('applications')
-              .select('id')
-              .eq('user_id', session.user.id)
-              .eq('status', 'enrolled')
-              .limit(1);
-            if ((enrolled?.length ?? 0) > 0) {
-              router.replace('/(tabs)/home');
-            } else {
-              router.replace('/not-enrolled');
-            }
-          }
-        } else {
-          router.replace('/(staff)/home');
-        }
-        // Push registration runs from the onAuthStateChange listener below
-        // (INITIAL_SESSION), so it never holds up the splash screen.
-      }
-    };
-
+    routingRef.current = true;
     routeFromSession()
       .catch((error) => {
+        if (cancelled) return;
         console.error('[startup] routing failed:', error);
         Sentry.captureException(error, { tags: { area: 'startup' } });
       })
       .finally(() => {
+        routingRef.current = false;
         clearTimeout(splashTimeout);
         void SplashScreen.hideAsync().catch(() => {});
       });
@@ -137,43 +189,73 @@ function RootLayout() {
       cancelled = true;
       clearTimeout(splashTimeout);
     };
-  }, [fontsReady]);
+  }, [fontsReady, routeFromSession]);
+
+  // If the session couldn't be read at cold start (e.g. the app launched in the
+  // background while the phone was locked), the user is left on Welcome even
+  // though their tokens are still stored. Check again whenever the app comes
+  // to the foreground while Welcome is showing.
+  useEffect(() => {
+    if (!fontsReady) return;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active' || routingRef.current) return;
+      if (pathnameRef.current !== '/') return;
+      routingRef.current = true;
+      routeFromSession()
+        .then((routed) => {
+          if (routed) {
+            Sentry.addBreadcrumb({ message: 'Restored session on foreground', category: 'auth' });
+          }
+        })
+        .catch((error) => {
+          Sentry.captureException(error, { tags: { area: 'startup', reason: 'foreground-retry' } });
+        })
+        .finally(() => {
+          routingRef.current = false;
+        });
+    });
+    return () => sub.remove();
+  }, [fontsReady, routeFromSession]);
 
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+    // IMPORTANT: keep this callback synchronous and never await a Supabase call
+    // in it. auth-js awaits listeners while it holds its startup lock, and any
+    // Supabase request needs that lock (via getSession), so awaiting one here
+    // deadlocks every request in the app. Defer the work with setTimeout.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') {
         Sentry.setUser(null);
-      } else if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session) {
-        const token = await registerForPushNotificationsAsync();
-        if (token) {
-          const { error: tokenSaveError } = await supabase.functions.invoke('save-push-token', {
-            body: { push_token: token },
-          });
-          if (tokenSaveError) {
-            console.error('[push-token] save error:', tokenSaveError.message);
-            Sentry.captureException(tokenSaveError, { tags: { area: 'push-token-save' } });
-          }
-        } else if (Device.isDevice && !isExpoGo) {
-          const Notifs = require('expo-notifications') as typeof import('expo-notifications');
-          const { status } = await Notifs.getPermissionsAsync();
-          console.log('[push-token] registration returned null, permission status:', status);
-          if (status === 'denied') {
-            const shown = await SecureStore.getItemAsync('notif_prompt_v1');
-            if (!shown) {
-              await SecureStore.setItemAsync('notif_prompt_v1', '1');
-              setTimeout(() => {
-                Alert.alert(
-                  'Enable Notifications',
-                  "You'll miss messages if notifications are turned off. Tap Open Settings to enable them for Sagefield.",
-                  [
-                    { text: 'Later', style: 'cancel' },
-                    { text: 'Open Settings', onPress: () => Linking.openSettings() },
-                  ]
-                );
-              }, 1500);
-            }
-          }
-        }
+        pushRegisteredForRef.current = null;
+        pushRegisteringForRef.current = null;
+        return;
+      }
+      // TOKEN_REFRESHED fires periodically while the app is open, so a failed
+      // registration gets retried without needing a fresh sign-in.
+      if (
+        (event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') &&
+        session
+      ) {
+        const userId = session.user.id;
+        if (pushRegisteredForRef.current === userId) return;
+        if (pushRegisteringForRef.current === userId) return;
+        pushRegisteringForRef.current = userId;
+        setTimeout(() => {
+          registerPushToken()
+            .then((saved) => {
+              // Only a saved token counts; otherwise the next auth event retries.
+              if (saved && pushRegisteringForRef.current === userId) {
+                pushRegisteredForRef.current = userId;
+              }
+            })
+            .catch((error) => {
+              Sentry.captureException(error, { tags: { area: 'push-token-save' } });
+            })
+            .finally(() => {
+              if (pushRegisteringForRef.current === userId) {
+                pushRegisteringForRef.current = null;
+              }
+            });
+        }, 0);
       }
     });
     return () => subscription.unsubscribe();

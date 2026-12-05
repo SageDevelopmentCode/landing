@@ -2,6 +2,7 @@
 
 import { createServerSupabaseClient, createAdminClient } from '@/app/lib/supabase-server'
 import { sendDiscordNotification, createErrorEmbed } from '@/app/lib/discord'
+import { resolveActingParentId } from '@/app/lib/parent-access'
 
 function createLearningNoteEmbed(data: {
   parentName: string
@@ -56,12 +57,15 @@ export async function saveParentLearningNote(payload: {
   if (!payload.noteText?.trim()) return { error: 'Note cannot be empty' }
 
   const adminClient = createAdminClient()
+  // Notes belong to the household: a linked account files them under the owner.
+  // (The table has no author column; Discord notifications still name the writer.)
+  const actingParentId = await resolveActingParentId(user.id)
 
   const { data, error } = await adminClient
     .schema('parent_app')
     .from('student_learning_notes')
     .insert({
-      parent_id: user.id,
+      parent_id: actingParentId,
       student_id: payload.studentId,
       category: payload.category,
       note_text: payload.noteText.trim(),
@@ -123,6 +127,7 @@ export async function updateParentLearningNote(payload: {
   if (!payload.noteText?.trim()) return { error: 'Note cannot be empty' }
 
   const adminClient = createAdminClient()
+  const actingParentId = await resolveActingParentId(user.id)
 
   const { data, error } = await adminClient
     .schema('parent_app')
@@ -133,7 +138,7 @@ export async function updateParentLearningNote(payload: {
       updated_at: new Date().toISOString(),
     })
     .eq('id', payload.noteId)
-    .eq('parent_id', user.id)
+    .eq('parent_id', actingParentId)
     .select()
     .single()
 
@@ -155,13 +160,14 @@ export async function deleteParentLearningNote(noteId: string): Promise<{ error?
   if (!user) return { error: 'Not authenticated' }
 
   const adminClient = createAdminClient()
+  const actingParentId = await resolveActingParentId(user.id)
 
   const { error } = await adminClient
     .schema('parent_app')
     .from('student_learning_notes')
     .update({ is_deleted: true, updated_at: new Date().toISOString() })
     .eq('id', noteId)
-    .eq('parent_id', user.id)
+    .eq('parent_id', actingParentId)
 
   if (error) {
     void sendDiscordNotification(createErrorEmbed({

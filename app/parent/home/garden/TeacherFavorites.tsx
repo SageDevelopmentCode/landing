@@ -3,7 +3,6 @@
 import { useCallback, useSyncExternalStore } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
-  TEACHER_FAVORITES,
   TEACHER_FAVORITES_SEEN_KEY,
   cleanFavorites,
   favoritesTeaser,
@@ -11,8 +10,8 @@ import {
   firstNameOf,
   visibleFavoriteCategories,
   type FavoriteTint,
+  type TeacherFavorites,
 } from "@/shared/parent/teacher-favorites";
-import type { TeacherPhotoMap } from "@/app/lib/get-teacher-favorite-photos";
 import GardenSheet from "@/app/parent/_garden/sheet";
 import { Arrow, KidAvatar, SectionHeader, TINT_BG, TINT_FG, linkSoft, type HomeTint } from "@/app/parent/_garden/ui";
 
@@ -55,24 +54,21 @@ export function useTeacherFavoritesSeen(readOnly: boolean | undefined) {
 
 const tint = (t: FavoriteTint): HomeTint => (t === "sage" ? "mint" : t);
 
-export function photoFor(photos: TeacherPhotoMap, fullName: string) {
-  return photos[fullName.toLowerCase()] ?? null;
-}
-
 /* ─── Home section ────────────────────────────────────────────────────────── */
 
 const CARD_TILTS = ["-1.5deg", "1.5deg", "-1deg", "2deg", "-2deg"];
 
 export function TeacherFavoritesSection({
-  photos,
+  teachers,
   isNew,
   onOpen,
 }: {
-  photos: TeacherPhotoMap;
+  teachers: TeacherFavorites[];
   isNew: boolean;
   onOpen: (teacher?: string) => void;
 }) {
   const reduce = useReducedMotion();
+  if (teachers.length === 0) return null;
   return (
     <section aria-labelledby="home-teacher-favorites">
       <SectionHeader
@@ -103,10 +99,10 @@ export function TeacherFavoritesSection({
         }
       />
       <div className="-mx-6 flex snap-x snap-mandatory gap-4 overflow-x-auto px-6 -mb-4 pb-8 pt-2 [scroll-padding-inline:1.5rem] scrollbar-hide" role="list">
-        {TEACHER_FAVORITES.map((t, i) => {
+        {teachers.map((t, i) => {
           const teaser = favoritesTeaser(t);
           return (
-            <div key={t.fullName} role="listitem" className="shrink-0 snap-start">
+            <div key={t.userId} role="listitem" className="shrink-0 snap-start">
               <button
                 type="button"
                 onClick={() => onOpen(t.fullName)}
@@ -115,7 +111,7 @@ export function TeacherFavoritesSection({
                 style={{ rotate: CARD_TILTS[i % CARD_TILTS.length] }}
               >
                 <span className="rounded-full p-1 ring-2 ring-[var(--sf-butter)] transition group-hover:ring-[var(--sf-coral)]">
-                  <KidAvatar id={t.fullName} name={t.fullName} imageUrl={photoFor(photos, t.fullName)} size="h-16 w-16 text-lg" />
+                  <KidAvatar id={t.fullName} name={t.fullName} imageUrl={t.photoUrl} size="h-16 w-16 text-lg" />
                 </span>
                 <span className="sf-display text-xl leading-tight">{firstNameOf(t.fullName)}</span>
                 {teaser ? <span className="line-clamp-2 text-xs font-bold leading-snug text-[var(--sf-soft)]">{teaser}</span> : null}
@@ -155,16 +151,17 @@ export function TeacherFavoritesSheet({
   onClose,
   selected,
   onSelect,
-  photos,
+  teachers,
 }: {
   open: boolean;
   onClose: () => void;
   selected: string;
   onSelect: (fullName: string) => void;
-  photos: TeacherPhotoMap;
+  teachers: TeacherFavorites[];
 }) {
   const reduce = useReducedMotion();
-  const t = findTeacherFavorites(selected) ?? TEACHER_FAVORITES[0];
+  const t = findTeacherFavorites(teachers, selected) ?? teachers[0];
+  if (!t) return null;
   const cats = visibleFavoriteCategories(t);
   const noThanks = cleanFavorites(t.favorites.noThanks);
   const first = firstNameOf(t.fullName);
@@ -178,11 +175,11 @@ export function TeacherFavoritesSheet({
       note="a little gift guide"
       toolbar={
         <div className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 scrollbar-hide" role="tablist" aria-label="Teachers">
-          {TEACHER_FAVORITES.map((teacher) => {
-            const on = teacher.fullName === t.fullName;
+          {teachers.map((teacher) => {
+            const on = teacher.userId === t.userId;
             return (
               <button
-                key={teacher.fullName}
+                key={teacher.userId}
                 type="button"
                 role="tab"
                 aria-selected={on}
@@ -191,7 +188,7 @@ export function TeacherFavoritesSheet({
                 className="flex min-w-[68px] shrink-0 flex-col items-center gap-1 rounded-2xl px-1.5 py-1.5 transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] cursor-pointer"
               >
                 <span className={`rounded-full p-[3px] transition ${on ? "bg-[var(--sf-coral-deep)]" : "bg-transparent ring-2 ring-[var(--sf-ink)]/10"}`}>
-                  <KidAvatar id={teacher.fullName} name={teacher.fullName} imageUrl={photoFor(photos, teacher.fullName)} size="h-12 w-12 text-sm" />
+                  <KidAvatar id={teacher.fullName} name={teacher.fullName} imageUrl={teacher.photoUrl} size="h-12 w-12 text-sm" />
                 </span>
                 <span className={`text-xs leading-tight ${on ? "font-extrabold text-[var(--sf-ink)]" : "font-bold text-[var(--sf-soft)]"}`}>
                   {firstNameOf(teacher.fullName)}
@@ -214,7 +211,7 @@ export function TeacherFavoritesSheet({
           className="flex flex-col gap-3"
         >
           <div className="flex items-center gap-3.5 rounded-[24px] bg-white p-4 shadow-[0_18px_40px_-30px_rgba(43,42,38,0.5)]">
-            <KidAvatar id={t.fullName} name={t.fullName} imageUrl={photoFor(photos, t.fullName)} size="h-16 w-16 text-lg" />
+            <KidAvatar id={t.fullName} name={t.fullName} imageUrl={t.photoUrl} size="h-16 w-16 text-lg" />
             <div className="min-w-0">
               <h3 className="sf-display text-2xl leading-tight">{t.fullName}</h3>
               <p className="sf-hand text-lg leading-tight text-[var(--sf-sage-deep)]">a few of {first}&rsquo;s favorite things</p>

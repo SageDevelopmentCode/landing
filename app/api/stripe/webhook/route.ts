@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStripe } from "@/app/lib/stripe";
 import { createAdminClient } from "@/app/lib/supabase-server";
+import {
+  copyEmailToHousehold,
+  resolveOwnerIdFromStripeMetadata,
+} from "@/app/lib/household-email";
 import Stripe from "stripe";
 import {
   createRegistrationFeeEmbed,
@@ -178,6 +182,15 @@ export async function POST(request: NextRequest) {
               subject: built.subject,
               content: built.content,
             });
+            if (emailResult.success) {
+              await copyEmailToHousehold({
+                ownerId: await resolveOwnerIdFromStripeMetadata(session.metadata),
+                primaryEmail: toAddress,
+                subject: built.subject,
+                content: built.content,
+                template: "registration_fee_confirmation",
+              });
+            }
 
             if (emailResult.success) {
               await supabase.schema("email_logs").from("sends").insert({
@@ -333,6 +346,15 @@ export async function POST(request: NextRequest) {
               subject: built.subject,
               content: built.content,
             });
+            if (emailResult.success) {
+              await copyEmailToHousehold({
+                ownerId: await resolveOwnerIdFromStripeMetadata(session.metadata),
+                primaryEmail: toAddress,
+                subject: built.subject,
+                content: built.content,
+                template: "registration_fee_confirmation",
+              });
+            }
 
             if (emailResult.success) {
               await supabase.schema("email_logs").from("sends").insert({
@@ -483,6 +505,15 @@ export async function POST(request: NextRequest) {
           subject = built.subject;
 
           const emailResult = await sendZohoEmail({ toAddress, subject: built.subject, content: built.content });
+          if (emailResult.success) {
+            await copyEmailToHousehold({
+              ownerId: await resolveOwnerIdFromStripeMetadata(session.metadata),
+              primaryEmail: toAddress,
+              subject: built.subject,
+              content: built.content,
+              template: "summer_tuition_confirmation",
+            });
+          }
 
           if (emailResult.success) {
             await supabase.schema("email_logs").from("sends").insert({
@@ -584,6 +615,15 @@ export async function POST(request: NextRequest) {
           });
           subject = built.subject;
           const emailResult = await sendZohoEmail({ toAddress, subject: built.subject, content: built.content });
+          if (emailResult.success) {
+            await copyEmailToHousehold({
+              ownerId: await resolveOwnerIdFromStripeMetadata(session.metadata),
+              primaryEmail: toAddress,
+              subject: built.subject,
+              content: built.content,
+              template: "aftercare_tuition_confirmation",
+            });
+          }
           if (emailResult.success) {
             await supabase.schema("email_logs").from("sends").insert({
               to_address: toAddress,
@@ -694,6 +734,15 @@ export async function POST(request: NextRequest) {
           subject = built.subject;
 
           const emailResult = await sendZohoEmail({ toAddress, subject: built.subject, content: built.content });
+          if (emailResult.success) {
+            await copyEmailToHousehold({
+              ownerId: await resolveOwnerIdFromStripeMetadata(session.metadata),
+              primaryEmail: toAddress,
+              subject: built.subject,
+              content: built.content,
+              template: "homeschool_dropin_confirmation",
+            });
+          }
 
           if (emailResult.success) {
             await supabase.schema("email_logs").from("sends").insert({
@@ -796,6 +845,15 @@ export async function POST(request: NextRequest) {
           subject = built.subject;
           const emailResult = await sendZohoEmail({ toAddress, subject: built.subject, content: built.content });
           if (emailResult.success) {
+            await copyEmailToHousehold({
+              ownerId: await resolveOwnerIdFromStripeMetadata(session.metadata),
+              primaryEmail: toAddress,
+              subject: built.subject,
+              content: built.content,
+              template: "fun_friday_tuition_confirmation",
+            });
+          }
+          if (emailResult.success) {
             await supabase.schema("email_logs").from("sends").insert({
               to_address: toAddress,
               subject: built.subject,
@@ -897,6 +955,15 @@ export async function POST(request: NextRequest) {
           subject = built.subject;
 
           const emailResult = await sendZohoEmail({ toAddress, subject: built.subject, content: built.content });
+          if (emailResult.success) {
+            await copyEmailToHousehold({
+              ownerId: await resolveOwnerIdFromStripeMetadata(session.metadata),
+              primaryEmail: toAddress,
+              subject: built.subject,
+              content: built.content,
+              template: "shadow_day_fee_confirmation",
+            });
+          }
 
           if (emailResult.success) {
             await supabase.schema("email_logs").from("sends").insert({
@@ -999,6 +1066,15 @@ export async function POST(request: NextRequest) {
           subject = built.subject;
 
           const emailResult = await sendZohoEmail({ toAddress, subject: built.subject, content: built.content });
+          if (emailResult.success) {
+            await copyEmailToHousehold({
+              ownerId: await resolveOwnerIdFromStripeMetadata(session.metadata),
+              primaryEmail: toAddress,
+              subject: built.subject,
+              content: built.content,
+              template: "beach_bash_fee_confirmation",
+            });
+          }
 
           if (emailResult.success) {
             await supabase.schema("email_logs").from("sends").insert({
@@ -1088,6 +1164,15 @@ export async function POST(request: NextRequest) {
           subject = built.subject;
 
           const emailResult = await sendZohoEmail({ toAddress, subject: built.subject, content: built.content });
+          if (emailResult.success) {
+            await copyEmailToHousehold({
+              ownerId: await resolveOwnerIdFromStripeMetadata(session.metadata),
+              primaryEmail: toAddress,
+              subject: built.subject,
+              content: built.content,
+              template: "custom_tuition_confirmation",
+            });
+          }
 
           if (emailResult.success) {
             await supabase.schema("email_logs").from("sends").insert({
@@ -1221,6 +1306,15 @@ export async function POST(request: NextRequest) {
           });
           subject = built.subject;
           const emailResult = await sendZohoEmail({ toAddress, subject: built.subject, content: built.content });
+          if (emailResult.success) {
+            await copyEmailToHousehold({
+              ownerId: await resolveOwnerIdFromStripeMetadata(session.metadata),
+              primaryEmail: toAddress,
+              subject: built.subject,
+              content: built.content,
+              template: "supply_fee_confirmation",
+            });
+          }
           console.log("[supply_fee] Email result:", emailResult.success ? "success" : emailResult.error);
           if (emailResult.success) {
             await supabase.schema("email_logs").from("sends").insert({
@@ -1327,6 +1421,15 @@ export async function POST(request: NextRequest) {
             });
             subject = built.subject;
             const emailResult = await sendZohoEmail({ toAddress: payerEmail, subject: built.subject, content: built.content });
+            if (emailResult.success) {
+              await copyEmailToHousehold({
+                ownerId: await resolveOwnerIdFromStripeMetadata(session.metadata),
+                primaryEmail: payerEmail,
+                subject: built.subject,
+                content: built.content,
+                template: "one_time_payment_confirmation",
+              });
+            }
             if (emailResult.success) {
               await supabase.schema("email_logs").from("sends").insert({
                 to_address: payerEmail,

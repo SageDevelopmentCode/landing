@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/app/lib/supabase-server";
 import { authenticateApiRequest } from "@/app/lib/authenticate-api-request";
 import {
+  canManageParentCalendarEvent,
   isEnrolledParentUser,
   parentCalendarEventDefaults,
   parentCalendarEventInputSchema,
@@ -108,11 +109,13 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: "Event not found" }, { status: 404 });
   }
 
-  if (existing.created_by !== user.id) {
+  // Household members can edit each other's events.
+  if (!(await canManageParentCalendarEvent(user.id, existing.created_by))) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const row = parentCalendarEventDefaults(validated, user.id);
+  // Keep the original author when another household member edits it.
+  const row = parentCalendarEventDefaults(validated, existing.created_by ?? user.id);
   const { data: updated, error } = await admin
     .schema("calendar")
     .from("events")
@@ -169,7 +172,7 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "Event not found" }, { status: 404 });
   }
 
-  if (existing.created_by !== user.id) {
+  if (!(await canManageParentCalendarEvent(user.id, existing.created_by))) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

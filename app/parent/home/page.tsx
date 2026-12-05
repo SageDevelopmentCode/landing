@@ -7,7 +7,7 @@ import { getPublishedActivities } from "@/app/actions/activities";
 import { computePaidDates } from "@/app/lib/compute-paid-dates";
 import { getConferenceTeacherAssignments } from "@/app/lib/get-conference-teacher-assignments";
 import { getConferenceBookings } from "@/app/lib/get-conference-bookings";
-import { getTeacherFavoritePhotos } from "@/app/lib/get-teacher-favorite-photos";
+import { getTeacherFavorites } from "@/app/lib/get-teacher-favorites";
 import { getPublishedNewslettersList } from "@/app/actions/newsletter";
 import ParentHeaderRight from "@/app/parent/components/ParentHeaderRight";
 import { redirect } from "next/navigation";
@@ -144,7 +144,7 @@ export default async function ParentHomePage() {
   if ((enrolledCheck ?? []).length === 0) redirect("/parent/dashboard");
   const studentIds = students.map((s) => s.id);
 
-  const [{ data: checkInsData }, { data: eventsData }, { data: paymentsData }, { data: referralsData }, { data: dropOffData }, { data: txData }, { data: summerData }, { data: prefsData }, { data: defaultPrefsData }, onboardingCompletedIds, publishedActivities, { data: testimonialData }, teacherPhotos, homeNewsletters] =
+  const [{ data: checkInsData }, { data: eventsData }, { data: paymentsData }, { data: referralsData }, { data: dropOffData }, { data: txData }, { data: summerData }, { data: prefsData }, { data: defaultPrefsData }, onboardingCompletedIds, publishedActivities, { data: testimonialData }, teacherFavorites, homeNewsletters] =
     await Promise.all([
       studentIds.length > 0
         ? adminClient
@@ -217,7 +217,7 @@ export default async function ParentHomePage() {
         .eq("is_deleted", false)
         .limit(1)
         .maybeSingle(),
-      getTeacherFavoritePhotos(),
+      getTeacherFavorites(),
       getPublishedNewslettersList(5),
     ]);
 
@@ -436,7 +436,7 @@ export default async function ParentHomePage() {
           conferenceStudents={conferenceStudents}
           conferenceBookingsByStudent={bookingsByStudentId}
           conferenceTakenSlotKeys={takenSlotKeys}
-          teacherPhotos={teacherPhotos}
+          teacherFavorites={teacherFavorites}
           newsletters={homeNewsletters}
         />
       </main>

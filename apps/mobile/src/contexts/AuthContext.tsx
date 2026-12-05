@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import * as SecureStore from "expo-secure-store";
+import { AppState } from "react-native";
 import { supabase } from "@/lib/supabase";
 
 const IMPERSONATE_ID_KEY = "impersonate_parent_id";
@@ -51,20 +52,33 @@ export function useReadOnlyPreview(): boolean {
   return useContext(AuthContext).isReadOnlyPreview;
 }
 
+/**
+ * Owner id of the user's oldest active grant, or null. A user can be a grantee
+ * of more than one owner, so this must not use .maybeSingle() (it errors on
+ * two rows and the caller would fall back to the user's own account).
+ */
+async function fetchActiveGrantOwnerId(granteeId: string): Promise<string | null> {
+  const { data: grants } = await supabase
+    .schema("parent_app")
+    .from("dashboard_access_grants")
+    .select("owner_id")
+    .eq("grantee_id", granteeId)
+    .eq("status", "active")
+    .order("accepted_at", { ascending: true, nullsFirst: false })
+    .order("created_at")
+    .limit(1);
+
+  return grants?.[0]?.owner_id ?? null;
+}
+
 async function resolveGrantForUser(userId: string): Promise<{
   effectiveParentId: string;
   isGrantee: boolean;
   ownerName: string | null;
 }> {
-  const { data: grant } = await supabase
-    .schema("parent_app")
-    .from("dashboard_access_grants")
-    .select("owner_id")
-    .eq("grantee_id", userId)
-    .eq("status", "active")
-    .maybeSingle();
+  const ownerId = await fetchActiveGrantOwnerId(userId);
 
-  if (!grant?.owner_id) {
+  if (!ownerId) {
     return { effectiveParentId: userId, isGrantee: false, ownerName: null };
   }
 
@@ -72,26 +86,18 @@ async function resolveGrantForUser(userId: string): Promise<{
     .schema("admin")
     .from("users")
     .select("full_name")
-    .eq("id", grant.owner_id)
+    .eq("id", ownerId)
     .single();
 
   return {
-    effectiveParentId: grant.owner_id,
+    effectiveParentId: ownerId,
     isGrantee: true,
     ownerName: ownerUser?.full_name ?? null,
   };
 }
 
 async function resolveActingParentId(parentId: string): Promise<string> {
-  const { data: grant } = await supabase
-    .schema("parent_app")
-    .from("dashboard_access_grants")
-    .select("owner_id")
-    .eq("grantee_id", parentId)
-    .eq("status", "active")
-    .maybeSingle();
-
-  return grant?.owner_id ?? parentId;
+  return (await fetchActiveGrantOwnerId(parentId)) ?? parentId;
 }
 
 async function loadPersistedImpersonation(): Promise<{
@@ -242,20 +248,56 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     init();
 
+    // IMPORTANT: keep this callback synchronous and never await a Supabase call
+    // in it. auth-js awaits listeners while it holds its startup lock, and any
+    // Supabase request needs that lock (via getSession), so awaiting one here
+    // deadlocks every request in the app. Defer the work with setTimeout.
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (event === "SIGNED_OUT" || !session) {
-        await clearPersistedImpersonation();
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") {
+        setState(EMPTY_STATE);
+        setTimeout(() => {
+          void clearPersistedImpersonation().catch(() => {});
+        }, 0);
+      } else if (!session) {
+        // A null session that isn't a sign-out can be a transient storage
+        // read (locked keychain). Keep the impersonation keys.
         setState(EMPTY_STATE);
       } else if (event === "SIGNED_IN") {
-        const persisted = await loadPersistedImpersonation();
-        await applySession(session.user.id, persisted.parentId, persisted.parentName);
+        const userId = session.user.id;
+        setTimeout(() => {
+          void loadPersistedImpersonation()
+            .then((persisted) =>
+              applySession(userId, persisted.parentId, persisted.parentName),
+            )
+            .catch(() => {});
+        }, 0);
       }
     });
 
     return () => subscription.unsubscribe();
   }, [applySession]);
+
+  // If the session couldn't be read when the app started (e.g. it launched in
+  // the background while the phone was locked), load it once the app is in
+  // the foreground again.
+  const signedIn = state.userId !== null;
+  useEffect(() => {
+    if (signedIn) return;
+    const sub = AppState.addEventListener("change", (appState) => {
+      if (appState !== "active") return;
+      void (async () => {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (!session) return;
+        const persisted = await loadPersistedImpersonation();
+        await applySession(session.user.id, persisted.parentId, persisted.parentName);
+      })().catch(() => {});
+    });
+    return () => sub.remove();
+  }, [signedIn, applySession]);
 
   const value = useMemo<AuthContextValue>(
     () => ({

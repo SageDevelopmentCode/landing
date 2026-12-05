@@ -1,6 +1,7 @@
 // Home section for Teacher Favorites, shared by the parent and staff Homes:
 // a heading with a "New!" pill, then a snap rail of teacher cards with a
 // favorite-drink teaser. Tapping a card opens that teacher's favorites.
+// Reads the shared store, so a staff edit shows here right away.
 import {
   Display,
   Garden,
@@ -16,24 +17,12 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated, { useReducedMotion } from "react-native-reanimated";
-import { TEACHER_FAVORITES, firstNameOf, type TeacherFavorites } from "../teacherFavorites";
-import { useTeacherPhotos } from "../useTeacherPhotos";
+import { favoritesTeaser, firstNameOf } from "../teacherFavorites";
+import { useTeacherFavoritesData } from "../teacherFavoritesStore";
 
 const GUTTER = GardenSpace.gutter;
 const CARD_W = 150;
 const GAP = 10;
-
-/** First drink, else restaurant, else sweet treat. */
-function teaserFor(t: TeacherFavorites): string | null {
-  const pick = (list: string[] | undefined) =>
-    (list ?? []).find((v) => v.trim() && v.trim().toLowerCase() !== "none");
-  const drink = pick(t.favorites.drink);
-  if (drink) return `☕ ${drink}`;
-  const food = pick(t.favorites.food);
-  if (food) return `🍜 ${food}`;
-  const sweet = pick(t.favorites.sweet);
-  return sweet ? `🍫 ${sweet}` : null;
-}
 
 export function TeacherFavoritesSection({
   isNew,
@@ -44,8 +33,11 @@ export function TeacherFavoritesSection({
   onOpen: (teacher?: string) => void;
   style?: StyleProp<ViewStyle>;
 }) {
-  const photoFor = useTeacherPhotos();
+  const { teachers } = useTeacherFavoritesData();
   const reduce = useReducedMotion();
+
+  // Nothing to show until the shared favorites load (or if there are none).
+  if (teachers.length === 0) return null;
 
   return (
     <View style={[{ marginBottom: 26 }, style]}>
@@ -89,16 +81,16 @@ export function TeacherFavoritesSection({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ gap: GAP, paddingHorizontal: GUTTER, paddingBottom: 6 }}
       >
-        {TEACHER_FAVORITES.map((t) => {
-          const teaser = teaserFor(t);
+        {teachers.map((t) => {
+          const teaser = favoritesTeaser(t);
           return (
             <PressableScale
-              key={t.fullName}
+              key={t.userId}
               onPress={() => onOpen(t.fullName)}
               accessibilityLabel={`See ${t.fullName}'s favorites`}
               style={s.card}
             >
-              <GardenAvatar name={t.fullName} uri={photoFor(t.fullName)} size={56} />
+              <GardenAvatar name={t.fullName} uri={t.photoUrl} size={56} />
               <Text style={s.name} numberOfLines={1} maxFontSizeMultiplier={1.3}>
                 {firstNameOf(t.fullName)}
               </Text>

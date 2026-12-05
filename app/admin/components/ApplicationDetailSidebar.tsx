@@ -82,10 +82,12 @@ import { sendSchoolYearDecemberTuitionReminderGeneralEmail } from '../../actions
 import { sendSchoolYearDecemberDueIn2DaysTuitionReminderGeneralEmail } from '../../actions/sendSchoolYearDecemberDueIn2DaysTuitionReminderGeneralEmail'
 import { sendSchoolYearDecemberDueTomorrowTuitionReminderGeneralEmail } from '../../actions/sendSchoolYearDecemberDueTomorrowTuitionReminderGeneralEmail'
 import { sendSchoolYearDecemberDueTonightTuitionReminderGeneralEmail } from '../../actions/sendSchoolYearDecemberDueTonightTuitionReminderGeneralEmail'
+import { sendSchoolYearDecemberOverdueTuitionReminderGeneralEmail } from '../../actions/sendSchoolYearDecemberOverdueTuitionReminderGeneralEmail'
 import { sendSchoolYearTuitionDueDateTodayReminderEmail } from '../../actions/sendSchoolYearTuitionDueDateTodayReminderEmail'
 import { sendHomeschoolDropInTuitionReminderEmail } from '../../actions/sendHomeschoolDropInTuitionReminderEmail'
 import { sendHomeschoolDropInClarificationEmail } from '../../actions/sendHomeschoolDropInClarificationEmail'
 import { sendLaborDayReminderEmail } from '../../actions/sendLaborDayReminderEmail'
+import { sendAftercareTodayReminderEmail } from '../../actions/sendAftercareTodayReminderEmail'
 import { sendActivityPreferenceReminderPreview } from '../../actions/sendActivityPreferenceReminderEmail'
 import { sendParentTeacherConferenceRescheduleEmail } from '../../actions/sendParentTeacherConferenceRescheduleEmail'
 import { enrollApplication } from '../../actions/enrollApplication'
@@ -390,6 +392,9 @@ export function ApplicationDetailSidebar({
   const [schoolYearSeptemberDropInTuitionReminderSending, setSchoolYearSeptemberDropInTuitionReminderSending] = useState(false)
   const [schoolYearSeptemberDropInTuitionReminderSent, setSchoolYearSeptemberDropInTuitionReminderSent] = useState(false)
   const [schoolYearSeptemberDropInTuitionReminderError, setSchoolYearSeptemberDropInTuitionReminderError] = useState<string | null>(null)
+  const [aftercareTodaySending, setAftercareTodaySending] = useState(false)
+  const [aftercareTodaySent, setAftercareTodaySent] = useState(false)
+  const [aftercareTodayError, setAftercareTodayError] = useState<string | null>(null)
   const [laborDayReminderSending, setLaborDayReminderSending] = useState(false)
   const [laborDayReminderSent, setLaborDayReminderSent] = useState(false)
   const [laborDayReminderError, setLaborDayReminderError] = useState<string | null>(null)
@@ -462,6 +467,9 @@ export function ApplicationDetailSidebar({
   const [schoolYearDecemberDueTonightTuitionReminderGeneralSending, setSchoolYearDecemberDueTonightTuitionReminderGeneralSending] = useState(false)
   const [schoolYearDecemberDueTonightTuitionReminderGeneralSent, setSchoolYearDecemberDueTonightTuitionReminderGeneralSent] = useState(false)
   const [schoolYearDecemberDueTonightTuitionReminderGeneralError, setSchoolYearDecemberDueTonightTuitionReminderGeneralError] = useState<string | null>(null)
+  const [schoolYearDecemberOverdueTuitionReminderGeneralSending, setSchoolYearDecemberOverdueTuitionReminderGeneralSending] = useState(false)
+  const [schoolYearDecemberOverdueTuitionReminderGeneralSent, setSchoolYearDecemberOverdueTuitionReminderGeneralSent] = useState(false)
+  const [schoolYearDecemberOverdueTuitionReminderGeneralError, setSchoolYearDecemberOverdueTuitionReminderGeneralError] = useState<string | null>(null)
   const [activityPrefReminderSending, setActivityPrefReminderSending] = useState(false)
   const [activityPrefReminderSent, setActivityPrefReminderSent] = useState(false)
   const [activityPrefReminderError, setActivityPrefReminderError] = useState<string | null>(null)
@@ -1706,6 +1714,24 @@ export function ApplicationDetailSidebar({
     }
   }
 
+  const handleSendSchoolYearDecemberOverdueTuitionReminderGeneral = async () => {
+    if (schoolYearDecemberOverdueTuitionReminderGeneralSending || !application.g1_email) return
+    setSchoolYearDecemberOverdueTuitionReminderGeneralSending(true)
+    setSchoolYearDecemberOverdueTuitionReminderGeneralError(null)
+    const result = await sendSchoolYearDecemberOverdueTuitionReminderGeneralEmail({
+      g1FullName: application.g1_full_name ?? '',
+      childLegalName: application.child_legal_name ?? '',
+      email: application.g1_email,
+    })
+    setSchoolYearDecemberOverdueTuitionReminderGeneralSending(false)
+    if (result.success) {
+      setSchoolYearDecemberOverdueTuitionReminderGeneralSent(true)
+      setEmailThreadKey(k => k + 1)
+    } else {
+      setSchoolYearDecemberOverdueTuitionReminderGeneralError(result.error ?? 'Failed to send')
+    }
+  }
+
   const handleSendSchoolYearDecemberDueTomorrowTuitionReminderGeneral = async () => {
     if (schoolYearDecemberDueTomorrowTuitionReminderGeneralSending || !application.g1_email) return
     setSchoolYearDecemberDueTomorrowTuitionReminderGeneralSending(true)
@@ -1721,6 +1747,25 @@ export function ApplicationDetailSidebar({
       setEmailThreadKey(k => k + 1)
     } else {
       setSchoolYearDecemberDueTomorrowTuitionReminderGeneralError(result.error ?? 'Failed to send')
+    }
+  }
+
+  const handleSendAftercareTodayReminder = async () => {
+    if (aftercareTodaySending || !application.g1_email) return
+    setAftercareTodaySending(true)
+    setAftercareTodayError(null)
+    const result = await sendAftercareTodayReminderEmail({
+      g1FullName: application.g1_full_name ?? '',
+      childLegalName: application.child_legal_name ?? '',
+      email: application.g1_email,
+    })
+    setAftercareTodaySending(false)
+    if (result.success) {
+      setAftercareTodaySent(true)
+      setEmailThreadKey(k => k + 1)
+      setTimeout(() => setAftercareTodaySent(false), 3000)
+    } else {
+      setAftercareTodayError(result.error ?? 'Failed to send')
     }
   }
 
@@ -3106,6 +3151,18 @@ export function ApplicationDetailSidebar({
               {outreachTab === 'schoolYear' && <>
                 <div className="flex items-center gap-3">
                   <button
+                    onClick={handleSendAftercareTodayReminder}
+                    disabled={aftercareTodaySending || aftercareTodaySent || !application?.g1_email}
+                    title={!application?.g1_email ? 'No parent email on file' : undefined}
+                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
+                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
+                  >
+                    {aftercareTodaySending ? 'Sending…' : aftercareTodaySent ? '✓ Sent!' : 'Send Aftercare for Today ($35)'}
+                  </button>
+                  {aftercareTodayError && <span className="text-xs text-red-600">{aftercareTodayError}</span>}
+                </div>
+                <div className="flex items-center gap-3">
+                  <button
                     onClick={handleSendSchoolYearWeekOneNewsletter}
                     disabled={schoolYearWeekOneNewsletterSending || schoolYearWeekOneNewsletterSent}
                     className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
@@ -3444,6 +3501,17 @@ export function ApplicationDetailSidebar({
                     {schoolYearDecemberDueTonightTuitionReminderGeneralSending ? 'Sending…' : schoolYearDecemberDueTonightTuitionReminderGeneralSent ? '✓ Sent!' : 'Send December Tuition Reminder — Due Tonight at Midnight, Tuesday December 1 (General — Custom Pricing)'}
                   </button>
                   {schoolYearDecemberDueTonightTuitionReminderGeneralError && <span className="text-xs text-red-600">{schoolYearDecemberDueTonightTuitionReminderGeneralError}</span>}
+                </div>
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={handleSendSchoolYearDecemberOverdueTuitionReminderGeneral}
+                    disabled={schoolYearDecemberOverdueTuitionReminderGeneralSending || schoolYearDecemberOverdueTuitionReminderGeneralSent}
+                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
+                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
+                  >
+                    {schoolYearDecemberOverdueTuitionReminderGeneralSending ? 'Sending…' : schoolYearDecemberOverdueTuitionReminderGeneralSent ? '✓ Sent!' : 'Send December Tuition Reminder — Overdue, Due Tuesday December 1 — Late Fee Tomorrow, December 4 (General — Custom Pricing)'}
+                  </button>
+                  {schoolYearDecemberOverdueTuitionReminderGeneralError && <span className="text-xs text-red-600">{schoolYearDecemberOverdueTuitionReminderGeneralError}</span>}
                 </div>
                 <div className="flex items-center gap-3">
                   <button

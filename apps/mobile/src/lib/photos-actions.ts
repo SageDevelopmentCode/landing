@@ -252,11 +252,7 @@ export async function uploadPhoto(
     if (tagError) {
       // Roll the photo back so a retry doesn't leave an untagged duplicate in
       // the gallery (the tags carry the consent link to each student).
-      await supabase
-        .schema("teachers")
-        .from("photos")
-        .update({ is_deleted: true, updated_at: new Date().toISOString() })
-        .eq("id", photoId);
+      await supabase.schema("teachers").rpc("delete_photo", { p_photo_id: photoId });
       void supabase.storage.from("teacher-photos").remove([storagePath]);
       throw new Error(tagError.message);
     }
@@ -330,11 +326,12 @@ export async function deletePhoto(
   photoId: string,
   storagePath: string
 ): Promise<void> {
-  const { error } = await supabase
+  // Soft delete through an RPC: a plain UPDATE fails RLS, because the SELECT
+  // policy hides is_deleted rows (see teachers.delete_photo migration).
+  const { data, error } = await supabase
     .schema("teachers")
-    .from("photos")
-    .update({ is_deleted: true, updated_at: new Date().toISOString() })
-    .eq("id", photoId);
+    .rpc("delete_photo", { p_photo_id: photoId });
   if (error) throw new Error(error.message);
-  void supabase.storage.from("teacher-photos").remove([storagePath]);
+  const path = typeof data === "string" && data ? data : storagePath;
+  void supabase.storage.from("teacher-photos").remove([path]);
 }

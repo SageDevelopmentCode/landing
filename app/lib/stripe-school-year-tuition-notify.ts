@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/app/lib/supabase-server";
+import { copyEmailToHousehold } from "@/app/lib/household-email";
 import {
   createSchoolYearTuitionEmbed,
   sendDiscordNotification,
@@ -90,6 +91,13 @@ export async function notifySchoolYearTuitionPayment(opts: {
         template: "school_year_tuition_confirmation",
         application_id: null,
         status: "success",
+      });
+      await copyEmailToHousehold({
+        ownerId: parentId,
+        primaryEmail: toAddress,
+        subject: built.subject,
+        content: built.content,
+        template: "school_year_tuition_confirmation",
       });
     }
   } catch (err) {

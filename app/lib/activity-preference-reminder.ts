@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchAttendingStudentIdsForActivityDate } from "@/app/lib/activity-attending-students";
 import { createAdminClient } from "@/app/lib/supabase-server";
+import { getHouseholdMembers } from "@/app/lib/parent-access";
 import {
   createActivityPreferenceRemindersSentEmbed,
   sendDiscordNotification,
@@ -302,63 +303,108 @@ export async function sendActivityPreferenceReminder(opts: {
     ? formatActivityDateLong(activityDate)
     : "Date TBD";
 
-  const { subject, content } = await buildActivityPreferenceReminderEmail({
-    g1FullName,
-    childLegalName,
-    activityTitle,
-    activityDate: formattedDate,
-    daysBefore: opts.daysBefore,
-  });
-
-  const emailResult = await sendZohoEmail({
-    toAddress: email,
-    subject,
-    content,
-  });
-  const emailSent = emailResult.success;
-
   const pushTitle = "Activity preference needed";
   const shortDate = activityDate
     ? formatActivityDateShort(activityDate)
     : "Date TBD";
   const pushBody = `${activityTitle} · ${shortDate}`;
 
-  let pushSent = false;
-  let pushSkipReason: string | undefined;
-  if (!pushToken) {
-    pushSkipReason = "no_push_token";
-  } else if (activityId) {
-    pushSent = await sendExpoPush(pushToken, activityId, pushBody);
-    if (!pushSent) pushSkipReason = "expo_ticket_error";
+  // The owner first, then every account the owner gave dashboard access to.
+  type Recipient = { name: string; email: string | null; pushToken: string | null };
+  const recipients: Recipient[] = [
+    { name: g1FullName, email, pushToken },
+  ];
+  if (student.parent_id) {
+    const household =
+      (await getHouseholdMembers([student.parent_id])).get(student.parent_id) ?? [];
+    const seenEmails = new Set([email.toLowerCase()]);
+    const seenTokens = new Set(pushToken ? [pushToken] : []);
+    for (const member of household) {
+      if (member.isOwner) continue;
+      const memberEmail =
+        member.email && !seenEmails.has(member.email.toLowerCase())
+          ? member.email
+          : null;
+      const memberToken =
+        member.pushToken && !seenTokens.has(member.pushToken)
+          ? member.pushToken
+          : null;
+      if (!memberEmail && !memberToken) continue;
+      if (memberEmail) seenEmails.add(memberEmail.toLowerCase());
+      if (memberToken) seenTokens.add(memberToken);
+      recipients.push({
+        name: member.fullName ?? "Parent",
+        email: memberEmail,
+        pushToken: memberToken,
+      });
+    }
   }
 
-  const success = emailSent || pushSent;
+  let ownerEmailSent = false;
+  let anyEmailSent = false;
+  let anyPushSent = false;
+  let firstEmailError: string | undefined;
+  const deliveryRows: Parameters<typeof notifyPushDelivery>[0]["recipients"] = [];
+
+  for (const [index, recipient] of recipients.entries()) {
+    let emailSent = false;
+    let subject: string | undefined;
+    if (recipient.email) {
+      const built = await buildActivityPreferenceReminderEmail({
+        g1FullName: recipient.name,
+        childLegalName,
+        activityTitle,
+        activityDate: formattedDate,
+        daysBefore: opts.daysBefore,
+      });
+      subject = built.subject;
+      const emailResult = await sendZohoEmail({
+        toAddress: recipient.email,
+        subject: built.subject,
+        content: built.content,
+      });
+      emailSent = emailResult.success;
+      if (!emailSent && !firstEmailError) firstEmailError = emailResult.error;
+    }
+    if (index === 0) ownerEmailSent = emailSent;
+    anyEmailSent ||= emailSent;
+
+    let pushSent = false;
+    let pushSkipReason: string | undefined;
+    if (!recipient.pushToken) {
+      pushSkipReason = "no_push_token";
+    } else if (activityId) {
+      pushSent = await sendExpoPush(recipient.pushToken, activityId, pushBody);
+      if (!pushSent) pushSkipReason = "expo_ticket_error";
+    }
+    anyPushSent ||= pushSent;
+
+    deliveryRows.push({
+      parentName: recipient.name,
+      parentEmail: recipient.email ?? "no email",
+      studentNames: [childLegalName],
+      pushStatus: pushSent ? "sent" : "skipped",
+      skipReason: pushSent ? undefined : pushSkipReason,
+      emailStatus: recipient.email ? (emailSent ? "sent" : "failed") : undefined,
+      emailSubject: subject,
+    });
+  }
+
+  const success = anyEmailSent || anyPushSent;
 
   await notifyPushDelivery({
     source: "activity_preference_reminder",
     pushTitle,
     pushBody,
-    recipients: [
-      {
-        parentName: g1FullName,
-        parentEmail: email,
-        studentNames: [childLegalName],
-        pushStatus: pushSent ? "sent" : "skipped",
-        skipReason: pushSent ? undefined : pushSkipReason,
-        emailStatus: emailSent ? "sent" : "failed",
-        emailSubject: subject,
-      },
-    ],
+    recipients: deliveryRows,
     metadata: activityId ? { activityId } : undefined,
   });
 
   return {
     success,
-    emailSent,
-    pushSent,
-    error: success
-      ? undefined
-      : (emailResult.error ?? "Failed to send reminder"),
+    emailSent: ownerEmailSent || anyEmailSent,
+    pushSent: anyPushSent,
+    error: success ? undefined : (firstEmailError ?? "Failed to send reminder"),
   };
 }
 

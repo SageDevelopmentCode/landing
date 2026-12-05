@@ -2,6 +2,7 @@
 
 import { createServerSupabaseClient, createAdminClient } from '@/app/lib/supabase-server'
 import { sendDiscordNotification, createDropOffTimeEmbed } from '@/app/lib/discord'
+import { resolveActingParentId } from '@/app/lib/parent-access'
 
 export async function saveDropOffTime(slot: string) {
   const supabase = await createServerSupabaseClient()
@@ -9,20 +10,22 @@ export async function saveDropOffTime(slot: string) {
   if (!user) return { error: 'Not authenticated' }
 
   const adminClient = createAdminClient()
+  // The drop-off time belongs to the household: a linked account saves it for the owner.
+  const actingParentId = await resolveActingParentId(user.id)
 
   // Check if a row already exists to know if this is an update
   const { data: existing } = await adminClient
     .schema('parent_app')
     .from('dropoff_times')
     .select('slot')
-    .eq('parent_id', user.id)
+    .eq('parent_id', actingParentId)
     .maybeSingle()
 
   const { error } = await adminClient
     .schema('parent_app')
     .from('dropoff_times')
     .upsert(
-      { parent_id: user.id, slot, updated_at: new Date().toISOString() },
+      { parent_id: actingParentId, slot, updated_at: new Date().toISOString() },
       { onConflict: 'parent_id' }
     )
 

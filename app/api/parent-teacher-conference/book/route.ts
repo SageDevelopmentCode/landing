@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { copyEmailToHousehold } from "@/app/lib/household-email";
 import { z } from "zod";
 import { createAdminClient } from "@/app/lib/supabase-server";
 import {
@@ -208,6 +209,15 @@ export async function POST(request: NextRequest) {
           error_message: emailResult.error ?? null,
           sent_at: new Date().toISOString(),
         });
+
+      if (emailResult.success) {
+        await copyEmailToHousehold({
+          ownerId: validated.parentId,
+          primaryEmail: parentEmail,
+          subject,
+          content,
+        });
+      }
     }
   } catch (err) {
     sendDiscordNotification(

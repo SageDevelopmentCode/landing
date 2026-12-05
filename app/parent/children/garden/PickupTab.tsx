@@ -140,14 +140,12 @@ function PersonSheet({
 
 export default function PickupTab({
   pickup,
-  canEdit,
   busyKey,
   onSavePerson,
   onRemovePerson,
   blockedByPreview,
 }: {
   pickup: PickupState;
-  canEdit: boolean;
   /** `_key` of the person being saved/removed (or "new"), for per-row spinners. */
   busyKey: string | null;
   onSavePerson: (p: EditablePickupPerson, mode: "add" | "edit") => Promise<SaveOutcome>;
@@ -189,7 +187,7 @@ export default function PickupTab({
           <h3 id="pickup-persons" className="sf-display text-2xl leading-tight">
             Authorized Persons{persons.length > 0 ? ` (${persons.length})` : ""}
           </h3>
-          {canEdit && persons.length > 0 ? (
+          {persons.length > 0 ? (
             <button type="button" onClick={openAdd} className={btnSageSm} disabled={anyBusy}>
               <PlusIcon />
               Add person
@@ -203,12 +201,10 @@ export default function PickupTab({
             tint="peach"
             title="No authorized pickup persons on file."
             action={
-              canEdit ? (
-                <button type="button" onClick={openAdd} className={btnSageSm} disabled={anyBusy}>
-                  <PlusIcon />
-                  Add person
-                </button>
-              ) : null
+              <button type="button" onClick={openAdd} className={btnSageSm} disabled={anyBusy}>
+                <PlusIcon />
+                Add person
+              </button>
             }
           />
         ) : (
@@ -243,16 +239,14 @@ export default function PickupTab({
                       </dl>
                     ) : null}
                   </div>
-                  {canEdit ? (
-                    <div className="-mr-1 -mt-1 flex shrink-0">
-                      <IconButton label={`Edit ${p.fullName}`} onClick={() => openEdit(p)} disabled={anyBusy}>
-                        <PencilIcon className="h-4 w-4" />
-                      </IconButton>
-                      <IconButton label={`Remove ${p.fullName}`} tone="coral" onClick={() => askRemove(p)} busy={rowBusy} disabled={anyBusy}>
-                        <TrashIcon />
-                      </IconButton>
-                    </div>
-                  ) : null}
+                  <div className="-mr-1 -mt-1 flex shrink-0">
+                    <IconButton label={`Edit ${p.fullName}`} onClick={() => openEdit(p)} disabled={anyBusy}>
+                      <PencilIcon className="h-4 w-4" />
+                    </IconButton>
+                    <IconButton label={`Remove ${p.fullName}`} tone="coral" onClick={() => askRemove(p)} busy={rowBusy} disabled={anyBusy}>
+                      <TrashIcon />
+                    </IconButton>
+                  </div>
                 </li>
               );
             })}

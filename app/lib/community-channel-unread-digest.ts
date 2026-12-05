@@ -9,6 +9,7 @@ import type {
   CommunityChannelDigestMessage,
 } from "@/app/lib/community-channel-digest-types";
 import { fetchSchoolYearEnrolledFamilies } from "@/app/lib/school-year-enrolled-families";
+import { getHouseholdMembers } from "@/app/lib/parent-access";
 import {
   buildCommunityChannelUnreadDigestEmail,
   sendZohoEmail,
@@ -258,7 +259,15 @@ export async function maybeSendCommunityChannelUnreadDigests(
       .filter((f) => f.parentId)
       .map((f) => [f.parentId, f] as const),
   );
-  const eligibleUserIds = [...familyByParentId.keys()];
+  const ownerIds = [...familyByParentId.keys()];
+  // Accounts an enrolled parent gave dashboard access to are channel members
+  // too, so they get their own digest built from their own unread state.
+  const households = await getHouseholdMembers(ownerIds);
+  const granteeIds = [...households.values()]
+    .flat()
+    .filter((m) => !m.isOwner)
+    .map((m) => m.userId);
+  const eligibleUserIds = [...new Set([...ownerIds, ...granteeIds])];
 
   const result: CommunityChannelDigestCronResult = {
     sent: 0,

@@ -1,6 +1,7 @@
 'use server'
 import { createServerSupabaseClient, createAdminClient } from '@/app/lib/supabase-server'
 import { sendDiscordNotification, createErrorEmbed } from '@/app/lib/discord'
+import { resolveActingParentId } from '@/app/lib/parent-access'
 import type { Database } from '@/app/types/database.types'
 
 type Student = Database["admin"]["Tables"]["students"]["Row"]
@@ -30,13 +31,15 @@ export async function updateStudentProfile(studentId: string, fields: ProfileFie
   if (!user) return { error: 'Not authenticated' }
 
   const adminClient = createAdminClient()
+  // A linked account (dashboard-access grantee) acts as the owner.
+  const actingParentId = await resolveActingParentId(user.id)
 
   const { error: ownershipError } = await adminClient
     .schema('admin')
     .from('students')
     .select('id')
     .eq('id', studentId)
-    .eq('parent_id', user.id)
+    .eq('parent_id', actingParentId)
     .single()
 
   if (ownershipError) return { error: 'Not authorized' }

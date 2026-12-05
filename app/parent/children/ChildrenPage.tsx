@@ -54,7 +54,10 @@ interface Props {
   studentProgramMap: Record<string, string>;
   pickupByStudent: Record<string, { plan: AuthorizedPickupPlan | null; persons: AuthorizedPickupPerson[] }>;
   notesByStudent: Record<string, LearningNote[]>;
-  /** A dashboard-access grantee: edit controls are hidden (as before). */
+  /**
+   * A dashboard-access grantee. Informational only: linked accounts edit
+   * everything the owner can (the server actions act as the owner).
+   */
   isSharedAccess?: boolean;
   /** Admin "view as parent": everything renders, writes are blocked with the Preview toast. */
   readOnlyPreview?: boolean;
@@ -83,7 +86,6 @@ function ChildrenContent({
   studentProgramMap,
   pickupByStudent,
   notesByStudent,
-  isSharedAccess,
   readOnlyPreview,
   photosHref = "/parent/photos",
 }: Props) {
@@ -91,7 +93,6 @@ function ChildrenContent({
   const searchParams = useSearchParams();
   const reduce = useReducedMotion();
   const { runSave, blockedByPreview } = usePortalFeedback(readOnlyPreview);
-  const canEdit = !isSharedAccess;
   const browse = readOnlyPreview ? "pointer-events-auto" : "";
 
   // ─── Page-level state, keyed by student id ─────────────────────────────────
@@ -392,7 +393,6 @@ function ChildrenContent({
             student={child}
             imageUrl={child.profile_image_url}
             program={studentProgramMap[activeId]}
-            canChangePhoto={canEdit}
             uploading={uploadingId === activeId}
             onBeforePick={() => !blockedByPreview()}
             onPickPhoto={(file) => void uploadPhoto(activeId, file)}
@@ -460,7 +460,6 @@ function ChildrenContent({
                   <LearningTab
                     student={child}
                     notes={notes}
-                    canEdit={canEdit}
                     busyNoteId={noteBusyId}
                     blockedByPreview={blockedByPreview}
                     onSaveNote={(d) => saveNote(activeId, d)}
@@ -474,7 +473,6 @@ function ChildrenContent({
                 {tab === "pickup" ? (
                   <PickupTab
                     pickup={pickup}
-                    canEdit={canEdit}
                     busyKey={pickupBusyKey}
                     blockedByPreview={blockedByPreview}
                     onSavePerson={(p, mode) => savePerson(activeId, p, mode)}
@@ -485,7 +483,6 @@ function ChildrenContent({
                 {tab === "profile" ? (
                   <ProfileTab
                     student={child}
-                    canEdit={canEdit}
                     onEdit={(k) => {
                       if (!blockedByPreview()) setEditingSection(k);
                     }}

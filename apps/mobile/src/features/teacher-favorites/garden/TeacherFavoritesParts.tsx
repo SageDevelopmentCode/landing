@@ -1,12 +1,17 @@
-// Garden UI for the parent Teacher Favorites screen: teacher picker rail,
-// the selected teacher's header card, favorite cards, "no thanks" and the
-// "would make my day" sticky note. Data lives in useTeacherFavorites().
+// Garden UI for the Teacher Favorites screen (parent + staff): teacher picker
+// rail, the selected teacher's header card (with Edit for staff who may edit
+// it), favorite cards, "no thanks" and the "would make my day" sticky note.
+// Data lives in useTeacherFavorites(). CardTitle and Chips are shared with the
+// staff editor.
 import {
   Display,
   Garden,
   GardenAvatar,
+  GardenButton,
   GardenFonts,
+  GardenHintBox,
   GardenRadii,
+  GardenSkeleton,
   GardenSpace,
   GardenTints,
   HandNote,
@@ -21,33 +26,21 @@ import {
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { useReducedMotion } from "react-native-reanimated";
 import {
-  FAVORITE_CATEGORIES,
+  blankQuestionCount,
+  cleanFavorites,
   firstNameOf,
-  type FavoriteCategory,
+  visibleFavoriteCategories,
   type TeacherFavorites,
+  type VisibleCategory,
 } from "../teacherFavorites";
 import type { TeacherFavoritesState } from "../useTeacherFavorites";
 
 const GUTTER = GardenSpace.gutter;
 
-/** Non-empty answers only; "None" means the teacher skipped it. */
-function clean(list: string[] | undefined) {
-  return (list ?? []).filter((v) => v.trim() && v.trim().toLowerCase() !== "none");
-}
-
-function visibleCategories(t: TeacherFavorites) {
-  return FAVORITE_CATEGORIES.map((c) => ({
-    ...c,
-    rows: c.rows
-      .map((r) => ({ ...r, items: clean(t.favorites[r.key]) }))
-      .filter((r) => r.items.length > 0),
-  })).filter((c) => c.rows.length > 0);
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
 // Teacher picker rail
 // ─────────────────────────────────────────────────────────────────────────────
-export function TeacherPicker({ f }: { f: TeacherFavoritesState }) {
+export function TeacherPicker({ f, selected: current }: { f: TeacherFavoritesState; selected: TeacherFavorites }) {
   return (
     <ScrollView
       horizontal
@@ -56,7 +49,7 @@ export function TeacherPicker({ f }: { f: TeacherFavoritesState }) {
       contentContainerStyle={pk.rail}
     >
       {f.teachers.map((t) => {
-        const selected = t.fullName === f.selected.fullName;
+        const selected = t.userId === current.userId;
         return (
           <PressableScale
             key={t.fullName}
@@ -72,7 +65,7 @@ export function TeacherPicker({ f }: { f: TeacherFavoritesState }) {
             style={pk.chip}
           >
             <View style={[pk.ring, selected && pk.ringOn]}>
-              <GardenAvatar name={t.fullName} uri={f.photoFor(t.fullName)} size={56} />
+              <GardenAvatar name={t.fullName} uri={t.photoUrl} size={56} />
             </View>
             <Text
               style={[pk.name, selected && pk.nameOn]}
@@ -100,25 +93,53 @@ const pk = StyleSheet.create({
 // ─────────────────────────────────────────────────────────────────────────────
 // Selected teacher's favorites
 // ─────────────────────────────────────────────────────────────────────────────
-export function FavoritesBoard({ f }: { f: TeacherFavoritesState }) {
+export function FavoritesBoard({ f, t }: { f: TeacherFavoritesState; t: TeacherFavorites }) {
   const reduce = useReducedMotion();
-  const t = f.selected;
-  const cats = visibleCategories(t);
-  const noThanks = clean(t.favorites.noThanks);
+  const cats = visibleFavoriteCategories(t);
+  const noThanks = cleanFavorites(t.favorites.noThanks);
   const enter = (i: number) => (reduce ? undefined : gardenEnter(i, { max: 8 }));
+  const editable = f.canEdit(t);
+  const own = f.isOwn(t);
+  const blanks = editable && own ? blankQuestionCount(t) : 0;
 
   return (
     // Re-keyed on the teacher so cards re-enter calmly when switching.
     <View key={t.fullName} style={{ paddingHorizontal: GUTTER, gap: 12 }}>
       <Animated.View entering={enter(0)} style={bd.header}>
-        <GardenAvatar name={t.fullName} uri={f.photoFor(t.fullName)} size={64} />
-        <View style={{ flex: 1 }}>
-          <Display size={26} numberOfLines={2}>
-            {t.fullName}
-          </Display>
-          <HandNote size={17}>a few of {firstNameOf(t.fullName)}’s favorite things</HandNote>
+        <View style={bd.headerTop}>
+          <GardenAvatar name={t.fullName} uri={t.photoUrl} size={64} />
+          <View style={{ flex: 1 }}>
+            <Display size={26} numberOfLines={2}>
+              {t.fullName}
+            </Display>
+            <HandNote size={17}>
+              {own ? "a few of your favorite things" : `a few of ${firstNameOf(t.fullName)}’s favorite things`}
+            </HandNote>
+          </View>
         </View>
+        {editable ? (
+          <GardenButton
+            label={own ? "Edit my favorites" : `Edit ${firstNameOf(t.fullName)}’s favorites`}
+            tone="outline"
+            size="sm"
+            icon="create-outline"
+            onPress={() => f.openEditor(t)}
+            style={{ alignSelf: "flex-start" }}
+          />
+        ) : null}
       </Animated.View>
+
+      {blanks > 0 ? (
+        <PressableScale
+          onPress={() => f.openEditor(t)}
+          accessibilityLabel={`${blanks} questions still blank. Add answers.`}
+        >
+          <GardenHintBox icon="sparkles-outline" tone="sage">
+            {blanks === 1 ? "1 question is" : `${blanks} questions are`} still blank. Tap to add answers so
+            families know what you love.
+          </GardenHintBox>
+        </PressableScale>
+      ) : null}
 
       {cats.map((c, idx) => (
         <Animated.View key={c.key} entering={enter(idx + 1)}>
@@ -157,10 +178,6 @@ export function FavoritesBoard({ f }: { f: TeacherFavoritesState }) {
   );
 }
 
-type VisibleCategory = Omit<FavoriteCategory, "rows"> & {
-  rows: (FavoriteCategory["rows"][number] & { items: string[] })[];
-};
-
 function FavoriteCard({ category: c }: { category: VisibleCategory }) {
   const multi = c.rows.some((r) => r.label);
   return (
@@ -192,7 +209,7 @@ function FavoriteCard({ category: c }: { category: VisibleCategory }) {
   );
 }
 
-function CardTitle({
+export function CardTitle({
   emoji,
   label,
   tint,
@@ -218,7 +235,7 @@ function CardTitle({
   );
 }
 
-function Chips({ items, tint, onWhite }: { items: string[]; tint: GardenTint; onWhite?: boolean }) {
+export function Chips({ items, tint, onWhite }: { items: string[]; tint: GardenTint; onWhite?: boolean }) {
   const c = GardenTints[tint];
   return (
     <View style={bd.chips}>
@@ -236,12 +253,11 @@ function Chips({ items, tint, onWhite }: { items: string[]; tint: GardenTint; on
 const bd = StyleSheet.create({
   header: {
     ...gardenCard,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
+    gap: 12,
     padding: 16,
     marginBottom: 4,
   },
+  headerTop: { flexDirection: "row", alignItems: "center", gap: 14 },
   card: { ...gardenCard, padding: 16, gap: 10 },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   emojiBubble: {
@@ -259,6 +275,7 @@ const bd = StyleSheet.create({
     marginBottom: 6,
   },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  skelCard: { ...gardenCard, padding: 16, gap: 12 },
   chip: {
     borderRadius: GardenRadii.pill,
     paddingHorizontal: 12,
@@ -279,3 +296,36 @@ const bd = StyleSheet.create({
     marginTop: 4,
   },
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Loading placeholder (matches the picker rail + header + two cards)
+// ─────────────────────────────────────────────────────────────────────────────
+export function FavoritesSkeleton() {
+  return (
+    <View accessibilityLabel="Loading teacher favorites" accessible>
+      <View style={[pk.rail, { flexDirection: "row" }]}>
+        {[0, 1, 2, 3, 4].map((i) => (
+          <View key={i} style={pk.chip}>
+            <GardenSkeleton width={62} height={62} radius={31} />
+            <GardenSkeleton width={44} height={12} />
+          </View>
+        ))}
+      </View>
+      <View style={{ paddingHorizontal: GUTTER, gap: 12, marginTop: 4 }}>
+        <View style={[bd.skelCard, { flexDirection: "row", alignItems: "center" }]}>
+          <GardenSkeleton width={64} height={64} radius={32} />
+          <View style={{ flex: 1, gap: 8 }}>
+            <GardenSkeleton width="70%" height={22} />
+            <GardenSkeleton width="50%" height={14} />
+          </View>
+        </View>
+        {[0, 1].map((i) => (
+          <View key={i} style={bd.skelCard}>
+            <GardenSkeleton width="45%" height={18} />
+            <GardenSkeleton width="65%" height={32} radius={16} />
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}

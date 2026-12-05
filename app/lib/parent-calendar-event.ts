@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { createAdminClient } from "@/app/lib/supabase-server";
+import { resolveActingParentId } from "@/app/lib/parent-access";
 import {
   PARENT_CALENDAR_EVENT_COLOR,
   PARENT_CALENDAR_EVENT_SHARED_WITH,
@@ -52,6 +53,24 @@ export async function isEnrolledParentUser(userId: string): Promise<boolean> {
     .limit(1);
 
   return (ownerApp ?? []).length > 0;
+}
+
+/**
+ * Whether `userId` may edit or delete a parent calendar event created by
+ * `createdBy`. A household (the owner plus every account with active
+ * dashboard access) shares its events, so members can edit each other's.
+ */
+export async function canManageParentCalendarEvent(
+  userId: string,
+  createdBy: string | null,
+): Promise<boolean> {
+  if (!createdBy) return false;
+  if (createdBy === userId) return true;
+  const [mine, theirs] = await Promise.all([
+    resolveActingParentId(userId),
+    resolveActingParentId(createdBy),
+  ]);
+  return mine === theirs;
 }
 
 export function parentCalendarEventDefaults(

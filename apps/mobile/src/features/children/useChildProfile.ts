@@ -87,14 +87,19 @@ export function useChildProfile(
         }
 
         const publicUrl = `${process.env.EXPO_PUBLIC_SUPABASE_URL}/storage/v1/object/public/profile-images/${storagePath}`;
-        // Write URL back via RPC (bypasses admin schema RLS)
+        // Write URL back via RPC (bypasses admin schema RLS). The RPC raises
+        // 42501 when it updated no row (caller can't act for this child's
+        // parent), so an error here covers the "nothing was saved" case too.
         const { error } = await supabase.rpc("update_student_profile_image", {
           p_student_id: student.id,
           p_image_url: publicUrl,
         });
         if (error) {
           notifyError("parent-children-photo-save", error);
-          return { ok: false, error: error.message };
+          return {
+            ok: false,
+            error: error.code === "42501" ? "You don't have access to change this photo." : error.message,
+          };
         }
         // Same storage path is reused, so bust the image cache for the new photo.
         updateStudent(student.id, { profile_image_url: `${publicUrl}?v=${Date.now()}` });

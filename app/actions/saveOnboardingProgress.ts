@@ -1,6 +1,7 @@
 'use server'
 
 import { createServerSupabaseClient, createAdminClient } from '@/app/lib/supabase-server'
+import { resolveActingParentId } from '@/app/lib/parent-access'
 
 export async function saveOnboardingProgress(completed: string[]) {
   const supabase = await createServerSupabaseClient()
@@ -8,11 +9,13 @@ export async function saveOnboardingProgress(completed: string[]) {
   if (!user) return { error: 'Not authenticated' }
 
   const adminClient = createAdminClient()
+  // The checklist belongs to the household: a linked account updates the owner's.
+  const actingParentId = await resolveActingParentId(user.id)
   const { error } = await adminClient
     .schema('parent_app')
     .from('onboarding_checklist')
     .upsert(
-      { parent_id: user.id, completed, updated_at: new Date().toISOString() },
+      { parent_id: actingParentId, completed, updated_at: new Date().toISOString() },
       { onConflict: 'parent_id' }
     )
 
