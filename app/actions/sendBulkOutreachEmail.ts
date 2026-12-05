@@ -1,6 +1,7 @@
 "use server";
 
 import { createAdminClient } from "@/app/lib/supabase-server";
+import { getHouseholdMembers } from "@/app/lib/parent-access";
 import { getOutreachEmailCatalogEntry } from "@/app/admin/constants/outreachEmails";
 import {
   getOutreachEmailSender,
@@ -64,6 +65,11 @@ export async function sendBulkOutreachEmail(opts: {
     (applications ?? []).map((app) => [app.id, app as OutreachApplication]),
   );
 
+  // Accounts each family gave dashboard access to get their own copy.
+  const households = await getHouseholdMembers(
+    (applications ?? []).map((app) => app.user_id as string),
+  );
+
   let sent = 0;
   let failed = 0;
   let skipped = 0;
@@ -92,6 +98,21 @@ export async function sendBulkOutreachEmail(opts: {
       const result = await sender(app);
       if (result.success) {
         sent++;
+        const ownerEmail = app.g1_email.toLowerCase();
+        for (const member of households.get(app.user_id) ?? []) {
+          if (member.isOwner || !member.email) continue;
+          if (member.email.toLowerCase() === ownerEmail) continue;
+          const copy = await sender({
+            ...app,
+            g1_email: member.email,
+            g1_full_name: member.fullName ?? app.g1_full_name,
+          }).catch((err) => ({ success: false, error: String(err) }));
+          if (!copy.success && errors.length < MAX_ERRORS) {
+            errors.push(
+              `${member.email} (linked account): ${copy.error ?? "Failed to send"}`,
+            );
+          }
+        }
       } else {
         failed++;
         if (errors.length < MAX_ERRORS) {

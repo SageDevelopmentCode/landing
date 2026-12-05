@@ -1,3 +1,7 @@
+import {
+  copyEmailToHousehold,
+  resolveOwnerIdFromStripeMetadata,
+} from "@/app/lib/household-email";
 import { createAdminClient } from "@/app/lib/supabase-server";
 import {
   createSummerTuitionEmbed,
@@ -92,6 +96,8 @@ async function sendConfirmationEmail(opts: {
   toAddress: string;
   template: string;
   applicationId?: string | null;
+  /** Owner account; active linked accounts get a copy of the email. */
+  ownerId?: string | null;
   build: () => Promise<{ subject: string; content: string }>;
   errorContext: string;
   errorDetails?: Record<string, string>;
@@ -114,6 +120,14 @@ async function sendConfirmationEmail(opts: {
         template: opts.template,
         application_id: opts.applicationId ?? null,
         status: "success",
+      });
+      await copyEmailToHousehold({
+        ownerId: opts.ownerId,
+        primaryEmail: opts.toAddress,
+        subject: built.subject,
+        content: built.content,
+        template: opts.template,
+        applicationId: opts.applicationId ?? null,
       });
     } else {
       throw new Error(emailResult.error ?? "Unknown email error");
@@ -173,6 +187,7 @@ export async function sendMobilePaymentNotifications(
 ): Promise<void> {
   const metadata = intent.metadata ?? {};
   const parentId = metadata.parent_id ?? null;
+  const ownerId = await resolveOwnerIdFromStripeMetadata(metadata);
   const payerEmail = metadata.parent_email ?? intent.receipt_email ?? null;
   const paymentType = metadata.payment_type;
 
@@ -207,6 +222,7 @@ export async function sendMobilePaymentNotifications(
 
     await sendConfirmationEmail({
       supabase,
+      ownerId,
       toAddress: parentEmailAddr !== "N/A" ? parentEmailAddr : "",
       template: "summer_tuition_confirmation",
       applicationId,
@@ -261,6 +277,7 @@ export async function sendMobilePaymentNotifications(
 
     await sendConfirmationEmail({
       supabase,
+      ownerId,
       toAddress: parentEmailAddr !== "N/A" ? parentEmailAddr : "",
       template: "aftercare_tuition_confirmation",
       applicationId,
@@ -319,6 +336,7 @@ export async function sendMobilePaymentNotifications(
 
     await sendConfirmationEmail({
       supabase,
+      ownerId,
       toAddress: parentEmailAddr !== "N/A" ? parentEmailAddr : "",
       template: "homeschool_dropin_confirmation",
       applicationId,
@@ -376,6 +394,7 @@ export async function sendMobilePaymentNotifications(
 
     await sendConfirmationEmail({
       supabase,
+      ownerId,
       toAddress: parentEmailAddr !== "N/A" ? parentEmailAddr : "",
       template: "fun_friday_tuition_confirmation",
       applicationId,
@@ -437,6 +456,7 @@ export async function sendMobilePaymentNotifications(
 
     await sendConfirmationEmail({
       supabase,
+      ownerId,
       toAddress: parentEmailAddr !== "N/A" ? parentEmailAddr : "",
       template: "custom_tuition_confirmation",
       errorContext: "Mobile custom tuition confirmation email",
@@ -524,6 +544,7 @@ export async function sendMobilePaymentNotifications(
 
     await sendConfirmationEmail({
       supabase,
+      ownerId,
       toAddress: parentEmailAddr !== "N/A" ? parentEmailAddr : "",
       template: "supply_fee_confirmation",
       errorContext: "Mobile supply fee confirmation email",

@@ -52,20 +52,33 @@ export function useReadOnlyPreview(): boolean {
   return useContext(AuthContext).isReadOnlyPreview;
 }
 
+/**
+ * Owner id of the user's oldest active grant, or null. A user can be a grantee
+ * of more than one owner, so this must not use .maybeSingle() (it errors on
+ * two rows and the caller would fall back to the user's own account).
+ */
+async function fetchActiveGrantOwnerId(granteeId: string): Promise<string | null> {
+  const { data: grants } = await supabase
+    .schema("parent_app")
+    .from("dashboard_access_grants")
+    .select("owner_id")
+    .eq("grantee_id", granteeId)
+    .eq("status", "active")
+    .order("accepted_at", { ascending: true, nullsFirst: false })
+    .order("created_at")
+    .limit(1);
+
+  return grants?.[0]?.owner_id ?? null;
+}
+
 async function resolveGrantForUser(userId: string): Promise<{
   effectiveParentId: string;
   isGrantee: boolean;
   ownerName: string | null;
 }> {
-  const { data: grant } = await supabase
-    .schema("parent_app")
-    .from("dashboard_access_grants")
-    .select("owner_id")
-    .eq("grantee_id", userId)
-    .eq("status", "active")
-    .maybeSingle();
+  const ownerId = await fetchActiveGrantOwnerId(userId);
 
-  if (!grant?.owner_id) {
+  if (!ownerId) {
     return { effectiveParentId: userId, isGrantee: false, ownerName: null };
   }
 
@@ -73,26 +86,18 @@ async function resolveGrantForUser(userId: string): Promise<{
     .schema("admin")
     .from("users")
     .select("full_name")
-    .eq("id", grant.owner_id)
+    .eq("id", ownerId)
     .single();
 
   return {
-    effectiveParentId: grant.owner_id,
+    effectiveParentId: ownerId,
     isGrantee: true,
     ownerName: ownerUser?.full_name ?? null,
   };
 }
 
 async function resolveActingParentId(parentId: string): Promise<string> {
-  const { data: grant } = await supabase
-    .schema("parent_app")
-    .from("dashboard_access_grants")
-    .select("owner_id")
-    .eq("grantee_id", parentId)
-    .eq("status", "active")
-    .maybeSingle();
-
-  return grant?.owner_id ?? parentId;
+  return (await fetchActiveGrantOwnerId(parentId)) ?? parentId;
 }
 
 async function loadPersistedImpersonation(): Promise<{

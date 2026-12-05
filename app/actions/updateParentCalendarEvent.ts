@@ -6,6 +6,7 @@ import {
   createServerSupabaseClient,
 } from "@/app/lib/supabase-server";
 import {
+  canManageParentCalendarEvent,
   isEnrolledParentUser,
   parentCalendarEventDefaults,
   parentCalendarEventInputSchema,
@@ -58,14 +59,16 @@ export async function updateParentCalendarEvent(
       return { success: false, message: "Event not found." };
     }
 
-    if (existing.created_by !== user.id) {
+    // Household members can edit each other's events.
+    if (!(await canManageParentCalendarEvent(user.id, existing.created_by))) {
       return {
         success: false,
-        message: "You can only edit events you created.",
+        message: "You can only edit events your family created.",
       };
     }
 
-    const row = parentCalendarEventDefaults(validated, user.id);
+    // Keep the original author when another household member edits it.
+    const row = parentCalendarEventDefaults(validated, existing.created_by ?? user.id);
 
     const { data: updated, error } = await admin
       .schema("calendar")

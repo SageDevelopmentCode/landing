@@ -68,6 +68,24 @@ type Draft = { draft: string; imageFile: File | null; imagePreview: string | nul
 type View = { kind: "dm"; id: string } | { kind: "channel"; id: string } | { kind: "compose"; recipient?: Recipient | null; studentId?: string | null } | { kind: "none" };
 
 const EMPTY_DRAFT: Draft = { draft: "", imageFile: null, imagePreview: null, attachedFile: null };
+const STAFF_ROLES = new Set(["teacher", "super_admin", "teacher_aide"]);
+
+/**
+ * A linked account sees the main account's teacher conversations next to its own, as on mobile.
+ * Rows the signed-in user is a participant in win (their unread counts and "other person" are
+ * computed for them); the main account adds its household threads and its threads with staff.
+ * Sending, reading and marking read still run as the signed-in user.
+ */
+function mergeHouseholdInbox(own: ConversationWithMeta[], household: ConversationWithMeta[]): ConversationWithMeta[] {
+  const seen = new Set(own.map((c) => c.id));
+  const extra = household.filter(
+    (c) => !seen.has(c.id) && ((c.isGroup && c.studentId) || (c.otherUser?.role != null && STAFF_ROLES.has(c.otherUser.role))),
+  );
+  if (extra.length === 0) return own;
+  const at = (c: ConversationWithMeta) => (c.lastMessage ? Date.parse(c.lastMessage.created_at) : 0);
+  return [...own, ...extra].sort((a, b) => at(b) - at(a));
+}
+
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).toLowerCase();
 
 // Panel ids for the inbox tabs (aria-controls).
@@ -81,7 +99,7 @@ const CHANNEL_PANEL = "messages-panel-community";
 const CHANNEL_SKIN =
   "[&_.font-body]:[font-family:inherit] [&_.text-gray-800]:text-[var(--sf-ink)] [&_.text-gray-500]:text-[var(--sf-soft)] [&_.text-gray-400]:text-[var(--sf-soft)]/80";
 
-function Messages({ userId, initialTab, readOnlyPreview }: Props) {
+function Messages({ userId, effectiveParentId, initialTab, readOnlyPreview }: Props) {
   const { toast, blockedByPreview } = usePortalFeedback(readOnlyPreview);
   const now = useNow(60_000);
   const searchParams = useSearchParams();
@@ -148,6 +166,9 @@ function Messages({ userId, initialTab, readOnlyPreview }: Props) {
   const active = conversations.find((c) => c.id === activeId) ?? null;
   const activeChannel = channels.find((c) => c.id === activeChannelId) ?? null;
   const activeIsGroup = active ? isGroupConversation(active) : false;
+  // A direct thread with a teacher can also hold the rest of the household (main account +
+  // linked accounts): name each sender there, as in a group.
+  const activeShowsSenders = activeIsGroup || (active?.participantCount ?? 0) > 2;
 
   // ─── Object URLs: every preview is tracked and revoked when it goes away ──
   const trackUrl = useCallback((file: File) => {
@@ -171,7 +192,12 @@ function Messages({ userId, initialTab, readOnlyPreview }: Props) {
   // ─── Loading ──────────────────────────────────────────────────────────────
   const loadConversations = useCallback(async (): Promise<ConversationWithMeta[] | null> => {
     try {
-      const data = await getConversations(userId);
+      const linked = effectiveParentId && effectiveParentId !== userId;
+      const [own, household] = await Promise.all([
+        getConversations(userId),
+        linked ? getConversations(effectiveParentId) : Promise.resolve([] as ConversationWithMeta[]),
+      ]);
+      const data = mergeHouseholdInbox(own, household);
       // The open thread is being read, so it never shows as unread.
       const open = activeIdRef.current;
       const next = readOnlyPreview || !open ? data : data.map((c) => (c.id === open ? { ...c, unreadCount: 0 } : c));
@@ -182,7 +208,7 @@ function Messages({ userId, initialTab, readOnlyPreview }: Props) {
     } catch {
       return null;
     }
-  }, [userId, readOnlyPreview]);
+  }, [userId, effectiveParentId, readOnlyPreview]);
 
   const loadChannels = useCallback(async (): Promise<boolean> => {
     try {
@@ -279,7 +305,7 @@ function Messages({ userId, initialTab, readOnlyPreview }: Props) {
 
   // Participants for group chats, keyed on the conversation id (not the row object).
   useEffect(() => {
-    if (!activeId || !activeIsGroup) return;
+    if (!activeId || !activeShowsSenders) return;
     let cancelled = false;
     getConversationParticipants(activeId)
       .then((list) => !cancelled && setParticipants({ id: activeId, list }))
@@ -287,7 +313,7 @@ function Messages({ userId, initialTab, readOnlyPreview }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [activeId, activeIsGroup]);
+  }, [activeId, activeShowsSenders]);
 
   const senderNameFor = useCallback(
     (convoId: string, senderId: string): string | null => {
@@ -948,7 +974,7 @@ function Messages({ userId, initialTab, readOnlyPreview }: Props) {
                       const msg = item.msg;
                       const mine = msg.sender_id === userId;
                       const senderName = msg.sender_name ?? nameById.get(msg.sender_id) ?? (active ? conversationTitle(active) : "");
-                      const showName = activeIsGroup && !mine && item.groupStart;
+                      const showName = activeShowsSenders && !mine && item.groupStart;
                       const failed = msg.status === "failed";
                       const sending = msg.status === "sending";
                       return (

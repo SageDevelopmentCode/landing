@@ -3,6 +3,7 @@ import {
   createServerSupabaseClient,
   createAdminClient,
 } from "@/app/lib/supabase-server";
+import { resolveActingParentId } from "@/app/lib/parent-access";
 
 const VALID_PROGRAMS = ["summer_26", "school_year_26_27", "both"] as const;
 type TargetProgram = (typeof VALID_PROGRAMS)[number];
@@ -28,6 +29,8 @@ export async function POST(request: Request) {
   }
 
   const adminClient = createAdminClient();
+  // A linked account (dashboard-access grantee) manages the owner's applications.
+  const actingParentId = await resolveActingParentId(user.id);
 
   // Verify the application belongs to this parent and is a homeschool drop-in
   const { data: app, error: fetchError } = await adminClient
@@ -35,7 +38,7 @@ export async function POST(request: Request) {
     .from("applications")
     .select("id, program, user_id")
     .eq("id", applicationId)
-    .eq("user_id", user.id)
+    .eq("user_id", actingParentId)
     .single();
 
   if (fetchError || !app) {

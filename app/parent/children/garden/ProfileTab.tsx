@@ -34,11 +34,9 @@ function SectionRows({ student, section }: { student: Student; section: SectionK
 
 export default function ProfileTab({
   student,
-  canEdit,
   onEdit,
 }: {
   student: Student;
-  canEdit: boolean;
   onEdit: (s: SectionKey) => void;
 }) {
   return (
@@ -48,7 +46,7 @@ export default function ProfileTab({
           key={k}
           emoji={PROFILE_SECTIONS[k].emoji}
           title={PROFILE_SECTIONS[k].title}
-          onEdit={canEdit ? () => onEdit(k) : undefined}
+          onEdit={() => onEdit(k)}
           editLabel={`Edit ${PROFILE_SECTIONS[k].title}`}
         >
           <SectionRows student={student} section={k} />

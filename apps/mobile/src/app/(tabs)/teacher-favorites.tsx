@@ -4,5 +4,5 @@
 import { TeacherFavoritesScreen } from "@/features/teacher-favorites/garden/TeacherFavoritesScreen";
 
 export default function ParentTeacherFavoritesRoute() {
-  return <TeacherFavoritesScreen fallbackHref="/(tabs)/home" />;
+  return <TeacherFavoritesScreen fallbackHref="/(tabs)/home" mode="parent" />;
 }

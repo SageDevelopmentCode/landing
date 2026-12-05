@@ -9,6 +9,7 @@ import {
   sendDiscordNotification,
   createHomeschoolDayCommitmentNoteEmbed,
 } from "@/app/lib/discord";
+import { assertCanActAsParent } from "@/app/lib/parent-access";
 
 const schema = z.object({
   parentId:      z.string().uuid(),
@@ -32,7 +33,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
   }
 
-  if (validated.parentId !== user.id) {
+  // The page sends the household owner's id; a linked account may save for it.
+  const access = await assertCanActAsParent(user.id, validated.parentId);
+  if (access.error) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

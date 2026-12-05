@@ -5,7 +5,10 @@ import {
   createAdminClient,
   createServerSupabaseClient,
 } from "@/app/lib/supabase-server";
-import { isEnrolledParentUser } from "@/app/lib/parent-calendar-event";
+import {
+  canManageParentCalendarEvent,
+  isEnrolledParentUser,
+} from "@/app/lib/parent-calendar-event";
 import { removeCalendarEventFeedPost } from "@/app/lib/feed/syncCalendarEventFeed";
 
 const deleteSchema = z.object({
@@ -52,10 +55,11 @@ export async function deleteParentCalendarEvent(
       return { success: false, message: "Event not found." };
     }
 
-    if (existing.created_by !== user.id) {
+    // Household members can remove each other's events.
+    if (!(await canManageParentCalendarEvent(user.id, existing.created_by))) {
       return {
         success: false,
-        message: "You can only delete events you created.",
+        message: "You can only delete events your family created.",
       };
     }
 

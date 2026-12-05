@@ -2,6 +2,7 @@
 
 import { createServerSupabaseClient, createAdminClient } from '@/app/lib/supabase-server'
 import { sendDiscordNotification, createErrorEmbed } from '@/app/lib/discord'
+import { resolveActingParentId } from '@/app/lib/parent-access'
 
 export async function uploadStudentProfileImage(
   formData: FormData
@@ -15,14 +16,16 @@ export async function uploadStudentProfileImage(
   if (!studentId || !file) return { error: 'Missing fields' }
 
   const adminClient = createAdminClient()
+  // A linked account (dashboard-access grantee) acts as the owner.
+  const actingParentId = await resolveActingParentId(user.id)
 
-  // Verify this student belongs to the authenticated parent
+  // Verify this student belongs to the acting parent
   const { data: student } = await adminClient
     .schema('admin')
     .from('students')
     .select('id')
     .eq('id', studentId)
-    .eq('parent_id', user.id)
+    .eq('parent_id', actingParentId)
     .single()
 
   if (!student) return { error: 'Unauthorized' }

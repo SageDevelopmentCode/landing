@@ -33,8 +33,7 @@ import AttendanceSheet from "./garden/AttendanceSheet";
 import { usePortalFeedback } from "@/app/parent/_garden/feedback";
 import { TeacherFavoritesSection, TeacherFavoritesSheet, useTeacherFavoritesSeen } from "./garden/TeacherFavorites";
 import NewslettersRail from "./garden/NewslettersRail";
-import { TEACHER_FAVORITES } from "@/shared/parent/teacher-favorites";
-import type { TeacherPhotoMap } from "@/app/lib/get-teacher-favorite-photos";
+import type { TeacherFavorites } from "@/shared/parent/teacher-favorites";
 import type { DBNewsletterListItem } from "@/app/actions/newsletter";
 import type {
   HomeStudent,
@@ -92,7 +91,7 @@ interface Props {
   conferenceStudents: ConferenceStudentContext[];
   conferenceBookingsByStudent: Record<string, ConferenceBookingRecord>;
   conferenceTakenSlotKeys: string[];
-  teacherPhotos?: TeacherPhotoMap;
+  teacherFavorites?: TeacherFavorites[];
   newsletters?: DBNewsletterListItem[];
 }
 
@@ -138,7 +137,7 @@ function HomeContent({
   conferenceStudents,
   conferenceBookingsByStudent,
   conferenceTakenSlotKeys,
-  teacherPhotos = {},
+  teacherFavorites = [],
   newsletters = [],
 }: Props) {
   const router = useRouter();
@@ -157,11 +156,11 @@ function HomeContent({
   const [autoFillSheetOpen, setAutoFillSheetOpen] = useState(false);
   const [studentDefaults, setStudentDefaults] = useState(initialStudentDefaults);
   const [favoritesOpen, setFavoritesOpen] = useState(false);
-  const [favoritesTeacher, setFavoritesTeacher] = useState(TEACHER_FAVORITES[0].fullName);
+  const [favoritesTeacher, setFavoritesTeacher] = useState(teacherFavorites[0]?.fullName ?? "");
   const { seen: favoritesSeen, markSeen: markFavoritesSeen } = useTeacherFavoritesSeen(readOnlyPreview);
 
   function openTeacherFavorites(teacher?: string) {
-    setFavoritesTeacher(teacher ?? TEACHER_FAVORITES[0].fullName);
+    setFavoritesTeacher(teacher ?? teacherFavorites[0]?.fullName ?? "");
     setFavoritesOpen(true);
     markFavoritesSeen();
   }
@@ -222,7 +221,8 @@ function HomeContent({
     setReferralPopupOpen(false);
   }
 
-  const refCode = userId.replace(/-/g, "").slice(0, 8).toUpperCase();
+  // The household's code (the owner's), so it matches Rewards for linked accounts.
+  const refCode = parentId.replace(/-/g, "").slice(0, 8).toUpperCase();
   const referralLink = `https://sagefield.co/apply?ref=${refCode}`;
   const earnedDollars = referrals.filter((r) => r.status === "rewarded").length * 500;
 
@@ -392,7 +392,7 @@ function HomeContent({
                     setAttendanceOpen(true);
                   }}
                 />
-                <TeacherFavoritesSection photos={teacherPhotos} isNew={favoritesSeen === false} onOpen={openTeacherFavorites} />
+                <TeacherFavoritesSection teachers={teacherFavorites} isNew={favoritesSeen === false} onOpen={openTeacherFavorites} />
                 {newsletters.length > 0 ? <NewslettersRail newsletters={newsletters} /> : null}
                 <div className="flex flex-col gap-4">
                   <RewardsPanel earnedDollars={earnedDollars} testimonialSubmitted={hasSubmittedTestimonial} />
@@ -440,7 +440,7 @@ function HomeContent({
         onClose={() => setFavoritesOpen(false)}
         selected={favoritesTeacher}
         onSelect={setFavoritesTeacher}
-        photos={teacherPhotos}
+        teachers={teacherFavorites}
       />
 
       <AutoFillPreferencesSheet

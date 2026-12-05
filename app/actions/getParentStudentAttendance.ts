@@ -10,6 +10,7 @@ import {
   type AttendanceResult,
   type UserMap,
 } from '@/shared/parent/student-attendance'
+import { resolveActingParentId } from '@/app/lib/parent-access'
 
 export async function getParentStudentAttendance(studentId: string): Promise<AttendanceResult> {
   const supabase = await createServerSupabaseClient()
@@ -17,13 +18,15 @@ export async function getParentStudentAttendance(studentId: string): Promise<Att
   if (!user) return { records: [], userMap: {} }
 
   const adminClient = createAdminClient()
+  // A linked account (dashboard-access grantee) sees the owner's children.
+  const actingParentId = await resolveActingParentId(user.id)
 
   const { data: student } = await adminClient
     .schema('admin')
     .from('students')
     .select('id')
     .eq('id', studentId)
-    .eq('parent_id', user.id)
+    .eq('parent_id', actingParentId)
     .eq('is_deleted', false)
     .limit(1)
     .maybeSingle()

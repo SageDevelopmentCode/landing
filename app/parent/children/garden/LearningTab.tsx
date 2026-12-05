@@ -134,7 +134,6 @@ function NoteSheet({
 export default function LearningTab({
   student,
   notes,
-  canEdit,
   busyNoteId,
   onSaveNote,
   onDeleteNote,
@@ -143,7 +142,6 @@ export default function LearningTab({
 }: {
   student: Student;
   notes: LearningNote[];
-  canEdit: boolean;
   /** Note being removed (per-row spinner). */
   busyNoteId: string | null;
   onSaveNote: (d: { noteId: string | null; category: LearningNoteCategory; text: string }) => Promise<SaveOutcome>;
@@ -185,7 +183,7 @@ export default function LearningTab({
   return (
     <div className="flex flex-col gap-8">
       {hasProfile ? (
-        <SectionCard emoji="🎨" title="Learning Profile" onEdit={canEdit ? onEditProfile : undefined} editLabel="Edit Learning Profile">
+        <SectionCard emoji="🎨" title="Learning Profile" onEdit={onEditProfile} editLabel="Edit Learning Profile">
           <dl>
             <InfoRow label="Learning Style" value={student.learning_style} />
             <InfoRow label="Strengths & Interests" value={student.strengths_interests} />
@@ -199,7 +197,7 @@ export default function LearningTab({
           <h3 id="special-requests" className="sf-display text-2xl leading-tight">
             Special Requests{notes.length > 0 ? ` (${notes.length})` : ""}
           </h3>
-          {canEdit && notes.length > 0 ? (
+          {notes.length > 0 ? (
             <button type="button" onClick={openNew} className={btnSageSm}>
               <PlusIcon />
               Add Note
@@ -214,12 +212,10 @@ export default function LearningTab({
             title="No special requests yet."
             body="Let teachers know if your child needs any extra support."
             action={
-              canEdit ? (
-                <button type="button" onClick={openNew} className={btnSageSm}>
-                  <PlusIcon />
-                  Add Note
-                </button>
-              ) : null
+              <button type="button" onClick={openNew} className={btnSageSm}>
+                <PlusIcon />
+                Add Note
+              </button>
             }
           />
         ) : (
@@ -239,16 +235,14 @@ export default function LearningTab({
                     </div>
                     <p className="whitespace-pre-line text-[15px] font-semibold leading-relaxed text-[var(--sf-ink)]">{note.note_text}</p>
                   </div>
-                  {canEdit ? (
-                    <div className="-mr-2 -mt-1 flex shrink-0 flex-col">
-                      <IconButton label="Edit request" onClick={() => openEdit(note)} disabled={deletingId === note.id}>
-                        <PencilIcon className="h-4 w-4" />
-                      </IconButton>
-                      <IconButton label="Remove request" tone="coral" onClick={() => askDelete(note)} busy={deletingId === note.id}>
-                        <TrashIcon />
-                      </IconButton>
-                    </div>
-                  ) : null}
+                  <div className="-mr-2 -mt-1 flex shrink-0 flex-col">
+                    <IconButton label="Edit request" onClick={() => openEdit(note)} disabled={deletingId === note.id}>
+                      <PencilIcon className="h-4 w-4" />
+                    </IconButton>
+                    <IconButton label="Remove request" tone="coral" onClick={() => askDelete(note)} busy={deletingId === note.id}>
+                      <TrashIcon />
+                    </IconButton>
+                  </div>
                 </li>
               );
             })}

@@ -2,6 +2,7 @@ import {
   createServerSupabaseClient,
   createAdminClient,
 } from "@/app/lib/supabase-server";
+import { resolveActingParentId } from "@/app/lib/parent-access";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -28,6 +29,8 @@ export default async function ParentTeacherProfilePage({
   }
 
   const adminClient = createAdminClient();
+  // A linked account (dashboard-access grantee) counts the owner's enrollment.
+  const actingParentId = await resolveActingParentId(user.id);
 
   const [
     { data: currentAdminUser },
@@ -80,7 +83,7 @@ export default async function ParentTeacherProfilePage({
       .schema("parent_app")
       .from("applications")
       .select("id")
-      .eq("user_id", user.id)
+      .eq("user_id", actingParentId)
       .eq("status", "enrolled")
       .limit(1),
   ]);
