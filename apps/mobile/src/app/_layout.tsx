@@ -42,7 +42,10 @@ Sentry.init({
 
 // Get this device's Expo push token and save it for the signed-in user.
 // Runs outside the auth listener (see the note in RootLayout).
-async function registerPushToken(): Promise<void> {
+// Resolves true only once the token is saved; false means no token was
+// obtained (no permission, timeout, etc.) and the caller may try again later.
+// Throws if saving the token fails.
+async function registerPushToken(): Promise<boolean> {
   const token = await registerForPushNotificationsAsync();
   if (token) {
     const { error: tokenSaveError } = await supabase.functions.invoke('save-push-token', {
@@ -50,17 +53,17 @@ async function registerPushToken(): Promise<void> {
     });
     if (tokenSaveError) {
       console.error('[push-token] save error:', tokenSaveError.message);
-      Sentry.captureException(tokenSaveError, { tags: { area: 'push-token-save' } });
+      throw tokenSaveError;
     }
-    return;
+    return true;
   }
-  if (!Device.isDevice || isExpoGo) return;
+  if (!Device.isDevice || isExpoGo) return false;
   const Notifs = require('expo-notifications') as typeof import('expo-notifications');
   const { status } = await Notifs.getPermissionsAsync();
   console.log('[push-token] registration returned null, permission status:', status);
-  if (status !== 'denied') return;
+  if (status !== 'denied') return false;
   const shown = await SecureStore.getItemAsync('notif_prompt_v1');
-  if (shown) return;
+  if (shown) return false;
   await SecureStore.setItemAsync('notif_prompt_v1', '1');
   setTimeout(() => {
     Alert.alert(
@@ -72,6 +75,7 @@ async function registerPushToken(): Promise<void> {
       ]
     );
   }, 1500);
+  return false;
 }
 
 function RootLayout() {
@@ -85,7 +89,9 @@ function RootLayout() {
   const pathnameRef = useRef(pathname);
   pathnameRef.current = pathname;
   const routingRef = useRef(false);
+  // User whose push token is saved, and user with a registration in flight.
   const pushRegisteredForRef = useRef<string | null>(null);
+  const pushRegisteringForRef = useRef<string | null>(null);
   const [fontsLoaded, fontError] = useFonts({
     DancingScript_700Bold,
     Merriweather_400Regular,
@@ -220,18 +226,35 @@ function RootLayout() {
       if (event === 'SIGNED_OUT') {
         Sentry.setUser(null);
         pushRegisteredForRef.current = null;
+        pushRegisteringForRef.current = null;
         return;
       }
-      if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session) {
+      // TOKEN_REFRESHED fires periodically while the app is open, so a failed
+      // registration gets retried without needing a fresh sign-in.
+      if (
+        (event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') &&
+        session
+      ) {
         const userId = session.user.id;
         if (pushRegisteredForRef.current === userId) return;
-        pushRegisteredForRef.current = userId;
+        if (pushRegisteringForRef.current === userId) return;
+        pushRegisteringForRef.current = userId;
         setTimeout(() => {
-          registerPushToken().catch((error) => {
-            // Allow a retry on the next auth event.
-            pushRegisteredForRef.current = null;
-            Sentry.captureException(error, { tags: { area: 'push-token-save' } });
-          });
+          registerPushToken()
+            .then((saved) => {
+              // Only a saved token counts; otherwise the next auth event retries.
+              if (saved && pushRegisteringForRef.current === userId) {
+                pushRegisteredForRef.current = userId;
+              }
+            })
+            .catch((error) => {
+              Sentry.captureException(error, { tags: { area: 'push-token-save' } });
+            })
+            .finally(() => {
+              if (pushRegisteringForRef.current === userId) {
+                pushRegisteringForRef.current = null;
+              }
+            });
         }, 0);
       }
     });
