@@ -25,50 +25,6 @@ function reportMessagingError(context: string, error: string, details: Record<st
   void sendDiscordNotification(createErrorEmbed({ context, error, details })).catch(() => {})
 }
 
-/**
- * Takes channel memberships away from a revoked grantee when they only had them through the
- * grant: a parent with no enrolled child of their own and no other active grant. They lose the
- * default (school-wide) channels and any channel the main account is in, except channels they
- * created themselves. Staff and parents with their own enrollment keep every membership.
- */
-async function removeGrantOnlyChannelMemberships(adminClient: AdminClient, ownerId: string, granteeId: string) {
-  const [{ data: profile }, { data: ownEnrollment }, otherOwner] = await Promise.all([
-    adminClient.schema('admin').from('users').select('role').eq('id', granteeId).maybeSingle(),
-    adminClient
-      .schema('parent_app')
-      .from('applications')
-      .select('id')
-      .eq('user_id', granteeId)
-      .eq('status', 'enrolled')
-      .limit(1),
-    activeOwnerOf(adminClient, granteeId),
-  ])
-  if (profile && profile.role !== 'parent') return
-  if ((ownEnrollment ?? []).length > 0 || otherOwner) return
-
-  const [{ data: defaults }, { data: ownerMemberships }, { data: created }] = await Promise.all([
-    adminClient.schema('messaging').from('channels').select('id').eq('is_default', true),
-    adminClient.schema('messaging').from('channel_members').select('channel_id').eq('user_id', ownerId),
-    adminClient.schema('messaging').from('channels').select('id').eq('created_by', granteeId),
-  ])
-  const keep = new Set((created ?? []).map((c) => c.id as string))
-  const channelIds = [
-    ...new Set([
-      ...(defaults ?? []).map((c) => c.id as string),
-      ...(ownerMemberships ?? []).map((m) => m.channel_id as string),
-    ]),
-  ].filter((id) => !keep.has(id))
-  if (channelIds.length === 0) return
-
-  const { error } = await adminClient
-    .schema('messaging')
-    .from('channel_members')
-    .delete()
-    .eq('user_id', granteeId)
-    .in('channel_id', channelIds)
-  if (error) reportMessagingError('revokeDashboardAccess – remove channel memberships', error.message, { ownerId, granteeId })
-}
-
 export async function inviteForDashboardAccess(invitedEmail: string) {
   const supabase = await createServerSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -286,38 +242,23 @@ export async function revokeDashboardAccess(grantId: string) {
 
   const adminClient = createAdminClient()
 
-  const { data: grant } = await adminClient
-    .schema('parent_app')
-    .from('dashboard_access_grants')
-    .select('owner_id, grantee_id, status')
-    .eq('id', grantId)
-    .maybeSingle()
+  // Revokes the grant and takes the grantee out of the main account's conversations and
+  // grant-only channels in one transaction: if any part fails, the grant stays active so the
+  // owner can retry.
+  const { data: outcome, error } = await adminClient.rpc('revoke_dashboard_grant', {
+    p_grant_id: grantId,
+    p_owner_id: user.id,
+  })
 
-  if (!grant) return { error: 'Grant not found.' }
-  if (grant.owner_id !== user.id) return { error: 'Not authorized.' }
-
-  const { error } = await adminClient
-    .schema('parent_app')
-    .from('dashboard_access_grants')
-    .update({ status: 'revoked', revoked_at: new Date().toISOString() })
-    .eq('id', grantId)
-
-  if (error) return { error: error.message }
-
-  // Take the grantee out of the main account's conversations and grant-only channels.
-  if (grant.status === 'active' && grant.grantee_id) {
-    const { error: leaveError } = await adminClient.rpc('remove_grantee_from_owner_conversations', {
-      p_owner_id: grant.owner_id,
-      p_grantee_id: grant.grantee_id,
+  if (error) {
+    reportMessagingError('revokeDashboardAccess – revoke_dashboard_grant', error.message, {
+      ownerId: user.id,
+      grantId,
     })
-    if (leaveError) {
-      reportMessagingError('revokeDashboardAccess – remove_grantee_from_owner_conversations', leaveError.message, {
-        ownerId: grant.owner_id,
-        granteeId: grant.grantee_id,
-      })
-    }
-    await removeGrantOnlyChannelMemberships(adminClient, grant.owner_id, grant.grantee_id)
+    return { error: "We couldn't revoke access. Please try again." }
   }
+  if (outcome === 'not_found') return { error: 'Grant not found.' }
+  if (outcome === 'not_authorized') return { error: 'Not authorized.' }
 
   return { success: true }
 }

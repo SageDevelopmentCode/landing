@@ -42,6 +42,16 @@ import { CardTitle } from "./TeacherFavoritesParts";
 const GUTTER = GardenSpace.gutter;
 const BACK_HREF = "/(staff)/teacher-favorites";
 
+/** Same names the add fields use, so a blocked save points at the right list. */
+function listLabel(key: FavoriteListKey): string {
+  if (key === "noThanks") return "Thanks, but no thanks";
+  for (const c of FAVORITE_CATEGORIES) {
+    const row = c.rows.find((r) => r.key === key);
+    if (row) return row.label ?? c.label;
+  }
+  return "This list";
+}
+
 export function TeacherFavoritesEditor({ userId }: { userId: string | undefined }) {
   const e = useTeacherFavoritesEditor(userId);
   const toast = useToast();
@@ -72,15 +82,25 @@ export function TeacherFavoritesEditor({ userId }: { userId: string | undefined 
       haptic.success();
       toast.show({ tone: "success", title: e.isOwn ? "Favorites saved" : `${first}’s favorites saved` });
       guard.leave(() => (router.canGoBack() ? router.back() : router.replace(BACK_HREF as never)));
-    } else {
-      haptic.error();
-      toast.show({
-        tone: "error",
-        title: "Favorites didn't save",
-        message: "Check your connection and try again.",
-        action: { label: "Retry", onPress: () => void saveRef.current?.() },
-      });
+      return;
     }
+    if (r.reason === "full") {
+      const only = r.keys.length === 1 ? r.keys[0] : undefined;
+      const label = only ? listLabel(only) : null;
+      toast.show({
+        tone: "info",
+        title: label ? `${label} is full` : "A few lists are full",
+        message: `Up to ${FAVORITE_LIMITS.items} answers per question. Remove one to add what you typed.`,
+      });
+      return;
+    }
+    haptic.error();
+    toast.show({
+      tone: "error",
+      title: "Favorites didn't save",
+      message: "Check your connection and try again.",
+      action: { label: "Retry", onPress: () => void saveRef.current?.() },
+    });
   }, [e, toast, first, guard, router]);
 
   // Retry calls the latest save (React Compiler: refs are set in effects).

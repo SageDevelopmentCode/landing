@@ -1,6 +1,7 @@
 // Draft + save for the staff "Edit favorites" screen. Every question shows,
 // answered or not, so a teacher can fill in what they skipped. Text still
 // sitting in an "add" field is included on Save so nothing typed is lost.
+// A list that is already full stops the save instead of dropping that text.
 import { useStaffRole } from "@/features/staff-shared/useStaffRole";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -29,6 +30,11 @@ const LIST_KEYS: FavoriteListKey[] = [
 type Lists = Record<FavoriteListKey, string[]>;
 type Draft = { lists: Lists; wish: string };
 export type AddResult = "added" | "empty" | "duplicate" | "full";
+
+export type SaveDraftResult =
+  | { ok: true }
+  | { ok: false; reason: "full"; keys: FavoriteListKey[] }
+  | { ok: false; reason: "error"; error: string };
 
 function toDraft(t: TeacherFavorites): Draft {
   const lists = {} as Lists;
@@ -97,11 +103,20 @@ export function useTeacherFavoritesEditor(userId: string | undefined) {
     setDraft((d) => (d ? { ...d, wish: wish.slice(0, FAVORITE_LIMITS.wishLength) } : d));
   }, []);
 
-  const save = useCallback(async () => {
-    if (!draft || !teacher || !canEdit) return { ok: false as const, error: "You can't edit these favorites." };
-    // Fold in anything still typed in an add field.
+  const save = useCallback(async (): Promise<SaveDraftResult> => {
+    if (!draft || !teacher || !canEdit) {
+      return { ok: false, reason: "error", error: "You can't edit these favorites." };
+    }
+    // Fold in anything still typed in an add field. A full list cannot take
+    // another answer, so stop before writing and leave that text in the field.
     const lists = { ...draft.lists };
-    for (const k of LIST_KEYS) lists[k] = withItem(lists[k], pending[k] ?? "").list;
+    const full: FavoriteListKey[] = [];
+    for (const k of LIST_KEYS) {
+      const folded = withItem(lists[k], pending[k] ?? "");
+      lists[k] = folded.list;
+      if (folded.result === "full") full.push(k);
+    }
+    if (full.length > 0) return { ok: false, reason: "full", keys: full };
 
     const favorites: FavoriteLists = {};
     for (const k of LIST_KEYS) if (lists[k].length > 0) favorites[k] = lists[k];
@@ -110,11 +125,10 @@ export function useTeacherFavoritesEditor(userId: string | undefined) {
     setSaving(true);
     const r = await saveTeacherFavorites(teacher.userId, { favorites, wish });
     setSaving(false);
-    if (r.ok) {
-      setDraft({ lists, wish: wish ?? "" });
-      setPendingState({});
-    }
-    return r;
+    if (!r.ok) return { ok: false, reason: "error", error: r.error };
+    setDraft({ lists, wish: wish ?? "" });
+    setPendingState({});
+    return { ok: true };
   }, [draft, teacher, canEdit, pending]);
 
   return {
