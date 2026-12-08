@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     siteName: "Sage Field Private School",
     images: [
       {
-        url: "/assets/social-preview.jpg",
+        url: "/assets/og/home.jpg",
         width: 1200,
         height: 630,
         alt: "Sage Field Summer 2026 Program",
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     title: "Summer 2026 Program | Sage Field Private School",
     description:
       "A 12-week immersive outdoor experience for curious learners ages 4–11 in Round Rock, TX.",
-    images: ["/assets/social-preview.jpg"],
+    images: ["/assets/og/home.jpg"],
   },
   alternates: {
     canonical: "/summer-2026",

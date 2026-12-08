@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     siteName: "Sage Field Private School",
     images: [
       {
-        url: "/assets/social-preview.jpg",
+        url: "/assets/og/home.jpg",
         width: 1200,
         height: 630,
         alt: "About Sage Field Private School - Round Rock Texas Microschool",
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
       "About Sage Field Private School - Outdoor-Based Microschool Round Rock TX",
     description:
       "Learn about our outdoor-based private microschool in Round Rock, Texas offering outdoor, hands-on education for children ages 4-11.",
-    images: ["/assets/social-preview.jpg"],
+    images: ["/assets/og/home.jpg"],
   },
   alternates: {
     canonical: "/about",

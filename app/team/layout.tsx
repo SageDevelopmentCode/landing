@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     siteName: "Sage Field Private School",
     images: [
       {
-        url: "/assets/social-preview.jpg",
+        url: "/assets/og/home.jpg",
         width: 1200,
         height: 630,
         alt: "Our Team - Sage Field Private School",
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     title: "Our Team - Sage Field Private School",
     description:
       "Meet the dedicated educators and staff behind Sage Field Private School in Round Rock, Texas.",
-    images: ["/assets/social-preview.jpg"],
+    images: ["/assets/og/home.jpg"],
   },
   alternates: {
     canonical: "/team",

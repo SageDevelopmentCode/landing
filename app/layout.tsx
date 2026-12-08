@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
 import ScrollToTopOnNavigate from "@/app/components/ScrollToTopOnNavigate";
+import { HOME_SHARE, shareMetadata } from "@/app/lib/share-metadata";
 import "./globals.css";
 
 const merriweather = Merriweather({
@@ -42,9 +43,6 @@ export const metadata: Metadata = {
   creator: "Sage Field",
   publisher: "Sage Field",
   metadataBase: new URL("https://sagefield.co"),
-  alternates: {
-    canonical: "/",
-  },
   robots: {
     index: true,
     follow: true,
@@ -62,35 +60,8 @@ export const metadata: Metadata = {
     // bing: 'your-bing-verification-code',
   },
 
-  // Open Graph metadata for Facebook, LinkedIn, WhatsApp, etc.
-  openGraph: {
-    title:
-      "Sage Field Private School: Outdoor-Based Microschool in Round Rock TX",
-    description:
-      "Sage Field Private School is an outdoor-based private microschool in Round Rock, Texas. We are a small-group, outdoor-centered education that fosters curiosity, confidence, and wisdom — a structured drop-off program without the rigidity of traditional school.",
-    url: "https://sagefield.co",
-    siteName: "Sage Field Private School",
-    images: [
-      {
-        url: "/assets/social-preview.jpg",
-        width: 1200,
-        height: 630,
-        alt: "Sage Field Private School - Outdoor-Based Microschool in Round Rock TX",
-      },
-    ],
-    locale: "en_US",
-    type: "website",
-  },
-
-  // Twitter Card metadata
-  twitter: {
-    card: "summary_large_image",
-    title:
-      "Sage Field Private School: Outdoor-Based Microschool in Round Rock TX",
-    description:
-      "Sage Field Private School is an outdoor-based private microschool in Round Rock, Texas. We are a small-group, outdoor-centered education that fosters curiosity, confidence, and wisdom — a structured drop-off program without the rigidity of traditional school.",
-    images: ["/assets/social-preview.jpg"],
-  },
+  // Link previews (texts, Facebook, LinkedIn, WhatsApp, X) and the canonical URL
+  ...shareMetadata(HOME_SHARE),
 };
 
 export default function RootLayout({

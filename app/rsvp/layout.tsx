@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     siteName: "Sage Field Private School",
     images: [
       {
-        url: "/assets/social-preview.jpg",
+        url: "/assets/og/home.jpg",
         width: 1200,
         height: 630,
         alt: "Sage Field Open House Event",
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
     title: "Open House – April 25, 2026 | Sage Field Private School",
     description:
       "Tour the space, meet our educators, and learn about enrollment. April 25, 2026 · 2:00–4:00 PM · Round Rock, TX.",
-    images: ["/assets/social-preview.jpg"],
+    images: ["/assets/og/home.jpg"],
   },
   alternates: {
     canonical: "/rsvp",
@@ -68,7 +68,7 @@ export default function OpenHouseLayout({
         addressCountry: "US",
       },
     },
-    image: ["https://sagefield.co/assets/social-preview.jpg"],
+    image: ["https://sagefield.co/assets/og/home.jpg"],
     organizer: {
       "@type": "EducationalOrganization",
       name: "Sage Field Private School",

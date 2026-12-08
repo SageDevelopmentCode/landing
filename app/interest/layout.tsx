@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     siteName: "Sage Field Private School",
     images: [
       {
-        url: "/assets/social-preview.jpg",
+        url: "/assets/og/home.jpg",
         width: 1200,
         height: 630,
         alt: "Interest form - Sage Field Private School - Round Rock Texas Microschool",
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
     title: "Interest Form - Sage Field | Summer & School Year Programs",
     description:
       "Share your interest in Sage Field's Summer 2026 or School Year 2026–2027 programs in Round Rock, Texas.",
-    images: ["/assets/social-preview.jpg"],
+    images: ["/assets/og/home.jpg"],
   },
   alternates: {
     canonical: "/interest",
