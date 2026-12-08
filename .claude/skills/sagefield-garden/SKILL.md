@@ -139,6 +139,13 @@ Shared types (`Run`, `FaqGroup`, `FaqItem`, `TeamMember`) live in `app/_garden/t
 - **Alignment:** left-aligned two-column versions are fine for text plus visual (see `Offer`, `Partnership`).
 - **One idea per section.** Each section gets one signature interaction at most; pick from `recipes.md`.
 
+## Link previews (texts and social posts)
+Home, Friday, Apply and Tour each have a Garden-style 1200×630 preview image. Other pages use the home one.
+- **Titles and descriptions:** `app/lib/share-metadata.ts` (Friday: `app/friday/share.ts`). Spread `shareMetadata(X_SHARE)` into the page's `metadata`; it also sets the canonical URL.
+- **Images:** React cards in `app/og-studio/cards.tsx`, built from `ShareCard.tsx`. Run `npm run og:export [card]` with the dev server on to save them to `public/assets/og/`, and check them at `/og-studio` (development only).
+- **Keep words big:** nothing under about 33px, because a text bubble shrinks the card to roughly 320px wide.
+- **New Field Friday theme:** add a `FridayShareCard` in the theme's folder, import it in `cards.tsx`, update `app/friday/share.ts`, and give `image` a new file name (`friday-<theme>.jpg`). Apps cache previews by URL, so reusing a name keeps showing the old one. Then run `npm run og:export friday`.
+
 ## Motion recipes
 See **`recipes.md`** (next to this file) for copy-ready patterns from the home page:
 - polaroid-scatter hero that gathers on scroll

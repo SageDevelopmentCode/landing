@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     siteName: "Sage Field Private School",
     images: [
       {
-        url: "/assets/social-preview.jpg",
+        url: "/assets/og/home.jpg",
         width: 1200,
         height: 630,
         alt: "Tuition & Enrollment - Sage Field Private School",
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     title: "Tuition & Enrollment - Sage Field Private School",
     description:
       "Explore tuition rates and enrollment options at Sage Field Private School — Summer Program, Full Enrollment, After Care, and Field Day Friday.",
-    images: ["/assets/social-preview.jpg"],
+    images: ["/assets/og/home.jpg"],
   },
   alternates: {
     canonical: "/tuition",

@@ -12,7 +12,7 @@ import { WorkshopPill, btnGhost, btnGold } from "./ui";
 const BUBBLES = ["Ho ho hello!", "Let’s make slime!", "I’m felt-tastic!", "Paint with me!", "See you Friday!"];
 
 /** The lit-up workshop window behind the buddy: shelves of toys, snowy roof and a workbench. */
-function WorkshopWindow() {
+export function WorkshopWindow() {
   return (
     <svg viewBox="0 0 480 470" className="absolute inset-0 h-full w-full" aria-hidden>
       <defs>

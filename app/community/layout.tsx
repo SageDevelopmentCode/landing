@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     siteName: "Sage Field Private School",
     images: [
       {
-        url: "/assets/social-preview.jpg",
+        url: "/assets/og/home.jpg",
         width: 1200,
         height: 630,
         alt: "Sage Field Community Garden Day",
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
     title: "Community Garden Day | Sage Field Private School",
     description:
       "Plant, paint, connect — help our community garden bloom. Thursday, August 27, 2026 · 5:30–7:00 PM.",
-    images: ["/assets/social-preview.jpg"],
+    images: ["/assets/og/home.jpg"],
   },
   alternates: {
     canonical: "/community",

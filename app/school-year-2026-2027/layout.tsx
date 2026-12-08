@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     siteName: "Sage Field Private School",
     images: [
       {
-        url: "/assets/social-preview.jpg",
+        url: "/assets/og/home.jpg",
         width: 1200,
         height: 630,
         alt: "Sage Field School Year 2026-2027",
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
     title: "School Year 2026–2027 | Sage Field Private School",
     description:
       "Enroll in the School Year 2026–2027 program at Sage Field Private School in Round Rock, TX.",
-    images: ["/assets/social-preview.jpg"],
+    images: ["/assets/og/home.jpg"],
   },
   alternates: {
     canonical: "/school-year-2026-2027",

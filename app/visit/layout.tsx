@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     siteName: "Sage Field Private School",
     images: [
       {
-        url: "/assets/social-preview.jpg",
+        url: "/assets/og/home.jpg",
         width: 1200,
         height: 630,
         alt: "Visit Sage Field Private School — campus tour and shadow day",
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
     title: "Visit Sage Field | Campus Tour & Shadow Day",
     description:
       "Schedule a free campus tour or book a shadow day at Sage Field Private School in Round Rock, Texas.",
-    images: ["/assets/social-preview.jpg"],
+    images: ["/assets/og/home.jpg"],
   },
   alternates: {
     canonical: "/visit",
