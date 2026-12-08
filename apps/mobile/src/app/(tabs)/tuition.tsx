@@ -164,6 +164,10 @@ export default function TuitionScreen() {
         student={c.selectionStudent}
         application={c.addonApplication}
         paidFunFriday={c.paidFunFridayByStudent[c.selectionStudentId ?? ""]}
+        initialDate={c.registerFriday}
+        childOptions={c.registerFriday ? c.fridayStudents : undefined}
+        onChildChange={fb.selectFridayChild}
+        onDismiss={c.clearRegisterFriday}
         onSuccess={fb.onPaymentSuccess}
       />
 

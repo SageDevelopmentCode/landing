@@ -189,8 +189,9 @@ export function GardenHomeSheets({ h, fb }: { h: ParentHome; fb: GardenFeedback 
                     fullWidth
                     iconRight="arrow-forward"
                     onPress={() => {
+                      const friday = h.selectedEvent!.event_date;
                       h.eventSheetRef.current?.dismiss();
-                      h.router.push("/(tabs)/tuition");
+                      h.router.push({ pathname: "/(tabs)/tuition", params: { friday } });
                     }}
                   />
                 ) : null}

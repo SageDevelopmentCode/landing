@@ -4,6 +4,7 @@ import { useState } from "react";
 import { formatCents } from "@/shared/billing/school-year";
 import { StepLabel } from "@/app/parent/_garden/ui";
 import { PillTabs } from "@/app/parent/_garden/tabs";
+import ChildSwitcher, { type SwitcherChild } from "@/app/parent/_garden/ChildSwitcher";
 import { CheckoutFooter, CheckoutSheet, ContinueButton, PayButton, PaymentMethodStep, usePayCheckout } from "./checkout";
 import { addonConfig, addonPaymentQuote, addonTotals, buildAddonCheckout, type AddonKind, type PaymentMethod } from "./payloads";
 import { SelectTile, TotalRow } from "./parts";
@@ -100,6 +101,11 @@ type Props = {
   parentEmail: string;
   paidMonths: Set<string>;
   paidItems: Set<string>;
+  /** Opened from an event's "Register now!": start on single dates with this one selected. */
+  initialDate?: string;
+  /** Children to choose between in the sheet (hidden when there's only one). */
+  childOptions?: SwitcherChild[];
+  onChildChange?: (studentId: string) => void;
   readOnly?: boolean;
   onClose: () => void;
 };
@@ -108,10 +114,16 @@ export default function AddonFlow(p: Props) {
   const cfg = addonConfig(p.kind);
   const copy = COPY[p.kind];
   const [step, setStep] = useState<"plan" | "payment">("plan");
-  const [tab, setTab] = useState<"monthly" | "daily" | "dropin">("monthly");
-  const [selectedMonths, setSelectedMonths] = useState<Set<string>>(new Set());
-  const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set());
-  const [expanded, setExpanded] = useState<Set<string>>(new Set(cfg.months.map((m) => m.key)));
+  const [tab, setTab] = useState<"monthly" | "daily" | "dropin">(p.initialDate ? cfg.secondTab : "monthly");
+  const [pickedMonths, setSelectedMonths] = useState<Set<string>>(new Set());
+  const [pickedItems, setSelectedItems] = useState<Set<string>>(new Set(p.initialDate ? [p.initialDate] : []));
+  const focusMonth = p.initialDate ? cfg.months.find((m) => m.items.some((d) => d.date === p.initialDate)) : undefined;
+  const [expanded, setExpanded] = useState<Set<string>>(new Set((focusMonth ? [focusMonth] : cfg.months).map((m) => m.key)));
+  // The event's month comes first, so the picked date is visible without scrolling.
+  const itemMonths = focusMonth ? [focusMonth, ...cfg.months.filter((m) => m !== focusMonth)] : cfg.months;
+  // Picks carry over when the child changes, minus whatever that child already paid for.
+  const selectedMonths = new Set([...pickedMonths].filter((k) => !p.paidMonths.has(k)));
+  const selectedItems = new Set([...pickedItems].filter((d) => !p.paidItems.has(d)));
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("card");
   const [coverFees, setCoverFees] = useState(false);
   const { busy, pay } = usePayCheckout(p.readOnly);
@@ -169,17 +181,31 @@ export default function AddonFlow(p: Props) {
       step={step === "plan" ? 1 : 2}
       toolbar={
         step === "plan" ? (
-          <PillTabs
-            label="Plan type"
-            size="sm"
-            className="!mx-0 !px-0"
-            value={tab}
-            onChange={setTab}
-            options={[
-              { value: "monthly", label: copy.monthlyTab },
-              { value: cfg.secondTab, label: copy.secondTab },
-            ]}
-          />
+          <>
+            {p.childOptions && p.childOptions.length > 1 && p.onChildChange ? (
+              <div>
+                <p className="mb-1.5 text-sm font-extrabold">Who&apos;s coming?</p>
+                <ChildSwitcher
+                  items={p.childOptions}
+                  activeId={p.enrollment.student_id}
+                  onChange={p.onChildChange}
+                  label="Who's coming?"
+                  className="!mx-0 !px-0"
+                />
+              </div>
+            ) : null}
+            <PillTabs
+              label="Plan type"
+              size="sm"
+              className="!mx-0 !px-0"
+              value={tab}
+              onChange={setTab}
+              options={[
+                { value: "monthly", label: copy.monthlyTab },
+                { value: cfg.secondTab, label: copy.secondTab },
+              ]}
+            />
+          </>
         ) : null
       }
       footer={
@@ -260,7 +286,7 @@ export default function AddonFlow(p: Props) {
             </StepLabel>
             {copy.itemsHint ? <p className="-mt-1 mb-3 text-xs font-bold text-[var(--sf-soft)]">{copy.itemsHint}</p> : null}
             <div className="flex flex-col gap-2">
-              {cfg.months.map((m) => {
+              {itemMonths.map((m) => {
                 const isOpen = expanded.has(m.key);
                 const selectedIn = m.items.filter((d) => selectedItems.has(d.date)).length;
                 const paidIn = m.items.filter((d) => p.paidItems.has(d.date)).length;

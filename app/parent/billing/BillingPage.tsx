@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useToast } from "@/app/_garden/toast";
 import PortalShell from "@/app/parent/_garden/PortalShell";
 import ChildSwitcher, { type SwitcherChild } from "@/app/parent/_garden/ChildSwitcher";
 import { PillTabs } from "@/app/parent/_garden/tabs";
 import { SectionHeader, btnGhostSm } from "@/app/parent/_garden/ui";
 import { formatCents } from "@/shared/billing/school-year";
+import { findFridayToRegister } from "@/shared/parent/calendar";
 import { submitTuitionFeedback } from "@/app/actions/submitTuitionFeedback";
 import TuitionFeedbackPopup from "./TuitionFeedbackPopup";
 import type {
@@ -78,7 +81,7 @@ interface Props {
 
 type Sheet =
   | { kind: "summer"; enrollment: SummerEnrollment }
-  | { kind: "addon"; addon: AddonKind; enrollment: SummerEnrollment }
+  | { kind: "addon"; addon: AddonKind; enrollment: SummerEnrollment; friday?: string }
   | { kind: "homeschool_summer"; app: HomeschoolDropInApp; view: "plan" | "history" }
   | { kind: "homeschool_sy"; app: HomeschoolDropInApp; view: "plan" | "history" }
   | { kind: "supply"; studentId: string; programType: ProgramType; childGrade: string | null }
@@ -128,14 +131,20 @@ function Billing({
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [dueDismissed, setDueDismissed] = useState(false);
 
+  const toast = useToast();
+  // "Register now!" on a Field Friday event lands here with ?friday=YYYY-MM-DD.
+  const fridayParam = useSearchParams().get("friday");
+  const [cameToRegister] = useState(fridayParam !== null);
+  const fridayHandled = useRef(false);
+
   const hasPaidAny = transactions.some((tx) => tx.status === "completed" && tx.payment_type !== "registration_fee");
 
   useEffect(() => {
-    // The feedback popup never shows in admin preview.
-    if (readOnlyPreview || !hasPaidAny || hasSubmittedTuitionFeedback) return;
+    // The feedback popup never shows in admin preview, or over a Friday registration.
+    if (readOnlyPreview || cameToRegister || !hasPaidAny || hasSubmittedTuitionFeedback) return;
     const t = setTimeout(() => setFeedbackOpen(true), 1500);
     return () => clearTimeout(t);
-  }, [hasPaidAny, hasSubmittedTuitionFeedback, readOnlyPreview]);
+  }, [hasPaidAny, hasSubmittedTuitionFeedback, readOnlyPreview, cameToRegister]);
 
   const nonEnrolledMap = new Map(nonEnrolledApps.map((a) => [a.student_id, a]));
 
@@ -277,6 +286,46 @@ function Billing({
   const openSupplyFee = (sid: string) => setSheet({ kind: "supply", studentId: sid, programType: syProgramType(sid), childGrade: syGrade(sid) });
   const openSchoolYearTuition = (sid: string) => setSheet({ kind: "sy_tuition", studentId: sid, childGrade: syGrade(sid) });
 
+  /** The application a child's school-year add-ons are bought under, or null when they have none. */
+  const syAddonEnrollment = (sid: string): SummerEnrollment | null =>
+    (schoolYearOnlyApps.find((a) => a.student_id === sid) as unknown as SummerEnrollment | undefined) ??
+    summerEnrollments.find((e) => e.student_id === sid && e.program === "both") ??
+    (homeschoolDropInApps.find(
+      (a) => a.student_id === sid && (a.drop_in_program === "school_year_26_27" || a.drop_in_program === "both"),
+    ) as unknown as SummerEnrollment | undefined) ??
+    null;
+  const fridayStudentIds = allStudentIds.filter((sid) => !nonEnrolledMap.has(sid) && syAddonEnrollment(sid));
+
+  const openFridayRegistration = (date: string) => {
+    const friday = findFridayToRegister(date);
+    if (!friday || fridayStudentIds.length === 0) return;
+    const cfg = addonConfig("funfriday_sy");
+    const isPaid = (sid: string) => {
+      const paid = paidFunFridayByStudent[sid];
+      return addonPaidItems(cfg, { months: paid?.months ?? [], items: paid?.fridays ?? [] }).has(friday.date);
+    };
+    const unpaid = fridayStudentIds.find((sid) => !isPaid(sid));
+    const sid = unpaid ?? fridayStudentIds[0];
+    setActiveStudentId(sid);
+    setSheet({ kind: "addon", addon: "funfriday_sy", enrollment: syAddonEnrollment(sid)!, friday: friday.date });
+    if (!unpaid) {
+      toast.show({
+        tone: "success",
+        title: "Already registered",
+        message: `${fridayStudentIds.map((id) => firstName(studentMap[id]?.name)).join(", ")} · ${friday.label}`,
+      });
+    }
+  };
+
+  useEffect(() => {
+    if (!fridayParam || fridayHandled.current) return;
+    fridayHandled.current = true;
+    // Drop the param so a refresh doesn't reopen the sheet.
+    window.history.replaceState(null, "", window.location.pathname);
+    openFridayRegistration(fridayParam);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, for the link the parent arrived on
+  }, [fridayParam]);
+
   /** Fix: the pending request's "Pay Now" opens the checkout that matches it. */
   const pendingTarget = (req: PendingPaymentRequest): (() => void) | null => {
     const sid = req.student_id;
@@ -371,11 +420,7 @@ function Billing({
     const sid = activeStudentId!;
     const supplyFeePaid = paidSupplyFeeByStudent[sid] ?? false;
     const showSteps = isSchoolYearOnly || isBoth || schoolYearHomeschoolApps.length > 0;
-    const schoolYearOnly = schoolYearOnlyApps.find((a) => a.student_id === sid);
-    const bothEnrollment = summerEnrollments.find((e) => e.student_id === sid && e.program === "both");
-    const homeschoolApp = schoolYearHomeschoolApps.find((a) => a.student_id === sid);
-    const enrollment =
-      (schoolYearOnly as unknown as SummerEnrollment) ?? bothEnrollment ?? (homeschoolApp as unknown as SummerEnrollment) ?? null;
+    const enrollment = syAddonEnrollment(sid);
     const paidSyMonths = (paidSchoolYearByStudent[sid] ?? []).length;
     const ffPaid = (paidFunFridayByStudent[sid]?.months ?? []).filter((k) => SY_FF_KEYS.includes(k)).length;
 
@@ -616,6 +661,18 @@ function Billing({
             parentEmail={parentEmail}
             paidMonths={new Set(paid.months)}
             paidItems={addonPaidItems(cfg, paid)}
+            initialDate={sheet.friday}
+            childOptions={
+              sheet.friday
+                ? fridayStudentIds.map((id) => ({ id, name: studentMap[id]?.name ?? "Student", imageUrl: studentMap[id]?.profileImageUrl ?? null }))
+                : undefined
+            }
+            onChildChange={(id) => {
+              const enrollment = syAddonEnrollment(id);
+              if (!enrollment) return;
+              setActiveStudentId(id);
+              setSheet({ ...sheet, enrollment });
+            }}
             readOnly={readOnlyPreview}
             onClose={close}
           />

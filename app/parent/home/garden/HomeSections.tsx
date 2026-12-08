@@ -149,7 +149,7 @@ export function EventsList({ events }: { events: HomeEvent[] }) {
                   </div>
                   {isFieldFridayCalendarEvent(evt) ? (
                     <Link
-                      href="/parent/billing"
+                      href={`/parent/billing?friday=${evt.event_date}`}
                       className="mt-2 inline-flex min-h-9 items-center gap-1 rounded-full bg-[var(--sf-coral-deep)] px-3 text-xs font-extrabold text-white shadow-[0_3px_0_0_#b85a4f] transition hover:-translate-y-0.5 focus-visible:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-coral)]/40"
                     >
                       Register now! <Arrow className="h-3 w-3" />
