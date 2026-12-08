@@ -1,0 +1,263 @@
+/* Santa's Workshop Adventures Field Friday — motion + texture layer on top of the Garden kit. */
+
+/* ─── Gingerbread buddy ──────────────────────────────────────────────────── */
+
+.sw-buddy {
+  display: block;
+  overflow: visible;
+}
+.sw-buddy-all,
+.sw-buddy-head {
+  transform-box: view-box;
+}
+.sw-buddy-all { transform-origin: 120px 262px; }
+.sw-buddy-head {
+  transform-origin: 120px 118px;
+  animation: sw-nod 4.5s ease-in-out infinite;
+}
+@keyframes sw-nod {
+  0%, 100% { transform: rotate(-2.5deg); }
+  50% { transform: rotate(2.5deg); }
+}
+.sw-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sw-blink 4.8s infinite;
+}
+@keyframes sw-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.1); }
+}
+.sw-dancing .sw-buddy-all { animation: sw-dance 1.2s ease-in-out; }
+@keyframes sw-dance {
+  0%, 100% { transform: translateY(0) rotate(0) scale(1, 1); }
+  10% { transform: scale(1.08, 0.9); }
+  26% { transform: translateY(-20px) rotate(-11deg) scale(0.96, 1.05); }
+  42% { transform: translateY(0) rotate(0) scale(1.06, 0.93); }
+  60% { transform: translateY(-20px) rotate(11deg) scale(0.96, 1.05); }
+  78% { transform: translateY(0) rotate(0) scale(1.05, 0.95); }
+}
+
+/* Anything sewn, painted or dropped into place */
+.sw-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sw-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes sw-pop {
+  from { opacity: 0; transform: scale(0.5); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.sw-bubble { animation: sw-bubble 1.9s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes sw-bubble {
+  0% { opacity: 0; transform: scale(0.4) translateY(10px); }
+  14%, 88% { opacity: 1; transform: scale(1) translateY(0); }
+  100% { opacity: 0; transform: scale(0.9) translateY(-8px); }
+}
+
+.sw-tick {
+  display: inline-block;
+  animation: sw-tick 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes sw-tick {
+  from { transform: translateY(-40%); opacity: 0.2; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.sw-hang {
+  transform-origin: 50% 0;
+  animation: sw-hang 3.8s ease-in-out infinite;
+}
+@keyframes sw-hang {
+  0%, 100% { transform: rotate(-2.5deg); }
+  50% { transform: rotate(2.5deg); }
+}
+
+/* ─── Snow and lights ────────────────────────────────────────────────────── */
+
+.sw-snow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  container-type: size;
+}
+.sw-snow > span {
+  position: absolute;
+  top: -12px;
+  left: var(--x);
+  width: var(--s);
+  height: var(--s);
+  border-radius: 999px;
+  background: #fff;
+  opacity: 0;
+  animation: sw-fall var(--dur) linear var(--delay) infinite;
+}
+@keyframes sw-fall {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  6%, 88% { opacity: var(--o); }
+  50% { transform: translate3d(var(--drift), 52cqh, 0); }
+  100% { transform: translate3d(0, 104cqh, 0); opacity: 0; }
+}
+
+.sw-twinkle { animation: sw-twinkle 2.75s ease-in-out infinite; }
+@keyframes sw-twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.sw-glow { animation: sw-glow 4s ease-in-out infinite; }
+@keyframes sw-glow {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.85; }
+}
+
+.sw-candy {
+  background-color: #fff;
+  background-image: repeating-linear-gradient(
+    115deg,
+    #c8283c 0 22px,
+    #fff 22px 34px,
+    #f59aa6 34px 38px,
+    #fff 38px 50px
+  );
+  box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.1), inset 0 4px 0 rgba(255, 255, 255, 0.35);
+}
+
+/* ─── Workbench, belt and stations ───────────────────────────────────────── */
+
+.sw-wood {
+  background-color: #8a5633;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.18) 0 2px, transparent 2px 220px),
+    repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0 3px, transparent 3px 15px);
+}
+
+.sw-belt {
+  background-color: #37423e;
+  background-image: repeating-linear-gradient(90deg, #4a5752 0 34px, #37423e 34px 40px);
+  background-size: 40px 100%;
+}
+.sw-belt[data-running="true"] { animation: sw-belt 0.45s linear 4; }
+@keyframes sw-belt {
+  to { background-position-x: 40px; }
+}
+.sw-gear[data-running="true"] { animation: sw-spin 1.8s ease-out 1; }
+@keyframes sw-spin {
+  to { transform: rotate(360deg); }
+}
+
+.sw-stamp { animation: sw-stamp 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes sw-stamp {
+  from { opacity: 0; transform: scale(2.2) rotate(-30deg); }
+  to { opacity: 1; transform: scale(1) rotate(-10deg); }
+}
+
+.sw-zone {
+  cursor: pointer;
+  outline: none;
+  transition: fill 0.35s ease;
+}
+.sw-zone:hover { filter: brightness(0.96); }
+.sw-zone:focus-visible {
+  stroke: #2b2a26;
+  stroke-width: 5;
+}
+
+.sw-sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sw-sparkle 1.8s ease-in-out infinite;
+}
+@keyframes sw-sparkle {
+  0%, 100% { transform: scale(0.4); opacity: 0.4; }
+  50% { transform: scale(1); opacity: 1; }
+}
+
+/* ─── Snow globe ─────────────────────────────────────────────────────────── */
+
+.sw-flake {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--s);
+  height: var(--s);
+  border-radius: 999px;
+  background: #fff;
+  opacity: 0.85;
+  animation: sw-float var(--dur) ease-in-out var(--delay) infinite alternate;
+}
+@keyframes sw-float {
+  from { transform: translate(-8px, -14px); }
+  to { transform: translate(8px, 16px); }
+}
+.sw-shaken .sw-flake { animation: sw-flurry 2.4s cubic-bezier(0.2, 0.6, 0.4, 1) both; }
+@keyframes sw-flurry {
+  0% { transform: translate(0, 0); }
+  18% { transform: translate(var(--fx), var(--fy)); }
+  40% { transform: translate(calc(var(--fx) * -0.8), calc(var(--fy) * 0.7)); }
+  100% { transform: translate(-8px, -14px); }
+}
+.sw-globe-rock { transform-origin: 50% 100%; }
+.sw-shaken .sw-globe-rock { animation: sw-rock 0.7s ease-in-out; }
+@keyframes sw-rock {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-6deg); }
+  40% { transform: rotate(6deg); }
+  60% { transform: rotate(-4deg); }
+  80% { transform: rotate(3deg); }
+}
+
+/* ─── Sack and advent doors ──────────────────────────────────────────────── */
+
+.sw-drop { animation: sw-drop 0.6s cubic-bezier(0.34, 1.4, 0.64, 1) both; }
+@keyframes sw-drop {
+  from { opacity: 0; transform: translateY(-110px) rotate(-24deg); }
+  to { opacity: 1; transform: translateY(0) rotate(var(--r, 0deg)); }
+}
+
+.sw-door-frame { perspective: 900px; }
+.sw-door {
+  transform-origin: 0 50%;
+  transition: transform 0.8s cubic-bezier(0.34, 1.2, 0.64, 1);
+  backface-visibility: visible;
+}
+.sw-door-frame[data-open="true"] .sw-door,
+.sw-door-link:hover .sw-door,
+.sw-door-link:focus-visible .sw-door {
+  transform: rotateY(-102deg);
+}
+
+/* ─── Reduced motion: everything rests in its final state ────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .sw-buddy-head,
+  .sw-eyes,
+  .sw-dancing .sw-buddy-all,
+  .sw-pop,
+  .sw-tick,
+  .sw-hang,
+  .sw-twinkle,
+  .sw-glow,
+  .sw-belt[data-running="true"],
+  .sw-gear[data-running="true"],
+  .sw-sparkle,
+  .sw-flake,
+  .sw-shaken .sw-flake,
+  .sw-shaken .sw-globe-rock,
+  .sw-bubble {
+    animation: none;
+  }
+  .sw-stamp {
+    animation: none;
+    transform: rotate(-10deg);
+  }
+  .sw-drop {
+    animation: none;
+    transform: rotate(var(--r, 0deg));
+  }
+  .sw-snow { display: none; }
+  .sw-zone,
+  .sw-door { transition: none; }
+}

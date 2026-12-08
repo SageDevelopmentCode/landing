@@ -3,6 +3,7 @@ import {
   FRIDAY_RACE_ACTIVITIES,
   FRIDAY_RACE_RISKS,
 } from "./friday-race-activities";
+import { FRIDAY_PAGE_EVENT } from "@/shared/marketing/friday-page-event";
 
 export type ParticipantAgreementVariant = "shadow" | "friday";
 
@@ -78,10 +79,9 @@ const VARIANT_COPY: Record<
       "By signing below, I confirm that I have read this Agreement in its entirety and understand its contents. I understand that participation in outdoor educational activities involves inherent risks and that I am voluntarily permitting my child to participate. I certify that I am the parent or legal guardian of the child named above and have authority to execute this Agreement.",
   },
   friday: {
-    subtitle:
-      "Location: Round Rock, Texas · Thankful & Grateful: November 20, 2026",
-    programPhrase: "Thankful & Grateful Field Day",
-    eventName: "Thankful & Grateful Field Day",
+    subtitle: `Location: Round Rock, Texas · ${FRIDAY_PAGE_EVENT.title}: ${FRIDAY_PAGE_EVENT.displayDate.replace("Friday, ", "")}`,
+    programPhrase: `${FRIDAY_PAGE_EVENT.title} Field Day`,
+    eventName: `${FRIDAY_PAGE_EVENT.title} Field Day`,
     acknowledgmentClosing:
       "I understand that these activities involve inherent risks that cannot be completely eliminated while preserving the educational and developmental benefits of participation.",
     signatureLead:

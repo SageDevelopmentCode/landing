@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle, PenLine, X } from "lucide-react";
 import { Dancing_Script } from "next/font/google";
 import type { ChildEntry, FridayFormData } from "./PitStopForm";
+import { FRIDAY_PAGE_EVENT } from "@/shared/marketing/friday-page-event";
 import { ParticipantAgreementBody } from "@/app/lib/participant-agreements/participant-agreement-body";
 
 const dancingScript = Dancing_Script({
@@ -14,7 +15,7 @@ const dancingScript = Dancing_Script({
 
 function AgreementSectionHeader({ title }: { title: string }) {
   return (
-    <h3 className="text-sm font-bold font-heading text-gray-800 pb-2 border-b border-gray-100">
+    <h3 className="sf-display text-lg text-[var(--sf-ink)] pb-2 border-b-2 border-dashed border-[var(--sf-ink)]/10">
       {title}
     </h3>
   );
@@ -79,30 +80,32 @@ export default function ParticipantAgreementDrawer({
             onClick={(e) => e.stopPropagation()}
           >
             {/* Sticky Header */}
-            <div className="flex-shrink-0 sticky top-0 bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between z-10">
+            <div className="flex-shrink-0 bg-[#123C31] px-5 py-4 flex gap-3 items-center justify-between z-10">
               <div>
-                <h2 className="text-base font-bold font-heading text-gray-800">
-                  Thankful &amp; Grateful Participant Agreement
+                <h2 className="sf-display text-xl leading-tight text-white">
+                  {FRIDAY_PAGE_EVENT.title} Participant Agreement
                 </h2>
-                <p className="text-xs text-gray-400 font-body mt-0.5">
+                <p className="mt-1 text-sm font-bold text-[#FFD98A]">
                   {agreementSigned ? "1" : "0"} of 1 sections signed
                 </p>
               </div>
               <button
                 onClick={() => setAgreementOpen(false)}
-                className="p-2 hover:bg-gray-100 rounded-full transition-colors flex-shrink-0 cursor-pointer"
+                className="grid h-11 w-11 place-items-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/50 flex-shrink-0 cursor-pointer"
                 aria-label="Close"
               >
-                <X className="w-5 h-5 text-gray-500" />
+                <X className="w-5 h-5" />
               </button>
             </div>
 
+            <div className="sw-candy h-3 flex-shrink-0" aria-hidden />
+
             {/* Scrollable Body */}
-            <div className="flex-1 overflow-y-auto px-6 py-6">
+            <div data-lenis-prevent className="flex-1 overflow-y-auto overscroll-contain px-5 py-6 sm:px-8">
               <div className="flex flex-col gap-8">
                 <ParticipantAgreementBody
                   variant="friday"
-                  mode="print"
+                  mode="garden"
                   sectionsThrough={6}
                   info={{
                     studentLabel:
@@ -120,7 +123,7 @@ export default function ParticipantAgreementDrawer({
 
                 <div className="flex flex-col gap-4">
                   <AgreementSectionHeader title="7. Parent Acknowledgment & Signature" />
-                  <p className="text-sm text-gray-600 font-body leading-relaxed">
+                  <p className="text-sm text-[var(--sf-soft)] leading-relaxed">
                     By signing below, I confirm that I have read this
                     Agreement in its entirety and understand its contents. I
                     certify that I am the parent or legal guardian of the
@@ -129,11 +132,11 @@ export default function ParticipantAgreementDrawer({
                   </p>
 
                   {agreementSigned ? (
-                    <div className="mt-2 border border-emerald-200 bg-emerald-50 rounded-xl px-4 py-3 flex items-center justify-between gap-4">
+                    <div className="mt-2 border-2 border-[#1F6B4F] bg-[#D6EEDF] rounded-2xl px-4 py-3 flex items-center justify-between gap-4">
                       <div className="flex items-center gap-3 min-w-0">
-                        <CheckCircle className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                        <CheckCircle className="w-4 h-4 text-[#1F6B4F] flex-shrink-0" />
                         <p
-                          className="text-2xl text-gray-700 truncate"
+                          className="text-2xl text-[var(--sf-ink)] truncate"
                           style={{
                             fontFamily: "var(--font-dancing-script)",
                           }}
@@ -147,20 +150,20 @@ export default function ParticipantAgreementDrawer({
                           setAgreementSigned(false);
                           setSigValue("");
                         }}
-                        className="text-xs text-gray-400 hover:text-gray-600 font-body underline shrink-0 cursor-pointer"
+                        className="min-h-11 px-1 text-sm font-bold text-[var(--sf-soft)] hover:text-[var(--sf-ink)] underline shrink-0 cursor-pointer"
                       >
                         Edit
                       </button>
                     </div>
                   ) : (
-                    <div className="mt-2 border border-gray-200 rounded-xl px-4 py-4 flex flex-col gap-3 bg-gray-50">
-                      <p className="text-xs font-semibold text-gray-500 font-body uppercase tracking-wide">
+                    <div className="mt-2 border-2 border-dashed border-[#C8283C]/40 rounded-[24px] px-4 py-5 flex flex-col gap-3 bg-[#FFF1F2]">
+                      <p className="sf-display text-lg text-[var(--sf-ink)]">
                         Sign this section
                       </p>
                       <div>
-                        <label className="block text-xs font-semibold text-gray-600 font-body mb-1">
+                        <label className="block text-sm font-extrabold text-[var(--sf-ink)] mb-1">
                           Full name{" "}
-                          <span className="font-normal text-gray-400">
+                          <span className="font-normal text-[var(--sf-soft)]">
                             (print)
                           </span>
                         </label>
@@ -171,17 +174,17 @@ export default function ParticipantAgreementDrawer({
                             setSigPrintedName(e.target.value)
                           }
                           placeholder="Your full legal name"
-                          className="w-full px-3 py-2 rounded-lg border border-gray-200 font-body text-sm text-gray-800 placeholder:text-gray-400 outline-none focus:border-[#1456F0] transition-colors bg-white"
+                          className="w-full px-4 py-2.5 rounded-2xl border-2 border-[var(--sf-ink)]/15 text-base text-[var(--sf-ink)] placeholder:text-[var(--sf-ink)]/50 outline-none focus:border-[#C8283C] focus:ring-4 focus:ring-[#FFDDE1] transition bg-white"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-gray-600 font-body mb-1">
+                        <label className="block text-sm font-extrabold text-[var(--sf-ink)] mb-1">
                           Signature
                         </label>
                         {sigValue ? (
-                          <div className="flex items-center gap-3 px-3 py-2 rounded-lg border border-dashed border-gray-200 bg-white">
+                          <div className="flex items-center gap-3 px-4 py-2 rounded-2xl border-2 border-dashed border-[var(--sf-ink)]/15 bg-white">
                             <p
-                              className="text-2xl text-gray-700 flex-1"
+                              className="text-2xl text-[var(--sf-ink)] flex-1"
                               style={{
                                 fontFamily: "var(--font-dancing-script)",
                               }}
@@ -191,7 +194,7 @@ export default function ParticipantAgreementDrawer({
                             <button
                               type="button"
                               onClick={() => setSigValue("")}
-                              className="text-xs text-gray-400 hover:text-gray-600 font-body underline shrink-0 cursor-pointer"
+                              className="min-h-11 px-1 text-sm font-bold text-[var(--sf-soft)] hover:text-[var(--sf-ink)] underline shrink-0 cursor-pointer"
                             >
                               Clear
                             </button>
@@ -201,7 +204,7 @@ export default function ParticipantAgreementDrawer({
                             type="button"
                             onClick={() => setSigValue(sigPrintedName)}
                             disabled={!sigPrintedName.trim()}
-                            className="cursor-pointer w-full px-3 py-2 rounded-lg border border-gray-200 bg-white text-sm font-body text-[#E3241B] hover:bg-[#E3241B]/5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed text-left"
+                            className="cursor-pointer w-full min-h-11 px-4 rounded-2xl border-2 border-[var(--sf-ink)]/15 bg-white text-base font-extrabold text-[#A81D31] hover:bg-[#FFF1F2] transition-colors disabled:opacity-40 disabled:cursor-not-allowed text-left"
                           >
                             Click to sign
                           </button>
@@ -212,7 +215,7 @@ export default function ParticipantAgreementDrawer({
                           type="button"
                           onClick={handleSaveSignature}
                           disabled={!sigValue.trim()}
-                          className="px-4 py-2 bg-[#E3241B] text-white text-xs font-semibold font-body rounded-lg hover:bg-[#B91C14] transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                          className="min-h-11 px-6 bg-[#C8283C] text-white text-base font-extrabold rounded-full shadow-[0_4px_0_0_#8E1628] hover:-translate-y-0.5 active:translate-y-0.5 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                         >
                           Save signature
                         </button>
@@ -227,28 +230,28 @@ export default function ParticipantAgreementDrawer({
             <div
               className={`flex-shrink-0 border-t px-6 py-4 flex items-center justify-between ${
                 agreementSigned
-                  ? "bg-emerald-50 border-emerald-200"
-                  : "bg-white border-gray-100"
+                  ? "bg-[#D6EEDF] border-[#1F6B4F]/30"
+                  : "bg-white border-[var(--sf-ink)]/10"
               }`}
             >
               {agreementSigned ? (
                 <div className="flex items-center gap-2">
-                  <CheckCircle className="w-4 h-4 text-emerald-600" />
-                  <span className="text-sm font-semibold text-emerald-700 font-body">
+                  <CheckCircle className="w-4 h-4 text-[#1F6B4F]" />
+                  <span className="text-sm font-extrabold text-[#17513C]">
                     Agreement signed — you&apos;re all set
                   </span>
                 </div>
               ) : (
                 <div className="flex items-center gap-2">
-                  <PenLine className="w-4 h-4 text-[#E3241B]" />
-                  <span className="text-sm text-gray-500 font-body">
+                  <PenLine className="w-4 h-4 text-[#A81D31]" />
+                  <span className="text-sm font-bold text-[var(--sf-soft)]">
                     Signature required to continue
                   </span>
                 </div>
               )}
               <button
                 onClick={() => setAgreementOpen(false)}
-                className="px-4 py-2 text-xs font-semibold font-body text-gray-500 hover:text-gray-700 transition-colors cursor-pointer"
+                className="min-h-11 rounded-full border-2 border-[var(--sf-ink)]/15 bg-white px-5 text-sm font-extrabold text-[var(--sf-ink)] transition-colors hover:border-[var(--sf-ink)]/40 cursor-pointer"
               >
                 Close
               </button>

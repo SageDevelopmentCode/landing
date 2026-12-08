@@ -56,6 +56,7 @@ import { sendSchoolYearWeekTenNewsletterEmail } from "@/app/actions/sendSchoolYe
 import { sendSchoolYearWeekElevenNewsletterEmail } from "@/app/actions/sendSchoolYearWeekElevenNewsletterEmail";
 import { sendSchoolYearWeekTwelveNewsletterEmail } from "@/app/actions/sendSchoolYearWeekTwelveNewsletterEmail";
 import { sendSchoolYearWeekThirteenNewsletterEmail } from "@/app/actions/sendSchoolYearWeekThirteenNewsletterEmail";
+import { sendSchoolYearWeekFifteenNewsletterEmail } from "@/app/actions/sendSchoolYearWeekFifteenNewsletterEmail";
 import { sendSummerFirstDayEmail } from "@/app/actions/sendSummerFirstDayEmail";
 import { sendSummerStartingEmail } from "@/app/actions/sendSummerStartingEmail";
 import { sendSummerTuitionConfirmationEmail } from "@/app/actions/sendSummerTuitionConfirmationEmail";
@@ -466,6 +467,14 @@ const OUTREACH_EMAIL_SENDERS: Record<string, OutreachEmailSender> = {
   "school-year-week-thirteen-newsletter": (app) =>
     withEmail(app, (email) =>
       sendSchoolYearWeekThirteenNewsletterEmail({
+        g1FullName: app.g1_full_name ?? "",
+        childLegalName: app.child_legal_name ?? "",
+        email,
+      }),
+    ),
+  "school-year-week-fifteen-newsletter": (app) =>
+    withEmail(app, (email) =>
+      sendSchoolYearWeekFifteenNewsletterEmail({
         g1FullName: app.g1_full_name ?? "",
         childLegalName: app.child_legal_name ?? "",
         email,
