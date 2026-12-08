@@ -279,10 +279,10 @@ export function useParentCalendar({ mode = "parent", fetchErrorTag }: CalendarOp
   /** Field Friday "Register now!" CTA — parents only. */
   const canRegister = !isStaff;
   const register = useCallback(() => {
-    if (isStaff) return;
+    if (isStaff || !selectedEvent) return;
     detailSheetRef.current?.dismiss();
-    router.push("/(tabs)/tuition");
-  }, [router, isStaff]);
+    router.push({ pathname: "/(tabs)/tuition", params: { friday: selectedEvent.event_date } });
+  }, [router, isStaff, selectedEvent]);
 
   /** Staff calendar is view-only, so staff never manage events here. */
   const canManage = useCallback(

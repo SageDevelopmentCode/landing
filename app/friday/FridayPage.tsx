@@ -8,22 +8,22 @@ import { formatPhone } from "../utils/formatPhone";
 import { FUN_FRIDAY_DROPIN_CENTS } from "@/shared/billing/school-year";
 import type { ChildEntry, FridayFormData, PaymentMethod } from "./components/race/PitStopForm";
 import ParticipantAgreementDrawer from "./components/race/ParticipantAgreementDrawer";
-import TurkeyHero from "./components/thankful/TurkeyHero";
-import PolaroidMarquee from "./components/thankful/PolaroidMarquee";
-import CraftTable from "./components/thankful/CraftTable";
-import GratitudeTree from "./components/thankful/GratitudeTree";
-import HarvestForm from "./components/thankful/HarvestForm";
-import PieBasket from "./components/thankful/PieBasket";
-import FinaleTable, { MobileReserveBar } from "./components/thankful/FinaleTable";
-import { PieCrust } from "./components/thankful/Dividers";
-import { AutumnPill } from "./components/thankful/ui";
-import { BG, DEFAULT_TURKEY, EVENT, saveTurkeyChoice, type TurkeyChoice } from "./components/thankful/data";
-import "./thankful.css";
+import WorkshopHero from "./components/workshop/WorkshopHero";
+import PhotoLights from "./components/workshop/PhotoLights";
+import CraftStations from "./components/workshop/CraftStations";
+import SnowGlobeTree from "./components/workshop/SnowGlobeTree";
+import WorkshopForm from "./components/workshop/WorkshopForm";
+import SantaSack from "./components/workshop/SantaSack";
+import SleighFinale, { MobileReserveBar } from "./components/workshop/SleighFinale";
+import { CandyStripe, SnowDrift } from "./components/workshop/Scenery";
+import { WorkshopPill } from "./components/workshop/ui";
+import { BG, DEFAULT_BUDDY, EVENT, saveBuddyChoice, type BuddyChoice } from "./components/workshop/data";
+import "./workshop.css";
 
 const FRIDAY_DROPIN_DOLLARS = FUN_FRIDAY_DROPIN_CENTS / 100;
 
 export default function FridayPage() {
-  const [turkey, setTurkey] = useState<TurkeyChoice>(DEFAULT_TURKEY);
+  const [buddy, setBuddy] = useState<BuddyChoice>(DEFAULT_BUDDY);
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -109,7 +109,7 @@ export default function FridayPage() {
     if (!isFormValid || !agreementSigned || submitting) return;
     setSubmitting(true);
     setSubmitError(null);
-    saveTurkeyChoice(turkey);
+    saveBuddyChoice(buddy);
     try {
       const res = await fetch("/api/friday-register", {
         method: "POST",
@@ -148,36 +148,36 @@ export default function FridayPage() {
   };
 
   return (
-    <GardenShell navbar={<Navbar darkStyle />} announcement={false} smsDesktopOnly className="tg-page">
-      <TurkeyHero turkey={turkey} onTurkeyChange={setTurkey} onReserve={scrollToForm} price={FRIDAY_DROPIN_DOLLARS} />
+    <GardenShell navbar={<Navbar lightText />} announcement={false} smsDesktopOnly>
+      <WorkshopHero buddy={buddy} onBuddyChange={setBuddy} onReserve={scrollToForm} price={FRIDAY_DROPIN_DOLLARS} />
 
-      <PieCrust top={BG.cream} bottom={BG.wheat} />
-      <PolaroidMarquee />
-      <PieCrust top={BG.wheat} bottom={BG.cream} leaves={false} flip />
+      <SnowDrift top="#23614E" bottom={BG.snow} />
+      <PhotoLights />
+      <CandyStripe />
 
-      <CraftTable price={FRIDAY_DROPIN_DOLLARS} onReserve={scrollToForm} />
+      <CraftStations price={FRIDAY_DROPIN_DOLLARS} onReserve={scrollToForm} />
 
-      <PieCrust top={BG.cream} bottom={BG.forest} />
-      <GratitudeTree />
-      <PieCrust top={BG.forest} bottom={BG.sage} leaves={false} flip />
+      <SnowDrift top={BG.blush} bottom={BG.berry} flip />
+      <SnowGlobeTree />
+      <SnowDrift top={BG.berry} bottom={BG.mint} />
 
-      <LatestRecap className="bg-[#E8F3E3]" />
+      <LatestRecap className="bg-[#E3F1E8]" />
 
-      <PieCrust top={BG.sage} bottom={BG.peach} />
-      <section id="reserve" className="scroll-mt-20 py-24 lg:py-32" style={{ backgroundColor: BG.peach }}>
+      <CandyStripe />
+      <section id="reserve" className="scroll-mt-20 py-24 lg:py-32" style={{ backgroundColor: BG.ginger }}>
         <div ref={formRef} className="mx-auto max-w-3xl scroll-mt-32 px-4 sm:px-10">
           <div className="mb-10 text-center">
-            <AutumnPill>🍁 Save Your Seat</AutumnPill>
+            <WorkshopPill tone="ginger">🎁 Join the workshop</WorkshopPill>
             <h2 className="sf-display mt-5 text-5xl text-[var(--sf-ink)] md:text-7xl">Reserve Your Spot</h2>
             <p className="mt-5 flex flex-wrap items-center justify-center gap-2 text-sm font-extrabold">
-              <span className="rounded-full bg-[var(--sf-ink)] px-4 py-1.5 text-white">{`$${FRIDAY_DROPIN_DOLLARS} per child`}</span>
+              <span className="rounded-full bg-[#123C31] px-4 py-1.5 text-white">{`$${FRIDAY_DROPIN_DOLLARS} per child`}</span>
               <span className="rounded-full bg-white px-4 py-1.5 text-[var(--sf-ink)]">No enrollment required</span>
               <span className="rounded-full bg-white px-4 py-1.5 text-[var(--sf-ink)]">Limited spots</span>
               <span className="rounded-full bg-white px-4 py-1.5 text-[var(--sf-ink)]">{EVENT.weekdayDate}</span>
             </p>
           </div>
-          <HarvestForm
-            turkey={turkey}
+          <WorkshopForm
+            buddy={buddy}
             price={FRIDAY_DROPIN_DOLLARS}
             formData={formData}
             onChange={handleChange}
@@ -202,12 +202,12 @@ export default function FridayPage() {
           />
         </div>
       </section>
-      <PieCrust top={BG.peach} bottom={BG.cream} leaves={false} flip />
+      <SnowDrift top={BG.ginger} bottom={BG.snow} flip />
 
-      <PieBasket />
+      <SantaSack />
 
-      <PieCrust top={BG.cream} bottom={BG.butter} />
-      <FinaleTable turkey={turkey} price={FRIDAY_DROPIN_DOLLARS} onReserve={scrollToForm} />
+      <SnowDrift top={BG.snow} bottom={BG.night} />
+      <SleighFinale buddy={buddy} price={FRIDAY_DROPIN_DOLLARS} onReserve={scrollToForm} />
 
       <MobileReserveBar price={FRIDAY_DROPIN_DOLLARS} onReserve={scrollToForm} formRef={formRef} />
 

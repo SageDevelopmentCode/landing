@@ -128,7 +128,7 @@ export function EventDetailBody({ event, mine }: { event: CalendarEvent; mine: b
           <span className="sf-hand text-lg leading-none text-[var(--sf-sage-deep)]" aria-hidden="true">
             sign up here →
           </span>
-          <Link href="/parent/billing" className={`${btnCoralSm} w-full min-h-[52px] text-base`}>
+          <Link href={`/parent/billing?friday=${event.event_date}`} className={`${btnCoralSm} w-full min-h-[52px] text-base`}>
             Register now!
             <Arrow />
           </Link>

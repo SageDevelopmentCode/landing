@@ -6,6 +6,7 @@ import {
   FUN_FRIDAY_DROPIN_CENTS,
   FUN_FRIDAY_MONTHLY_CENTS,
   FUN_FRIDAY_SESSION_MONTHLY_CENTS,
+  SCHOOL_YEAR_FUN_FRIDAY_MONTHS,
 } from "@/shared/billing/school-year";
 
 const FUN_FRIDAY_MONTHS = [
@@ -13,16 +14,8 @@ const FUN_FRIDAY_MONTHS = [
   { key: "jun", label: "June 2026", fridayCount: 4 },
   { key: "jul", label: "July 2026", fridayCount: 5 },
   { key: "aug", label: "August 2026", fridayCount: 2 },
-  { key: "aug_26", label: "August 2026",    fridayCount: 2 },
-  { key: "sep_26", label: "September 2026", fridayCount: 4 },
-  { key: "oct_26", label: "October 2026",   fridayCount: 5 },
-  { key: "nov_26", label: "November 2026",  fridayCount: 3 },
-  { key: "dec_26", label: "December 2026",  fridayCount: 3 },
-  { key: "jan_27", label: "January 2027",   fridayCount: 4 },
-  { key: "feb_27", label: "February 2027",  fridayCount: 4 },
-  { key: "mar_27", label: "March 2027",     fridayCount: 3 },
-  { key: "apr_27", label: "April 2027",     fridayCount: 5 },
-  { key: "may_27", label: "May 2027",       fridayCount: 4 },
+  // School year: same list the portal and app price from, so the charge matches what parents see.
+  ...SCHOOL_YEAR_FUN_FRIDAY_MONTHS.map((m) => ({ key: m.key, label: m.label, fridayCount: m.fridays.length })),
 ];
 
 const MONTH_LABELS: Record<string, string> = {
@@ -76,6 +69,11 @@ export async function POST(request: NextRequest) {
       paymentMethod,
       mobile,
     } = validated;
+
+    // A parent can tick a month, then switch tabs and pay for single Fridays (or the reverse).
+    // Only record what this plan type charges for, so the other tab's picks aren't credited.
+    const paidMonths = planType === "monthly" ? selectedMonths : [];
+    const paidFridays = planType === "dropin" ? selectedFridays : [];
 
     const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin;
 
@@ -169,8 +167,8 @@ export async function POST(request: NextRequest) {
           student_id: studentId,
           application_id: applicationId,
           plan_type: planType,
-          selected_months: selectedMonths.join(","),
-          selected_fridays: selectedFridays.join(","),
+          selected_months: paidMonths.join(","),
+          selected_fridays: paidFridays.join(","),
           cover_fees: String(coverFees),
           payment_method: paymentMethod,
           intended_amount_cents: String(intendedAmountCents),
@@ -210,8 +208,8 @@ export async function POST(request: NextRequest) {
         student_id: studentId,
         application_id: applicationId,
         plan_type: planType,
-        selected_months: selectedMonths.join(","),
-        selected_fridays: selectedFridays.join(","),
+        selected_months: paidMonths.join(","),
+        selected_fridays: paidFridays.join(","),
         cover_fees: String(coverFees),
         payment_method: paymentMethod,
         intended_amount_cents: String(intendedAmountCents),

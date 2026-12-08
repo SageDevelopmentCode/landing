@@ -2,6 +2,7 @@
 // useParentTuition's results. Stripe itself stays inside the billing sheets.
 import type { ConfettiHandle } from "@/components/garden";
 import { haptic, READ_ONLY_TOAST, useToast } from "@/components/garden";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ParentTuition } from "../useParentTuition";
 
@@ -33,6 +34,25 @@ export function useTuitionFeedback(c: ParentTuition) {
     refreshRef.current = refresh;
   }, [refresh]);
 
+  // ── Deep link: ?friday=YYYY-MM-DD ("Register now!" on a Field Friday event) ──
+  const router = useRouter();
+  const { friday } = useLocalSearchParams<{ friday?: string }>();
+  const handledFridayRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!friday) {
+      handledFridayRef.current = null;
+      return;
+    }
+    // Wait for the family's data; the param stays until then.
+    if (c.loading || c.applications.length === 0 || handledFridayRef.current === friday) return;
+    handledFridayRef.current = friday;
+    router.setParams({ friday: undefined });
+    const result = c.openFridayRegistration(friday);
+    if (result) {
+      toast.show({ tone: "success", title: "Already registered", message: result.alreadyRegistered });
+    }
+  }, [friday, c, router, toast]);
+
   const retryLoad = useCallback(async () => {
     setRetrying(true);
     const r = await c.retryLoad();
@@ -61,6 +81,16 @@ export function useTuitionFeedback(c: ParentTuition) {
     [c],
   );
 
+  /** "Who's coming?" in the Friday sheet. */
+  const selectFridayChild = useCallback(
+    (id: string) => {
+      if (id === c.selectionStudentId) return;
+      haptic.select();
+      c.selectFridayChild(id);
+    },
+    [c],
+  );
+
   /** Every billing sheet calls this after Stripe reports success. */
   const onPaymentSuccess = useCallback(async () => {
     haptic.success();
@@ -82,6 +112,7 @@ export function useTuitionFeedback(c: ParentTuition) {
     retryLoad,
     guardPayment,
     selectChild,
+    selectFridayChild,
     onPaymentSuccess,
   };
 }

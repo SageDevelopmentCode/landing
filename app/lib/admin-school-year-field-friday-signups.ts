@@ -5,7 +5,7 @@ import {
   type StripeTxnLike,
 } from "@/shared/billing/school-year-attendance";
 import { SCHOOL_YEAR_FUN_FRIDAY_MONTHS } from "@/shared/billing/school-year";
-import { FRIDAY_PAGE_EVENT_DATE } from "@/shared/marketing/friday-page-event";
+import { resolveFridayEventDate } from "@/shared/marketing/friday-page-event";
 
 export type FieldFridaySignupSource = "parent_portal" | "friday_page" | "both";
 
@@ -224,6 +224,27 @@ async function loadFridayPageSignups(
     return [];
   }
 
+  // The registration row has no event date, so read it from the payment itself.
+  // Otherwise every past signup would move to the new date when /friday rolls over.
+  const { data: payments, error: paymentsError } = await client
+    .schema("billing")
+    .from("stripe_transactions")
+    .select("metadata")
+    .eq("payment_type", "beach_bash_fee");
+
+  if (paymentsError) {
+    console.error("getSchoolYearFieldFridaySignupsForAdmin payments:", paymentsError);
+  }
+
+  const eventDateByRegistration = new Map<string, string>();
+  for (const payment of payments ?? []) {
+    const meta = payment.metadata as Record<string, string | undefined> | null;
+    const eventDate = resolveFridayEventDate(meta);
+    if (meta?.registration_id && eventDate) {
+      eventDateByRegistration.set(meta.registration_id, eventDate);
+    }
+  }
+
   const results: SchoolYearFieldFridaySignup[] = [];
 
   for (const row of rows ?? []) {
@@ -236,6 +257,8 @@ async function loadFridayPageSignups(
     const kids = (row.children as FridayPageChild[] | null) ?? [];
     if (kids.length === 0) continue;
 
+    const eventDate = eventDateByRegistration.get(row.id as string);
+
     kids.forEach((child, index) => {
       if (!child.name?.trim()) return;
 
@@ -245,7 +268,7 @@ async function loadFridayPageSignups(
         parentName: row.parent_name as string,
         parentEmail: email,
         paidFridays:
-          paymentStatus === "paid" ? [FRIDAY_PAGE_EVENT_DATE] : [],
+          paymentStatus === "paid" && eventDate ? [eventDate] : [],
         lastPaymentAt,
         program: "friday_page",
         signupSource: "friday_page",

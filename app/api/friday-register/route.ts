@@ -4,7 +4,7 @@ import { getStripe } from "@/app/lib/stripe";
 import { createAdminClient } from "@/app/lib/supabase-server";
 import { sendDiscordNotification, createErrorEmbed } from "@/app/lib/discord";
 import { FUN_FRIDAY_DROPIN_CENTS } from "@/shared/billing/school-year";
-import { FRIDAY_PAGE_EVENT_DATE } from "@/shared/marketing/friday-page-event";
+import { FRIDAY_PAGE_EVENT, FRIDAY_PAGE_EVENT_DATE } from "@/shared/marketing/friday-page-event";
 
 const schema = z.object({
   parentName: z.string().min(1, "Parent name required"),
@@ -112,7 +112,7 @@ export async function POST(request: NextRequest) {
               ? Math.round(finalAmountCents / data.children.length)
               : PRICE_PER_CHILD_CENTS,
             product_data: {
-              name: `Thankful & Grateful — ${eventShortDay}`,
+              name: `${FRIDAY_PAGE_EVENT.title} — ${eventShortDay}`,
               description: `Sage Field Private School · $${FUN_FRIDAY_DROPIN_CENTS / 100} per child · ${eventDisplayDate}`,
             },
           },
@@ -129,7 +129,7 @@ export async function POST(request: NextRequest) {
         intended_amount_cents: String(BASE_AMOUNT_CENTS),
         cover_fees: String(data.coverFees),
         payment_method: data.paymentMethod,
-        description: "Thankful & Grateful Field Day Fee",
+        description: `${FRIDAY_PAGE_EVENT.title} Field Day Fee`,
       },
       success_url: `${baseUrl}/friday/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${baseUrl}/friday#reserve`,

@@ -1,3 +1,5 @@
+import { FRIDAY_PAGE_EVENT } from "@/shared/marketing/friday-page-event";
+
 export type ContractDownloadKind =
   | "enrollment-item"
   | "static"
@@ -106,7 +108,7 @@ export const CONTRACT_DOWNLOAD_CATALOG: ContractDownloadEntry[] = [
   },
   {
     slug: "friday-race-agreement",
-    title: "Thankful & Grateful Participant Agreement",
+    title: `${FRIDAY_PAGE_EVENT.title} Participant Agreement`,
     description: "Field Friday participant waiver.",
     category: "events",
     kind: "friday",

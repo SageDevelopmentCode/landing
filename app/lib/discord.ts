@@ -1362,11 +1362,11 @@ export function createBeachBashPaymentEmbed(data: {
   childCount: number;
   amountCents: number;
   /** The event this payment was for — from `resolveFridayEmailEvent`. */
-  event: { title: string; emoji: string; displayDate: string } | null;
+  event: { title: string; emoji: string; displayDate: string; discordColor?: number } | null;
 }): DiscordEmbed {
   return {
     title: `${data.event?.emoji ?? "🎉"} Field Day Friday Payment Received`,
-    color: 0xd62828,
+    color: data.event?.discordColor ?? 0xd62828,
     fields: [
       { name: "Parent", value: data.parentName, inline: true },
       { name: "Email", value: data.parentEmail, inline: true },

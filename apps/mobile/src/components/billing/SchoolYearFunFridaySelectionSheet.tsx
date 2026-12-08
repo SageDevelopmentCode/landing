@@ -1,4 +1,13 @@
-import { Garden, GardenButton, GardenFonts, GardenTints, gardenSheetChrome } from "@/components/garden";
+import {
+  Garden,
+  GardenAvatar,
+  GardenButton,
+  GardenFonts,
+  GardenTints,
+  MIN_TAP,
+  PressableScale,
+  gardenSheetChrome,
+} from "@/components/garden";
 import { PaymentMethodStep } from "@/components/billing/PaymentMethodStep";
 import { BillingPreviewBanner } from "@/components/billing/BillingPreviewBanner";
 import {
@@ -7,7 +16,7 @@ import {
 } from "@/components/billing/SchoolYearMonthlyMonthGrid";
 import { Spacing } from "@/constants/theme";
 import { useStripePayment } from "@/hooks/useStripePayment";
-import type { ApplicationRow } from "@/lib/school-year-billing";
+import { getPaidFunFridayDates, type ApplicationRow } from "@/lib/school-year-billing";
 import {
   FUN_FRIDAY_DROPIN_CENTS,
   FUN_FRIDAY_MONTHLY_CENTS,
@@ -39,6 +48,10 @@ export function SchoolYearFunFridaySelectionSheet({
   student,
   application,
   paidFunFriday,
+  initialDate,
+  childOptions,
+  onChildChange,
+  onDismiss,
   onSuccess,
   readOnly = false,
 }: {
@@ -46,13 +59,19 @@ export function SchoolYearFunFridaySelectionSheet({
   student: StudentInfo | null;
   application: ApplicationRow | null;
   paidFunFriday: { months: string[]; fridays: string[] } | undefined;
+  /** Opened from an event's "Register now!": start on Drop-in with this Friday picked. */
+  initialDate?: string | null;
+  /** Children to choose between in the sheet (hidden when there's only one). */
+  childOptions?: StudentInfo[];
+  onChildChange?: (studentId: string) => void;
+  onDismiss?: () => void;
   onSuccess?: () => void;
   readOnly?: boolean;
 }) {
   const { pay, loading, error } = useStripePayment();
   const [tab, setTab] = useState<"monthly" | "dropin">("monthly");
-  const [selMonths, setSelMonths] = useState<Set<string>>(new Set());
-  const [selFridays, setSelFridays] = useState<Set<string>>(new Set());
+  const [pickedMonths, setSelMonths] = useState<Set<string>>(new Set());
+  const [pickedFridays, setSelFridays] = useState<Set<string>>(new Set());
   const [expanded, setExpanded] = useState<Set<string>>(
     new Set(SCHOOL_YEAR_FUN_FRIDAY_MONTHS.map((m) => m.key)),
   );
@@ -63,9 +82,33 @@ export function SchoolYearFunFridaySelectionSheet({
     [paidFunFriday],
   );
   const paidFridays = useMemo(
-    () => new Set(paidFunFriday?.fridays ?? []),
+    () => getPaidFunFridayDates(paidFunFriday),
     [paidFunFriday],
   );
+  // Picks carry over when the child changes, minus whatever that child already paid for.
+  const selMonths = useMemo(
+    () => new Set([...pickedMonths].filter((k) => !paidMonths.has(k))),
+    [pickedMonths, paidMonths],
+  );
+  const selFridays = useMemo(
+    () => new Set([...pickedFridays].filter((d) => !paidFridays.has(d))),
+    [pickedFridays, paidFridays],
+  );
+
+  // The event's month comes first, so the picked date is visible without scrolling.
+  const focusMonth = initialDate
+    ? SCHOOL_YEAR_FUN_FRIDAY_MONTHS.find((m) => m.fridays.some((f) => f.date === initialDate))
+    : undefined;
+  const dropinMonths = focusMonth
+    ? [focusMonth, ...SCHOOL_YEAR_FUN_FRIDAY_MONTHS.filter((m) => m !== focusMonth)]
+    : SCHOOL_YEAR_FUN_FRIDAY_MONTHS;
+
+  useEffect(() => {
+    if (!initialDate || !focusMonth) return;
+    setTab("dropin");
+    setSelFridays(new Set([initialDate]));
+    setExpanded(new Set([focusMonth.key]));
+  }, [initialDate, focusMonth]);
 
   const monthlyTotal = useMemo(
     () =>
@@ -174,7 +217,10 @@ export function SchoolYearFunFridaySelectionSheet({
       {...gardenSheetChrome}
       snapPoints={["90%"]}
       enableDynamicSizing={false}
-      onDismiss={reset}
+      onDismiss={() => {
+        reset();
+        onDismiss?.();
+      }}
     >
       {step === "payment" && !readOnly ? (
         <BottomSheetScrollView contentContainerStyle={s.content}>
@@ -219,6 +265,34 @@ export function SchoolYearFunFridaySelectionSheet({
               </View>
             ) : null}
           </View>
+
+          {childOptions && childOptions.length > 1 ? (
+            <View style={s.whoBlock}>
+              <Text style={s.whoLabel}>Who's coming?</Text>
+              <View style={s.whoRow} accessibilityRole="tablist">
+                {childOptions.map((child) => {
+                  const on = child.id === student?.id;
+                  const first = child.name.split(" ")[0] || child.name;
+                  return (
+                    <PressableScale
+                      key={child.id}
+                      haptics={false}
+                      onPress={() => onChildChange?.(child.id)}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: on }}
+                      accessibilityLabel={`Register ${first}`}
+                      style={[s.whoChip, on && s.whoChipOn]}
+                    >
+                      <GardenAvatar name={child.name} uri={child.profileImageUrl} seed={child.id} size={30} />
+                      <Text style={[s.whoChipText, on && { color: Garden.white }]} maxFontSizeMultiplier={1.3}>
+                        {first}
+                      </Text>
+                    </PressableScale>
+                  );
+                })}
+              </View>
+            </View>
+          ) : null}
 
           <View style={s.tabRow}>
             <Pressable
@@ -278,7 +352,7 @@ export function SchoolYearFunFridaySelectionSheet({
                   {formatCents(FUN_FRIDAY_DROPIN_CENTS)}/session.
                 </Text>
                 <Text style={s.instructionSub}>9:00am – 1:00pm</Text>
-                {SCHOOL_YEAR_FUN_FRIDAY_MONTHS.map((month) => {
+                {dropinMonths.map((month) => {
                   const isOpen = expanded.has(month.key);
                   const selectedInMonth = month.fridays.filter((f) =>
                     selFridays.has(f.date),
@@ -357,7 +431,7 @@ export function SchoolYearFunFridaySelectionSheet({
                                     isSelected && s.dayChipTextOn,
                                   ]}
                                 >
-                                  {f.label}
+                                  {isPaid ? `✓ ${f.label} · Paid` : f.label}
                                 </Text>
                               </Pressable>
                             );
@@ -440,6 +514,21 @@ const s = StyleSheet.create({
     fontSize: 11,
     color: Garden.soft,
   },
+  whoBlock: { paddingHorizontal: Spacing.three, paddingTop: 12, gap: 8 },
+  whoLabel: { fontFamily: GardenFonts.bodyBold, fontSize: 14, color: Garden.ink },
+  whoRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  whoChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    minHeight: MIN_TAP,
+    paddingLeft: 6,
+    paddingRight: 14,
+    borderRadius: 9999,
+    backgroundColor: Garden.white,
+  },
+  whoChipOn: { backgroundColor: Garden.ink },
+  whoChipText: { fontFamily: GardenFonts.bodyBold, fontSize: 14, color: Garden.ink },
   tabRow: {
     flexDirection: "row",
     gap: 8,

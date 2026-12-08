@@ -2,8 +2,10 @@
 // ./garden/ react to what this hook returns (see useTuitionFeedback).
 // The fetch + paid-map logic is moved verbatim from the old tuition.tsx.
 import { useAuth, useReadOnlyPreview } from "@/contexts/AuthContext";
+import { findFridayToRegister } from "@/lib/calendar";
 import { notifyError } from "@/lib/discord";
 import {
+  getPaidFunFridayDates,
   hasSchoolYearContent,
   type ApplicationRow,
   type PaidHomeschoolByStudent,
@@ -264,6 +266,8 @@ export function useParentTuition() {
   const [selectionStudentId, setSelectionStudentId] = useState<string | null>(null);
   const [selectionHomeschoolApp, setSelectionHomeschoolApp] =
     useState<ApplicationRow | null>(null);
+  /** Set while the Friday sheet is open from an event's "Register now!". */
+  const [registerFriday, setRegisterFriday] = useState<string | null>(null);
   const [selectedTx, setSelectedTx] = useState<StripeTransaction | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -467,6 +471,41 @@ export function useParentTuition() {
     funFridaySheetRef.current?.present();
   }, [activeChildId]);
 
+  const fridayStudents = useMemo(
+    () => enrolledStudents.filter((st) => hasSchoolYearContent(applications, st.id)),
+    [enrolledStudents, applications],
+  );
+
+  /**
+   * Opens the Friday sheet with one date picked, for the first child not yet
+   * paid for it. Returns who is registered when every child already is.
+   */
+  const openFridayRegistration = useCallback(
+    (date: string): { alreadyRegistered: string } | null => {
+      const friday = findFridayToRegister(date);
+      if (!friday || fridayStudents.length === 0) return null;
+      const unpaid = fridayStudents.find(
+        (st) => !getPaidFunFridayDates(paidFunFridayByStudent[st.id]).has(friday.date),
+      );
+      const studentId = (unpaid ?? fridayStudents[0]).id;
+      setActiveChildId(studentId);
+      setSelectionStudentId(studentId);
+      setRegisterFriday(friday.date);
+      funFridaySheetRef.current?.present();
+      if (unpaid) return null;
+      const names = fridayStudents.map((st) => st.name.split(" ")[0]).join(", ");
+      return { alreadyRegistered: `${names} · ${friday.label}` };
+    },
+    [fridayStudents, paidFunFridayByStudent],
+  );
+
+  const selectFridayChild = useCallback((id: string) => {
+    setActiveChildId(id);
+    setSelectionStudentId(id);
+  }, []);
+
+  const clearRegisterFriday = useCallback(() => setRegisterFriday(null), []);
+
   const openTuitionCode = useCallback(() => {
     tuitionCodeSheetRef.current?.present();
   }, []);
@@ -505,6 +544,8 @@ export function useParentTuition() {
     selectionStudentId,
     selectionStudent,
     selectionHomeschoolApp,
+    registerFriday,
+    fridayStudents,
     selectedTx,
 
     detailSheetRef,
@@ -522,6 +563,9 @@ export function useParentTuition() {
     openHomeschool,
     openAftercare,
     openFunFriday,
+    openFridayRegistration,
+    selectFridayChild,
+    clearRegisterFriday,
     openTuitionCode,
     openCheck,
   };

@@ -56,6 +56,7 @@ import { sendSchoolYearWeekTenNewsletterEmail } from '../../actions/sendSchoolYe
 import { sendSchoolYearWeekElevenNewsletterEmail } from '../../actions/sendSchoolYearWeekElevenNewsletterEmail'
 import { sendSchoolYearWeekTwelveNewsletterEmail } from '../../actions/sendSchoolYearWeekTwelveNewsletterEmail'
 import { sendSchoolYearWeekThirteenNewsletterEmail } from '../../actions/sendSchoolYearWeekThirteenNewsletterEmail'
+import { sendSchoolYearWeekFifteenNewsletterEmail } from '../../actions/sendSchoolYearWeekFifteenNewsletterEmail'
 import { sendSchoolYearCommitmentEmail } from '../../actions/sendSchoolYearCommitmentEmail'
 import { sendFreeFridayAnnouncementEmail } from '../../actions/sendFreeFridayAnnouncementEmail'
 import { sendGoogleReviewIncentiveEmail } from '../../actions/sendGoogleReviewIncentiveEmail'
@@ -353,6 +354,9 @@ export function ApplicationDetailSidebar({
   const [schoolYearWeekThirteenNewsletterSending, setSchoolYearWeekThirteenNewsletterSending] = useState(false)
   const [schoolYearWeekThirteenNewsletterSent, setSchoolYearWeekThirteenNewsletterSent] = useState(false)
   const [schoolYearWeekThirteenNewsletterError, setSchoolYearWeekThirteenNewsletterError] = useState<string | null>(null)
+  const [schoolYearWeekFifteenNewsletterSending, setSchoolYearWeekFifteenNewsletterSending] = useState(false)
+  const [schoolYearWeekFifteenNewsletterSent, setSchoolYearWeekFifteenNewsletterSent] = useState(false)
+  const [schoolYearWeekFifteenNewsletterError, setSchoolYearWeekFifteenNewsletterError] = useState<string | null>(null)
   const [freeFridaySending, setFreeFridaySending] = useState(false)
   const [freeFridaySent, setFreeFridaySent] = useState(false)
   const [freeFridayError, setFreeFridayError] = useState<string | null>(null)
@@ -2279,6 +2283,25 @@ export function ApplicationDetailSidebar({
     }
   }
 
+  const handleSendSchoolYearWeekFifteenNewsletter = async () => {
+    if (schoolYearWeekFifteenNewsletterSending || !application.g1_email) return
+    setSchoolYearWeekFifteenNewsletterSending(true)
+    setSchoolYearWeekFifteenNewsletterError(null)
+    const result = await sendSchoolYearWeekFifteenNewsletterEmail({
+      g1FullName: application.g1_full_name ?? '',
+      childLegalName: application.child_legal_name ?? '',
+      email: application.g1_email,
+    })
+    setSchoolYearWeekFifteenNewsletterSending(false)
+    if (result.success) {
+      setSchoolYearWeekFifteenNewsletterSent(true)
+      setEmailThreadKey(k => k + 1)
+      setTimeout(() => setSchoolYearWeekFifteenNewsletterSent(false), 3000)
+    } else {
+      setSchoolYearWeekFifteenNewsletterError(result.error ?? 'Failed to send')
+    }
+  }
+
   const handleSendOpenHouseEnrollment = async () => {
     if (openHouseSending || !application.g1_email) return
     setOpenHouseSending(true)
@@ -3303,6 +3326,17 @@ export function ApplicationDetailSidebar({
                     {schoolYearWeekThirteenNewsletterSending ? 'Sending…' : schoolYearWeekThirteenNewsletterSent ? '✓ Sent!' : 'Send School Year Week Thirteen Newsletter'}
                   </button>
                   {schoolYearWeekThirteenNewsletterError && <span className="text-xs text-red-600">{schoolYearWeekThirteenNewsletterError}</span>}
+                </div>
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={handleSendSchoolYearWeekFifteenNewsletter}
+                    disabled={schoolYearWeekFifteenNewsletterSending || schoolYearWeekFifteenNewsletterSent}
+                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
+                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
+                  >
+                    {schoolYearWeekFifteenNewsletterSending ? 'Sending…' : schoolYearWeekFifteenNewsletterSent ? '✓ Sent!' : 'Send School Year Week Fifteen Newsletter'}
+                  </button>
+                  {schoolYearWeekFifteenNewsletterError && <span className="text-xs text-red-600">{schoolYearWeekFifteenNewsletterError}</span>}
                 </div>
                 <div className="flex items-center gap-3">
                   <button

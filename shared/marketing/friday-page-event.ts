@@ -1,8 +1,8 @@
 /** ISO date for the current /friday Field Day signup theme. Update when rolling the page. */
-export const FRIDAY_PAGE_EVENT_DATE = "2026-11-20";
+export const FRIDAY_PAGE_EVENT_DATE = "2026-12-11";
 
-/** 8:30 AM CT drop-off — used for countdown on /friday. November is Central Standard Time. */
-export const FRIDAY_PAGE_EVENT_COUNTDOWN_ISO = "2026-11-20T08:30:00-06:00";
+/** 8:30 AM CT drop-off — used for countdown on /friday. December is Central Standard Time. */
+export const FRIDAY_PAGE_EVENT_COUNTDOWN_ISO = "2026-12-11T08:30:00-06:00";
 
 /**
  * Per-event content for the Field Day Friday confirmation email and Discord embed.
@@ -20,6 +20,10 @@ export type FridayEmailEvent = {
   agenda: Array<{ emoji: string; title: string; text: string }>;
   /** Theme-specific last line of the packing list */
   packExtra: { emoji: string; text: string };
+  /** Optional themed banner at the top of the confirmation email */
+  emailBanner?: { background: string; stripe: string; kicker: string };
+  /** Optional Discord embed color; defaults to the standard Field Day red */
+  discordColor?: number;
 };
 
 export const FRIDAY_EMAIL_EVENTS: Record<string, FridayEmailEvent> = {
@@ -47,27 +51,52 @@ export const FRIDAY_EMAIL_EVENTS: Record<string, FridayEmailEvent> = {
     ],
     packExtra: { emoji: "🍂", text: "Optional fall colors or a cozy layer" },
   },
+  "2026-12-11": {
+    date: "2026-12-11",
+    title: "Santa's Workshop Adventures",
+    emoji: "🎅🏽",
+    displayDate: "Friday, December 11, 2026",
+    agenda: [
+      { emoji: "🍬", title: "Peppermint slime", text: "Mix, stretch, and swirl red-and-white peppermint slime." },
+      { emoji: "🎨", title: "Ornament painting", text: "Paint a one-of-a-kind ornament." },
+      { emoji: "🧵", title: "Felt gingerbread men", text: "Make a felt gingerbread man with a personality all its own." },
+    ],
+    packExtra: { emoji: "🎅🏽", text: "Optional Santa hat or holiday colors" },
+    emailBanner: { background: "#123c31", stripe: "#c8283c", kicker: "The workshop is open" },
+    discordColor: 0x1f6b4f,
+  },
 };
+
+/** The event /friday is currently selling (title, date, agenda). */
+export const FRIDAY_PAGE_EVENT: FridayEmailEvent = FRIDAY_EMAIL_EVENTS[FRIDAY_PAGE_EVENT_DATE];
 
 /**
  * Payments made before `event_date` was added to Stripe metadata only carry the
  * theme-specific `description`; map those back to their event.
  */
 const LEGACY_DESCRIPTION_TO_EVENT_DATE: Record<string, string> = {
+  "Not-So-Scary Halloween Field Day Fee": "2026-10-30",
   "Race Cars and Speedsters Field Day Fee": "2026-11-13",
   "Thankful & Grateful Field Day Fee": "2026-11-20",
 };
+
+type FridayPaymentMeta = Record<string, string | undefined | null> | null | undefined;
+
+/** ISO date a Field Day Friday payment was for, or null when its metadata doesn't say. */
+export function resolveFridayEventDate(meta: FridayPaymentMeta): string | null {
+  return (
+    meta?.event_date ??
+    (meta?.description ? LEGACY_DESCRIPTION_TO_EVENT_DATE[meta.description] : undefined) ??
+    null
+  );
+}
 
 /**
  * Resolve the event a Field Day Friday payment was for, from its Stripe metadata.
  * Returns null when the event can't be determined (e.g. older themes not in the
  * catalog) — callers should then avoid naming a specific date or theme.
  */
-export function resolveFridayEmailEvent(
-  meta: Record<string, string | undefined | null> | null | undefined,
-): FridayEmailEvent | null {
-  const eventDate =
-    meta?.event_date ??
-    (meta?.description ? LEGACY_DESCRIPTION_TO_EVENT_DATE[meta.description] : undefined);
+export function resolveFridayEmailEvent(meta: FridayPaymentMeta): FridayEmailEvent | null {
+  const eventDate = resolveFridayEventDate(meta);
   return (eventDate && FRIDAY_EMAIL_EVENTS[eventDate]) || null;
 }

@@ -101,3 +101,16 @@ export function countSchoolYearFunFridayPaidMonths(
   return (paidFunFriday?.months ?? []).filter((k) => SY_FUN_FRIDAY_KEYS.has(k))
     .length;
 }
+
+/** Fridays already paid for: single dates plus every date of a paid month. */
+export function getPaidFunFridayDates(
+  paidFunFriday: { months: string[]; fridays: string[] } | undefined,
+): Set<string> {
+  const months = new Set(paidFunFriday?.months ?? []);
+  return new Set([
+    ...(paidFunFriday?.fridays ?? []),
+    ...SCHOOL_YEAR_FUN_FRIDAY_MONTHS.filter((m) => months.has(m.key)).flatMap((m) =>
+      m.fridays.map((f) => f.date),
+    ),
+  ]);
+}
