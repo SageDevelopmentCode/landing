@@ -1,4 +1,7 @@
 import type { NextConfig } from "next";
+import imageSizes from "./app/lib/image-sizes.json";
+
+const [smallestWidth, ...deviceWidths] = [...imageSizes.widths].sort((a, b) => a - b);
 
 const nextConfig: NextConfig = {
   async redirects() {
@@ -15,7 +18,22 @@ const nextConfig: NextConfig = {
       bodySizeLimit: '100mb',
     },
   },
+  async headers() {
+    return [
+      {
+        // Resized photo copies from scripts/build-image-sizes.mjs.
+        source: `${imageSizes.outputDir}:path*`,
+        headers: [{ key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }],
+      },
+    ];
+  },
   images: {
+    // Serve photos from build-time WebP copies instead of Vercel's paid image
+    // service, which ran out of quota and broke new photos (see the loader).
+    loader: 'custom',
+    loaderFile: './app/lib/image-loader.ts',
+    deviceSizes: deviceWidths,
+    imageSizes: [smallestWidth],
     remotePatterns: [
       {
         protocol: 'https',

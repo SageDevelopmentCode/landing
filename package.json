@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "dotenv -e .env.local -- concurrently -n \"next,stripe\" -c \"blue,yellow\" \"next dev\" \"npm run stripe\"",
     "stripe": "stripe listen --api-key $STRIPE_SECRET_KEY --forward-to localhost:3000/api/stripe/webhook",
-    "build": "next build",
+    "build": "node scripts/build-image-sizes.mjs && next build",
     "start": "next start",
     "lint": "eslint",
     "og:export": "node scripts/export-share-cards.mjs",
@@ -20,7 +20,8 @@
     "mobile": "npm --prefix apps/mobile start",
     "mobile:ios": "npm --prefix apps/mobile run ios",
     "mobile:android": "npm --prefix apps/mobile run android",
-    "compress:highlights": "node scripts/compress-highlight-images.mjs"
+    "compress:highlights": "node scripts/compress-highlight-images.mjs",
+    "images:sizes": "node scripts/build-image-sizes.mjs"
   },
   "dependencies": {
     "@ffmpeg/ffmpeg": "^0.12.15",

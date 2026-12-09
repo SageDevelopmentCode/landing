@@ -1,0 +1,6 @@
+{
+  "widths": [320, 640, 1080, 1920],
+  "quality": 75,
+  "sourceDir": "/assets/",
+  "outputDir": "/assets-sized/"
+}
