@@ -18,7 +18,7 @@ import { CountUp } from "@/app/_garden/motion";
 import { isFieldFridayCalendarEvent } from "@/shared/parent/calendar";
 import type { HomeEvent, HomeStudent } from "../page";
 import { formatEventTime, getEventDayMonth } from "@/app/parent/_garden/format";
-import { Arrow, CheckIcon, SectionHeader, avatarTint, firstNameOf, getInitials, linkSoft } from "@/app/parent/_garden/ui";
+import { Arrow, CheckIcon, ParentBadge, SectionHeader, avatarTint, firstNameOf, getInitials, linkSoft } from "@/app/parent/_garden/ui";
 
 /* ─── My Children ─────────────────────────────────────────────────────────── */
 
@@ -147,6 +147,12 @@ export function EventsList({ events }: { events: HomeEvent[] }) {
                       </span>
                     ) : null}
                   </div>
+                  {evt.author ? (
+                    <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-[var(--sf-soft)]">
+                      <span className="min-w-0 break-words">Posted by {evt.author.name}</span>
+                      {evt.author.isParent ? <ParentBadge /> : null}
+                    </p>
+                  ) : null}
                   {isFieldFridayCalendarEvent(evt) ? (
                     <Link
                       href={`/parent/billing?friday=${evt.event_date}`}

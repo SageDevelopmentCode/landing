@@ -8,7 +8,7 @@ import Link from "next/link";
 import { Bell, CalendarDays, MapPin, Paperclip, RefreshCw, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { isFieldFridayCalendarEvent } from "@/shared/parent/calendar";
-import { Arrow, Spinner, btnCoralSm, btnGhostSm, btnInkSm } from "@/app/parent/_garden/ui";
+import { Arrow, KidAvatar, ParentBadge, Spinner, btnCoralSm, btnGhostSm, btnInkSm } from "@/app/parent/_garden/ui";
 import { formatEventTime } from "@/app/parent/_garden/format";
 import { attachmentName, formatDateWithYear, formatFullDate, tint, type CalendarEvent } from "./calendarUtils";
 
@@ -68,6 +68,19 @@ export function EventDetailBody({ event, mine }: { event: CalendarEvent; mine: b
             <span className="sr-only"> (opens Maps in a new tab)</span>
           </a>
         </Row>
+      ) : null}
+
+      {event.author && !mine ? (
+        <div className="flex min-h-11 items-center gap-3">
+          <KidAvatar id={event.created_by ?? event.id} name={event.author.name} imageUrl={event.author.imageUrl} size="h-10 w-10 text-sm" />
+          <div className="min-w-0 flex-1">
+            <p className={label}>Posted by</p>
+            <p className={`${primary} flex flex-wrap items-center gap-x-2 gap-y-1`}>
+              <span className="min-w-0 break-words">{event.author.name}</span>
+              {event.author.isParent ? <ParentBadge /> : null}
+            </p>
+          </div>
+        </div>
       ) : null}
 
       {event.description ? (

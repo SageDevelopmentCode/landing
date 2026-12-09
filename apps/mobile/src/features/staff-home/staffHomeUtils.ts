@@ -164,6 +164,7 @@ export type StaffUpcomingCalendarEvent = {
   description: string | null;
   location: string | null;
   attachment_links: string[] | null;
+  created_by: string | null;
 };
 
 function fmt12(time: string): string {

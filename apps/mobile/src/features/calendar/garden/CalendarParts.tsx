@@ -40,6 +40,7 @@ import {
   ymdOf,
 } from "../calendarUtils";
 import { NOT_SIGNED_IN, type ParentCalendar } from "../useParentCalendar";
+import { ParentBadge } from "./EventAuthor";
 import type { CalendarFeedback } from "./useCalendarFeedback";
 
 export const GUTTER = 18;
@@ -445,11 +446,12 @@ const board = StyleSheet.create({
 function AgendaRow({ c, evt }: { c: ParentCalendar; evt: CalendarEvent }) {
   const d = parseYMD(evt.event_date);
   const mine = c.canManage(evt);
+  const fromParent = !!c.authorOf(evt)?.isParent;
   return (
     <PressableScale
       pressedScale={0.98}
       onPress={() => c.openEvent(evt)}
-      accessibilityLabel={`${evt.title}, ${d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}, ${formatEventTime(evt)}`}
+      accessibilityLabel={`${evt.title}, ${d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}, ${formatEventTime(evt)}${fromParent ? ", shared by a parent" : ""}`}
       accessibilityHint="Shows event details"
       style={ag.row}
     >
@@ -476,6 +478,7 @@ function AgendaRow({ c, evt }: { c: ParentCalendar; evt: CalendarEvent }) {
               </Text>
             </View>
           ) : null}
+          {fromParent ? <ParentBadge /> : null}
         </View>
       </View>
       {evt.category ? (

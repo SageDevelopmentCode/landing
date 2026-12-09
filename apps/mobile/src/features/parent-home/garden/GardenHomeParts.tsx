@@ -27,6 +27,7 @@ import {
 } from "@/components/garden";
 import { FallLeavesOverlay } from "@/components/FallLeavesOverlay";
 import { getGreeting } from "@/components/HomeHeroHeader";
+import { ParentBadge } from "@/features/calendar/garden/EventAuthor";
 import {
   formatConferenceDateForDisplay,
   getUpcomingConferenceEntries,
@@ -889,10 +890,11 @@ const ac = StyleSheet.create({
 // ─────────────────────────────────────────────────────────────────────────────
 function EventRow({ h, evt }: { h: ParentHome; evt: CalendarEvent }) {
   const d = new Date(evt.event_date + "T12:00:00");
+  const fromParent = !!h.eventAuthors[evt.id]?.isParent;
   return (
     <PressableScale
       pressedScale={0.98}
-      accessibilityLabel={`${evt.title}, ${d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}, ${formatEventTime(evt)}`}
+      accessibilityLabel={`${evt.title}, ${d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}, ${formatEventTime(evt)}${fromParent ? ", shared by a parent" : ""}`}
       accessibilityHint="Shows event details"
       onPress={() => {
         h.setSelectedEvent(evt);
@@ -908,9 +910,12 @@ function EventRow({ h, evt }: { h: ParentHome; evt: CalendarEvent }) {
         <Text style={ev.title} numberOfLines={2}>
           {evt.title}
         </Text>
-        <Text style={ev.meta}>
-          {d.toLocaleDateString("en-US", { weekday: "short" })} · {formatEventTime(evt)}
-        </Text>
+        <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: 6, rowGap: 2 }}>
+          <Text style={ev.meta}>
+            {d.toLocaleDateString("en-US", { weekday: "short" })} · {formatEventTime(evt)}
+          </Text>
+          {fromParent ? <ParentBadge /> : null}
+        </View>
       </View>
       {evt.category ? (
         <View style={[ev.cat, { backgroundColor: evt.color + "22" }]}>

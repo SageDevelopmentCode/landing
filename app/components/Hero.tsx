@@ -16,12 +16,12 @@ const slides = [
     buttonAction: "waitlist" as const,
   },
   {
-    image: "/assets/highlights/school_week_thirteen/E9592AC5-43E4-4FE2-A6DC-4252DEA66F3B.JPG",
-    title: "School Year Week 13 Highlights Are Live!",
+    image: "/assets/highlights/school_week_fifteen/7986BF28-E392-46AC-AAB0-3EE857729A28.JPG",
+    title: "School Year Week 15 Highlights Are Live!",
     description:
-      "Percentages and motion labs, gravity and fractions outdoors, stick-house engineering, pumpkin snickerdoodles, and Race Cars Field Friday.",
-    buttonLabel: "View Week 13 Recap →",
-    buttonHref: "/highlights/school-year/week-13",
+      "City shapes and marshmallow geometry, nickels and dimes, Kenya coloring, gift essays, broccoli cheddar soup, and Robot Builders Field Friday.",
+    buttonLabel: "View Week 15 Recap →",
+    buttonHref: "/highlights/school-year/week-15",
   },
   {
     image: "/assets/Stock4.jpg",

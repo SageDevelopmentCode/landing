@@ -1,128 +1,117 @@
-const BASE = "/assets/highlights/school_week_thirteen";
+const BASE = "/assets/highlights/school_week_fifteen";
 
 export const SCHOOL_YEAR_LATEST_RECAP = {
-  badge: "School Year 2026–27 · Week 13",
-  heading: "See Week 13 of Our School Year",
+  badge: "School Year 2026–27 · Week 15",
+  heading: "See Week 15 of Our School Year",
   subtitle:
-    "Percentages and motion labs, gravity and fractions outdoors, stick-house engineering, pumpkin snickerdoodles, and Race Cars Field Friday.",
-  body: "Week thirteen of our 2026–27 school year is complete. Primary explored thankfulness, story elements, and Earth-and-space wonder; lower elementary ran pizzeria fractions, catapult and friction labs, and Veterans Day writing before Race Car Field Friday; upper elementary opened percentages, introduction paragraphs, and the digestive system with popsicle-stick engineering — plus sunset art and snickerdoodles in the November sun.",
-  ctaLabel: "View Full Week 13 Recap →",
-  href: "/highlights/school-year/week-13",
+    "City shapes and marshmallow geometry, nickels and dimes, Kenya coloring, gift essays, broccoli cheddar soup, and Robot Builders Field Friday.",
+  body: "Week fifteen of our 2026–27 school year is complete. Primary built a cardboard New York from 2D and 3D shapes; lower elementary practiced nickels and dimes, sorted fiction and nonfiction, and colored Kenya pages after a thermal-energy lab; upper elementary measured customary length and drafted gift essays — then Field Friday became Robot Builders and the kitchen turned out broccoli cheddar soup.",
+  ctaLabel: "View Full Week 15 Recap →",
+  href: "/highlights/school-year/week-15",
 };
 
 export const SCHOOL_YEAR_LATEST_PREVIEW_IMAGES = [
-  `${BASE}/E9592AC5-43E4-4FE2-A6DC-4252DEA66F3B.JPG`,
-  `${BASE}/115B841E-75B5-41E3-A4BC-CA918C7D8725.JPG`,
-  `${BASE}/D0093CD7-713C-477E-9152-780E53E67A19.JPG`,
-  `${BASE}/9441DD41-0FE0-4392-B6DB-02541E27E6B0.JPG`,
-  `${BASE}/A743F6DE-5FCB-47E0-9CBF-65DF8BC603A1.JPG`,
-  `${BASE}/E5B6CB15-19C7-489F-AE73-C389EFECD17A.JPG`,
+  `${BASE}/7986BF28-E392-46AC-AAB0-3EE857729A28.JPG`,
+  `${BASE}/BEF47D31-8453-4315-8E22-8D3E54933148.JPG`,
+  `${BASE}/7325EA5E-FAD2-4171-AFD8-A89EF6854442.JPG`,
+  `${BASE}/0F44C651-E16E-4E5A-87C8-B7D05E47BCA2.JPG`,
+  `${BASE}/BE39C62A-D464-44F7-87B8-F5F7D80C6874.JPG`,
+  `${BASE}/8ACC45A4-1888-40BD-B4B7-BB67A9DA1240.JPG`,
 ];
 
-/** Full week-13 gallery order (matches app/highlights/school-year/week-13/content.ts). */
-export const SCHOOL_WEEK_THIRTEEN_GALLERY_IMAGES: string[] = [
-  `${BASE}/E9592AC5-43E4-4FE2-A6DC-4252DEA66F3B.JPG`,
-  `${BASE}/115B841E-75B5-41E3-A4BC-CA918C7D8725.JPG`,
-  `${BASE}/D0093CD7-713C-477E-9152-780E53E67A19.JPG`,
-  `${BASE}/9441DD41-0FE0-4392-B6DB-02541E27E6B0.JPG`,
-  `${BASE}/A743F6DE-5FCB-47E0-9CBF-65DF8BC603A1.JPG`,
-  `${BASE}/E5B6CB15-19C7-489F-AE73-C389EFECD17A.JPG`,
-  `${BASE}/48037449-91EB-42CC-8BED-C223EEB8198F.JPG`,
-  `${BASE}/A3A4F91B-11BE-4522-8259-4ABCB31CA228.JPG`,
-  `${BASE}/1EFB779B-0CAF-4FBE-A77E-44A3D89668E1.JPG`,
-  `${BASE}/44E55189-C3EB-43A6-9C1C-0233F3D5A141.JPG`,
-  `${BASE}/36BBB44C-D2E2-4DA8-86BF-C299960DE9A4.JPG`,
-  `${BASE}/056BEB1D-0784-41FE-8BD7-29E59E4019CE.JPG`,
-  `${BASE}/81B80BAE-33DB-4006-BDCB-7A42CCA609AD.JPG`,
-  `${BASE}/BD4BCE83-CE43-45A4-B11B-014DD35D094C.JPG`,
-  `${BASE}/6ED75E80-4CB9-436E-AD21-71FE4E6AD500.JPG`,
-  `${BASE}/6E0F2732-89DC-45E0-895A-199D12052DA6.JPG`,
-  `${BASE}/735709B9-E1D0-451A-BE1C-099E5D87FA99.JPG`,
-  `${BASE}/F9619621-6639-4468-BD60-0732607EADED.JPG`,
-  `${BASE}/FFE7E564-32A0-4E6A-A969-B1CC68ED79F8.JPG`,
-  `${BASE}/2B1DEF94-2145-43F0-A2FA-CA5863298627.JPG`,
-  `${BASE}/137DB17C-8A7D-445F-AF37-FE5DB05DB926.JPG`,
-  `${BASE}/9699E3DD-9F06-482A-8ABB-A3F7BED974E2.JPG`,
-  `${BASE}/E96C67A6-7C01-4194-8C85-8D213E7B1AB0.JPG`,
-  `${BASE}/DECA4BDD-1EA1-487B-B64A-C701D5A81194.JPG`,
-  `${BASE}/D27F2E31-98B2-499D-BCB2-2E62AD9047DE.JPG`,
-  `${BASE}/99B16682-DC87-4EA5-82A4-99571A989C5D.JPG`,
-  `${BASE}/E21C7173-D6F2-4D7E-985B-A29D7DE25288.JPG`,
+/** Full week-15 gallery order (matches app/highlights/school-year/week-15/content.ts). */
+export const SCHOOL_WEEK_FIFTEEN_GALLERY_IMAGES: string[] = [
+  `${BASE}/7986BF28-E392-46AC-AAB0-3EE857729A28.JPG`,
+  `${BASE}/BEF47D31-8453-4315-8E22-8D3E54933148.JPG`,
+  `${BASE}/7325EA5E-FAD2-4171-AFD8-A89EF6854442.JPG`,
+  `${BASE}/0F44C651-E16E-4E5A-87C8-B7D05E47BCA2.JPG`,
+  `${BASE}/BE39C62A-D464-44F7-87B8-F5F7D80C6874.JPG`,
+  `${BASE}/8ACC45A4-1888-40BD-B4B7-BB67A9DA1240.JPG`,
+  `${BASE}/F1CAF6D7-34D6-4892-99D1-D5609BC69584.JPG`,
+  `${BASE}/3D79119E-2445-400B-BADA-62BA02AEA9EA.JPG`,
+  `${BASE}/2BD89991-6BCD-4A14-91A7-D2316057DE76.JPG`,
+  `${BASE}/867AA584-6613-4042-B494-FFAE430D1CAE.JPG`,
+  `${BASE}/D2862256-6113-492F-BF92-0D920DD613A1.JPG`,
+  `${BASE}/31445EB3-0129-47C4-AA1E-5EA4F2DF63EE.JPG`,
+  `${BASE}/8C242E91-29A7-499B-A16E-9A8BA5FA0172.JPG`,
+  `${BASE}/AE53847B-7A90-41EB-98CC-68DB91193FD4.JPG`,
+  `${BASE}/602C3741-EDD4-40F3-93FC-51EACA2233EF.JPG`,
+  `${BASE}/6A671C8E-98F5-4B7D-8D36-14D42531C9F3.JPG`,
 ];
 
 export const SCHOOL_YEAR_LATEST_PRIMARY = [
   {
-    emoji: "🦃",
-    label: "Thanksgiving Gratitude",
-    desc: "What thankfulness looks like every day",
+    emoji: "🏙️",
+    label: "Postponed Plans",
+    desc: "What postponed means when weather changes a parade",
   },
   {
-    emoji: "📖",
-    label: "Story Elements",
-    desc: "Main characters and settings in retelling",
+    emoji: "🔷",
+    label: "City Shapes",
+    desc: "2D and 3D shapes in New York architecture",
   },
   {
-    emoji: "🌍",
-    label: "Earth & Space",
-    desc: "Planet layers after ant inquiry",
+    emoji: "📦",
+    label: "Classroom City",
+    desc: "A shared cardboard city from Creation Station",
   },
   {
-    emoji: "💡",
-    label: "Light & Energy",
-    desc: "November science on light around us",
+    emoji: "🍡",
+    label: "Marshmallow Geometry",
+    desc: "Sides, edges, and corners you can hold",
   },
 ];
 
 export const SCHOOL_YEAR_LATEST_LOWER = [
   {
-    emoji: "🍕",
-    label: "Pizzeria Fractions",
-    desc: "Orders and number lines all week",
+    emoji: "🪙",
+    label: "Nickels & Dimes",
+    desc: "Skip counting by fives and tens",
   },
   {
-    emoji: "🚀",
-    label: "Force & Motion",
-    desc: "Catapults, friction tests, ball drops",
+    emoji: "📚",
+    label: "Fiction & Nonfiction",
+    desc: "Books sorted by story or fact",
   },
   {
-    emoji: "🦃",
-    label: "Disguise-a-Turkey",
-    desc: "Family project packets sent home",
+    emoji: "🔥",
+    label: "Thermal Energy",
+    desc: "Body heat melted a closed-hand M&M",
   },
   {
-    emoji: "🎨",
-    label: "Texture Collages",
-    desc: "Rainbow-ordered materials finished",
+    emoji: "🌍",
+    label: "Kenya & Egypt",
+    desc: "Culture study and a tissue-paper piñata",
   },
 ];
 
 export const SCHOOL_YEAR_LATEST_UPPER = [
   {
-    emoji: "📊",
-    label: "Percentages",
-    desc: "100-grids, fractions, and word problems",
+    emoji: "📏",
+    label: "Customary Length",
+    desc: "Inches, feet, and yards with rulers",
+  },
+  {
+    emoji: "📐",
+    label: "Angle Practice",
+    desc: "Missing and total angle measurements",
+  },
+  {
+    emoji: "🔤",
+    label: "Word Parts",
+    desc: "-ly, -y, -bio, and -graphy",
   },
   {
     emoji: "✍️",
-    label: "Intro Paragraphs",
-    desc: "Hooks, background, and thesis drafts",
-  },
-  {
-    emoji: "🫁",
-    label: "Digestive System",
-    desc: "How our bodies process food",
-  },
-  {
-    emoji: "🏠",
-    label: "Stick Houses",
-    desc: "Sturdy popsicle-stick engineering",
+    label: "Gift Essays",
+    desc: "Four paragraphs from a spider-web plan",
   },
 ];
 
 export const SCHOOL_YEAR_LATEST_CARD = {
-  week: 13,
-  dates: "Nov 9–13",
-  theme: "Science Labs, Writing & Race Car Field Friday",
-  href: "/highlights/school-year/week-13",
-  coverImage: `${BASE}/E9592AC5-43E4-4FE2-A6DC-4252DEA66F3B.JPG`,
+  week: 15,
+  dates: "Nov 30–Dec 4",
+  theme: "City Shapes, Coins & Robot Builders",
+  href: "/highlights/school-year/week-15",
+  coverImage: `${BASE}/7986BF28-E392-46AC-AAB0-3EE857729A28.JPG`,
 };

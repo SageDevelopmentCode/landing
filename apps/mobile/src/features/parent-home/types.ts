@@ -45,6 +45,8 @@ export type CalendarEvent = {
   description: string | null;
   location: string | null;
   attachment_links: string[] | null;
+  /** Missing when the event came from the Home RPC. */
+  created_by?: string | null;
 };
 
 export type CommunityMessage = {

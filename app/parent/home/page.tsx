@@ -7,6 +7,7 @@ import { getPublishedActivities } from "@/app/actions/activities";
 import { computePaidDates } from "@/app/lib/compute-paid-dates";
 import { getConferenceTeacherAssignments } from "@/app/lib/get-conference-teacher-assignments";
 import { getConferenceBookings } from "@/app/lib/get-conference-bookings";
+import { withEventAuthors, type CalendarEventAuthor } from "@/app/lib/calendar-event-authors";
 import { getTeacherFavorites } from "@/app/lib/get-teacher-favorites";
 import { getPublishedNewslettersList } from "@/app/actions/newsletter";
 import ParentHeaderRight from "@/app/parent/components/ParentHeaderRight";
@@ -52,6 +53,7 @@ export type HomeEvent = {
   end_time: string | null;
   color: string;
   category: string | null;
+  author?: CalendarEventAuthor | null;
 };
 
 export type HomePendingPayment = {
@@ -160,7 +162,7 @@ export default async function ParentHomePage() {
       adminClient
         .schema("calendar")
         .from("events")
-        .select("id, title, event_date, is_all_day, start_time, end_time, color, category")
+        .select("id, title, event_date, is_all_day, start_time, end_time, color, category, created_by")
         .contains("shared_with", ["Parents"])
         .gte("event_date", todayISO)
         .order("event_date", { ascending: true })
@@ -232,7 +234,7 @@ export default async function ParentHomePage() {
   const fullName = adminUser?.full_name ?? null;
   const profileImageUrl = adminUser?.profile_image_url ?? null;
   const activeCheckIns: HomeCheckIn[] = (checkInsData ?? []) as HomeCheckIn[];
-  const upcomingEvents: HomeEvent[] = (eventsData ?? []) as HomeEvent[];
+  const upcomingEvents: HomeEvent[] = await withEventAuthors(eventsData ?? []);
   const pendingPayments: HomePendingPayment[] = (paymentsData ?? []) as HomePendingPayment[];
   const referrals: HomeReferral[] = (referralsData ?? []) as HomeReferral[];
   const savedDropOffSlot: string | null = (dropOffData as { slot: string } | null)?.slot ?? null;

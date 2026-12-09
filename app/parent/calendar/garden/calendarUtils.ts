@@ -2,6 +2,7 @@
  * Pure helpers for the parent calendar (web). Dates are local `YYYY-MM-DD` strings,
  * matching the mobile `features/calendar/calendarUtils.ts`.
  */
+import type { CalendarEventAuthor } from "@/app/lib/calendar-event-authors";
 import { toYmd } from "@/app/parent/_garden/format";
 
 export type CalendarEvent = {
@@ -25,6 +26,8 @@ export type CalendarEvent = {
   reminder_in_app: boolean;
   reminder_timing: string | null;
   created_by?: string | null;
+  /** Who posted it. Missing on a just-saved event, which is always the viewer's own. */
+  author?: CalendarEventAuthor | null;
 };
 
 export type ProgramKey = "school" | "summer";
