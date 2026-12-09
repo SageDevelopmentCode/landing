@@ -5,7 +5,8 @@
  *   public/assets/a/b 2.JPG -> public/assets-sized/<width>/a/b 2.JPG.webp
  *
  * Runs before `next build`. Results are cached in .next/cache/assets-sized by
- * file contents, so only new or changed photos are processed on later builds.
+ * file contents and WebP quality, so only new or changed photos are processed
+ * on later builds.
  */
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
@@ -20,7 +21,8 @@ const SOURCE = path.join(ROOT, "public", config.sourceDir);
 const OUTPUT = path.join(ROOT, "public", config.outputDir);
 const CACHE = path.join(ROOT, ".next/cache/assets-sized");
 const EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp"]);
-// Bump to throw away cached results when the encoding below changes.
+// Bump when hardcoded encoding changes (rotate, enlargement, WebP format).
+// Quality is already part of the per-photo hash below.
 const VERSION = "1";
 
 async function listImages(dir) {
@@ -37,10 +39,34 @@ async function exists(file) {
   return fs.access(file).then(() => true, () => false);
 }
 
+/** Writes to a temp file and renames it into place, so readers never see a partial file. */
+async function writeAtomic(file, buf) {
+  const tmp = `${file}.${process.pid}.${crypto.randomUUID()}.tmp`;
+  await fs.writeFile(tmp, buf);
+  await fs.rename(tmp, file);
+}
+
+// Identical photos share cache files, so they share one job per content hash.
+const jobs = new Map();
+
 /** Returns the cache file for each width, creating any that are missing. */
 async function processImage(file) {
   const input = await fs.readFile(file);
-  const hash = crypto.createHash("sha1").update(VERSION).update(input).digest("hex");
+  const hash = crypto
+    .createHash("sha1")
+    .update(VERSION)
+    .update(`\0quality:${config.quality}\0`)
+    .update(input)
+    .digest("hex");
+  let job = jobs.get(hash);
+  const created = !job;
+  if (created) jobs.set(hash, (job = makeSizes(hash, input)));
+  const { cached, fresh } = await job;
+  // Only the first copy of a duplicate photo counts as resized.
+  return { cached, fresh: created && fresh };
+}
+
+async function makeSizes(hash, input) {
   const cached = WIDTHS.map((w) => path.join(CACHE, `${hash}-${w}.webp`));
   if ((await Promise.all(cached.map(exists))).every(Boolean)) return { cached, fresh: false };
 
@@ -60,7 +86,7 @@ async function processImage(file) {
       buf = await base.clone().resize({ width: w, withoutEnlargement: true }).webp({ quality: config.quality }).toBuffer();
       if (w >= sourceWidth) atFullSize = buf;
     }
-    await fs.writeFile(cached[i], buf);
+    await writeAtomic(cached[i], buf);
   }
   return { cached, fresh: true };
 }
