@@ -20,6 +20,13 @@ jobs:
 
       - run: npm run lint
 
+      # Resized photo copies (scripts/build-image-sizes.mjs), keyed by file contents.
+      - uses: actions/cache@v4
+        with:
+          path: .next/cache/assets-sized
+          key: assets-sized-${{ hashFiles('public/assets/**', 'app/lib/image-sizes.json', 'scripts/build-image-sizes.mjs') }}
+          restore-keys: assets-sized-
+
       - run: npm run build
         env:
           NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321

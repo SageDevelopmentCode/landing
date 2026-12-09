@@ -20,6 +20,9 @@
 # production
 /build
 
+# resized photo copies, made by scripts/build-image-sizes.mjs at build time
+/public/assets-sized/
+
 # misc
 .DS_Store
 *.pem

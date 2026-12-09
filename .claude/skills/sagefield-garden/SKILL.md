@@ -30,7 +30,7 @@ Warm, playful, premium. It's made for parents of 4–11 year olds: friendly enou
    - Run GSAP only inside `gsap.matchMedia()`. Use `MQ_MOTION` for any motion, and `MQ_DESKTOP_MOTION` (≥1024px + motion OK) for pinned/scrubbed or pointer effects.
    - The markup must render its final, readable state with no JS animation.
    - Below `lg`, swap heavy scroll effects for stacked layouts or a `Marquee` row.
-4. **Images:** use `next/image` with an accurate `sizes`. Use `preload` (not the deprecated `priority`) only for the first hero images.
+4. **Images:** use `next/image` with an accurate `sizes`. Use `preload` (not the deprecated `priority`) only for the first hero images. Put photos in `public/assets`: `npm run build` makes WebP copies of them (`scripts/build-image-sizes.mjs`, served by `app/lib/image-loader.ts`), because Vercel's image service is not used.
 
 ## Getting started on a new page
 ```tsx
