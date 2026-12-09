@@ -28,6 +28,7 @@ import {
   type GardenTint,
 } from "@/components/garden";
 import { getGreeting } from "@/components/HomeHeroHeader";
+import { ParentBadge } from "@/features/calendar/garden/EventAuthor";
 import { NewslettersHomeRail } from "@/features/newsletters/garden/NewslettersHomeRail";
 import { TeacherFavoritesSection } from "@/features/teacher-favorites/garden/TeacherFavoritesSection";
 import { getTeacherColors } from "@/lib/group-by-teacher";
@@ -1324,10 +1325,11 @@ const ac = StyleSheet.create({
 // ─────────────────────────────────────────────────────────────────────────────
 function EventRow({ h, evt }: { h: StaffHome; evt: StaffUpcomingCalendarEvent }) {
   const d = parseYMD(evt.event_date);
+  const fromParent = !!h.eventAuthors[evt.id]?.isParent;
   return (
     <PressableScale
       pressedScale={0.98}
-      accessibilityLabel={`${evt.title}, ${d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}, ${formatEventTime(evt)}`}
+      accessibilityLabel={`${evt.title}, ${d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}, ${formatEventTime(evt)}${fromParent ? ", shared by a parent" : ""}`}
       accessibilityHint="Shows event details"
       onPress={() => {
         h.setSelectedEvent(evt);
@@ -1343,9 +1345,12 @@ function EventRow({ h, evt }: { h: StaffHome; evt: StaffUpcomingCalendarEvent })
         <Text style={ev.title} numberOfLines={2}>
           {evt.title}
         </Text>
-        <Text style={ev.meta}>
-          {d.toLocaleDateString("en-US", { weekday: "short" })} · {formatEventTime(evt)}
-        </Text>
+        <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", columnGap: 6, rowGap: 2 }}>
+          <Text style={ev.meta}>
+            {d.toLocaleDateString("en-US", { weekday: "short" })} · {formatEventTime(evt)}
+          </Text>
+          {fromParent ? <ParentBadge /> : null}
+        </View>
       </View>
       {evt.category ? (
         <View style={[ev.cat, { backgroundColor: evt.color + "22" }]}>

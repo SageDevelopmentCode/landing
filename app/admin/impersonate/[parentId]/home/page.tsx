@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/app/lib/supabase-server";
+import { withEventAuthors } from "@/app/lib/calendar-event-authors";
 import { notFound } from "next/navigation";
 import { resolveEffectiveParentId } from "../../resolveEffectiveParentId";
 import SharedAccessBanner from "@/app/parent/dashboard/SharedAccessBanner";
@@ -94,7 +95,7 @@ export default async function ImpersonateHomePage({
       .schema("calendar")
       .from("events")
       .select(
-        "id, title, event_date, is_all_day, start_time, end_time, color, category"
+        "id, title, event_date, is_all_day, start_time, end_time, color, category, created_by"
       )
       .contains("shared_with", ["Parents"])
       .gte("event_date", todayISO)
@@ -164,7 +165,7 @@ export default async function ImpersonateHomePage({
   }
 
   const activeCheckIns: HomeCheckIn[] = (checkInsData ?? []) as HomeCheckIn[];
-  const upcomingEvents: HomeEvent[] = (eventsData ?? []) as HomeEvent[];
+  const upcomingEvents: HomeEvent[] = await withEventAuthors(eventsData ?? []);
   const pendingPayments: HomePendingPayment[] =
     (paymentsData ?? []) as HomePendingPayment[];
   const referrals: HomeReferral[] = (referralsData ?? []) as HomeReferral[];

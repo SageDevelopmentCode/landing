@@ -8,6 +8,14 @@ export interface WeekEntry {
 
 export const SCHOOL_YEAR_WEEKS: WeekEntry[] = [
   {
+    week: 15,
+    dates: "Nov 30–Dec 4",
+    theme: "City Shapes, Coins & Robot Builders",
+    href: "/highlights/school-year/week-15",
+    coverImage:
+      "/assets/highlights/school_week_fifteen/7986BF28-E392-46AC-AAB0-3EE857729A28.JPG",
+  },
+  {
     week: 13,
     dates: "Nov 9–13",
     theme: "Science Labs, Writing & Race Car Field Friday",

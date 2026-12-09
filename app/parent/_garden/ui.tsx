@@ -136,6 +136,11 @@ export function KidAvatar({
   );
 }
 
+/** Marks something shared by a parent rather than the school. */
+export function ParentBadge() {
+  return <span className="shrink-0 rounded-full bg-[var(--sf-butter)] px-2 py-0.5 text-[11px] font-extrabold text-[#7a5b00]">Parent</span>;
+}
+
 /** Hand-numbered step label used inside sheets: "① choose a child". */
 export function StepLabel({ n, done, children }: { n: number; done?: boolean; children: ReactNode }) {
   return (

@@ -26,6 +26,7 @@ import { StaffAllBirthdaysSheet } from "@/components/StaffAllBirthdaysSheet";
 import { StaffConferenceBookingsSheet } from "@/components/StaffConferenceBookingsSheet";
 import { StaffSchoolDayFoodPrefsSheet } from "@/components/StaffSchoolDayFoodPrefsSheet";
 import { StaffWeekActivityPrefsSheet } from "@/components/StaffWeekActivityPrefsSheet";
+import { EventAuthorRow } from "@/features/calendar/garden/EventAuthor";
 import type { SchoolYearTodayStudent } from "@/lib/school-year-today-students";
 import { Ionicons } from "@expo/vector-icons";
 import {
@@ -871,6 +872,8 @@ function EventSheet({ h, fb }: { h: StaffHome; fb: StaffHomeFeedback }) {
                 <Text style={[ev.primary, { flex: 1 }]}>{evt.location}</Text>
               </View>
             ) : null}
+
+            <EventAuthorRow author={h.eventAuthors[evt.id]} />
 
             {evt.description ? (
               <View style={ev.block}>

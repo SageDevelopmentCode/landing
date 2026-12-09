@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/app/lib/supabase-server";
+import { withEventAuthors } from "@/app/lib/calendar-event-authors";
 import { notFound } from "next/navigation";
 import AdminPreviewBanner from "../../AdminPreviewBanner";
 import DashboardNav from "@/app/parent/dashboard/DashboardNav";
@@ -34,7 +35,7 @@ export default async function ImpersonateCalendarPage({
 
   const fullName = adminUser.full_name ?? null;
   const email = (adminUser.email as string | null) ?? "";
-  const events = eventsData ?? [];
+  const events = await withEventAuthors(eventsData ?? []);
 
   return (
     <div className="bg-welcome-bg min-h-screen flex flex-col">

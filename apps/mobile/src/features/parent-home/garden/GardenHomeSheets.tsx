@@ -14,6 +14,7 @@ import {
   gardenLayout,
   haptic,
 } from "@/components/garden";
+import { EventAuthorRow } from "@/features/calendar/garden/EventAuthor";
 import { isFieldFridayCalendarEvent } from "@/lib/calendar";
 import { Ionicons } from "@expo/vector-icons";
 import {
@@ -153,6 +154,8 @@ export function GardenHomeSheets({ h, fb }: { h: ParentHome; fb: GardenFeedback 
                   <Ionicons name="open-outline" size={14} color={Garden.muted} />
                 </Pressable>
               ) : null}
+
+              <EventAuthorRow author={h.eventAuthors[h.selectedEvent.id]} />
 
               {h.selectedEvent.description ? (
                 <View style={s.eventBlock}>

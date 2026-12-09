@@ -1,6 +1,7 @@
 // Shared parent Home state, data loading and handlers.
 // Moved from (tabs)/home.tsx so the classic Home and the Garden preview
 // variants run exactly the same logic.
+import { useEventAuthors } from "@/features/calendar/useEventAuthors";
 import {
   markFallLeavesPlayed,
   shouldPlayFallLeaves,
@@ -100,6 +101,7 @@ export function useParentHome({ autoPrompts = true }: UseParentHomeOptions = {})
   const [now, setNow] = useState(Date.now());
   const [loading, setLoading] = useState(true);
   const [upcomingEvents, setUpcomingEvents] = useState<CalendarEvent[]>([]);
+  const eventAuthors = useEventAuthors(upcomingEvents);
   const [pendingPayments, setPendingPayments] = useState<
     PendingPaymentPreview[]
   >([]);
@@ -482,7 +484,7 @@ export function useParentHome({ autoPrompts = true }: UseParentHomeOptions = {})
               .schema("calendar")
               .from("events")
               .select(
-                "id,title,event_date,is_all_day,start_time,end_time,color,category,description,location,attachment_links",
+                "id,title,event_date,is_all_day,start_time,end_time,color,category,description,location,attachment_links,created_by",
               )
               .gte("event_date", toYMD(new Date()))
               .order("event_date", { ascending: true })
@@ -1476,6 +1478,7 @@ export function useParentHome({ autoPrompts = true }: UseParentHomeOptions = {})
     teacherNameByStudentId,
     applications,
     upcomingEvents,
+    eventAuthors,
     pendingPayments,
     tuitionLoading,
     paidWeeksByStudent,

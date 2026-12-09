@@ -14,6 +14,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { Platform, StyleSheet, Text, View } from "react-native";
 import { attachmentName, formatEventTime, formatFullDate } from "../calendarUtils";
 import type { ParentCalendar } from "../useParentCalendar";
+import { EventAuthorRow } from "./EventAuthor";
 import type { CalendarFeedback } from "./useCalendarFeedback";
 
 export function EventDetailSheet({ c, fb }: { c: ParentCalendar; fb: CalendarFeedback }) {
@@ -78,6 +79,8 @@ export function EventDetailSheet({ c, fb }: { c: ParentCalendar; fb: CalendarFee
                 <Ionicons name="open-outline" size={14} color={Garden.muted} />
               </PressableScale>
             ) : null}
+
+            <EventAuthorRow author={c.authorOf(evt)} />
 
             {evt.description ? (
               <View style={s.block}>

@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import { ChevronLeft, ChevronRight, ChevronRight as Chevron, Plus, X } from "lucide-react";
 import { Segmented } from "@/app/parent/_garden/tabs";
 import { EmptyState } from "@/app/parent/_garden/states";
-import { SectionHeader, btnCoralSm, cardBase } from "@/app/parent/_garden/ui";
+import { ParentBadge, SectionHeader, btnCoralSm, cardBase } from "@/app/parent/_garden/ui";
 import { fmt12, formatEventTime, toYmd } from "@/app/parent/_garden/format";
 import {
   DOW_LETTER,
@@ -731,7 +731,7 @@ function AgendaRow({ event, mine, onOpen }: { event: CalendarEvent; mine: boolea
               <span aria-hidden="true">{d.toLocaleDateString("en-US", { weekday: "short" })} · </span>
               {formatEventTime(event)}
             </span>
-            {mine ? <span className="sf-hand rounded-full bg-[var(--sf-mint)] px-2 text-[13px] leading-5 text-[var(--sf-sage-deep)]">yours</span> : null}
+            {mine ? <span className="sf-hand rounded-full bg-[var(--sf-mint)] px-2 text-[13px] leading-5 text-[var(--sf-sage-deep)]">yours</span> : event.author?.isParent ? <ParentBadge /> : null}
           </span>
         </span>
         {event.category ? (

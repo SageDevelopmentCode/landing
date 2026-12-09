@@ -5,6 +5,7 @@
 //   • every loader/write reports { ok } instead of failing silently
 //   • a per-student lock (pending) replaces the single global saving lock
 //   • writes take the student explicitly instead of reading selectedStudent
+import { useEventAuthors } from "@/features/calendar/useEventAuthors";
 import type { StaffConferenceBookingsSheetRef } from "@/components/StaffConferenceBookingsSheet";
 import { Activity, getActivities } from "@/lib/activities-actions";
 import {
@@ -194,6 +195,7 @@ export function useStaffHome() {
   const [newslettersLoading, setNewslettersLoading] = useState(true);
   const [newslettersError, setNewslettersError] = useState(false);
   const [upcomingEvents, setUpcomingEvents] = useState<StaffUpcomingCalendarEvent[]>([]);
+  const eventAuthors = useEventAuthors(upcomingEvents);
   const [eventsLoading, setEventsLoading] = useState(true);
   const [eventsError, setEventsError] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<StaffUpcomingCalendarEvent | null>(null);
@@ -443,7 +445,7 @@ export function useStaffHome() {
         .schema("calendar")
         .from("events")
         .select(
-          "id,title,event_date,is_all_day,start_time,end_time,color,category,description,location,attachment_links",
+          "id,title,event_date,is_all_day,start_time,end_time,color,category,description,location,attachment_links,created_by",
         )
         .gte("event_date", todayYmd)
         .order("event_date", { ascending: true })
@@ -1407,6 +1409,7 @@ export function useStaffHome() {
     ptcBookingsSheetRef,
     // events + birthdays
     upcomingEvents,
+    eventAuthors,
     eventsLoading,
     eventsError,
     loadUpcomingEvents,

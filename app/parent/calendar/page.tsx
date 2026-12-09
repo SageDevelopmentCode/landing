@@ -2,6 +2,7 @@ import {
   createServerSupabaseClient,
   createAdminClient,
 } from "@/app/lib/supabase-server";
+import { withEventAuthors } from "@/app/lib/calendar-event-authors";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -61,9 +62,10 @@ export default async function ParentCalendarPage() {
 
   const fullName = adminUser?.full_name ?? null;
   const profileImageUrl = adminUser?.profile_image_url ?? null;
-  const events = eventsData ?? [];
 
   if ((enrolledCheck ?? []).length === 0) redirect("/parent/dashboard");
+
+  const events = await withEventAuthors(eventsData ?? []);
 
   let primaryOwnerName: string | null = null;
   if (isSharedAccess) {

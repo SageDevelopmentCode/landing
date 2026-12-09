@@ -29,6 +29,7 @@ import {
   weekDaysOf,
   weekLabel,
 } from "./calendarUtils";
+import { useEventAuthors } from "./useEventAuthors";
 
 const FETCH_TAG = "parent-calendar-fetch";
 const SELECT =
@@ -291,6 +292,15 @@ export function useParentCalendar({ mode = "parent", fetchErrorTag }: CalendarOp
     [currentUserId, isStaff],
   );
 
+  // ── Authors ────────────────────────────────────────────────────────────────
+  const allEvents = useMemo(() => Object.values(cache).flat(), [cache]);
+  const eventAuthors = useEventAuthors(allEvents);
+  /** Who posted it. Skipped for the parent's own events, which already say so. */
+  const authorOf = useCallback(
+    (evt: CalendarEvent) => (canManage(evt) ? undefined : eventAuthors[evt.id]),
+    [canManage, eventAuthors],
+  );
+
   // ── Back (staff only — the parent calendar is a tab) ──────────────────────
   const backHref = isStaff ? "/(staff)/home" : null;
   const goBack = useCallback(() => {
@@ -417,9 +427,8 @@ export function useParentCalendar({ mode = "parent", fetchErrorTag }: CalendarOp
 
   /** Soonest event on or after today among everything loaded. */
   const nextEvent = useMemo(() => {
-    const all = sortEvents(Object.values(cache).flat());
-    return all.find((e) => e.event_date >= todayYMD) ?? null;
-  }, [cache, todayYMD]);
+    return sortEvents(allEvents).find((e) => e.event_date >= todayYMD) ?? null;
+  }, [allEvents, todayYMD]);
 
   return {
     router,
@@ -463,6 +472,7 @@ export function useParentCalendar({ mode = "parent", fetchErrorTag }: CalendarOp
     register,
     canRegister,
     canManage,
+    authorOf,
     deleteEvent,
     // add / edit
     addSheetRef,
