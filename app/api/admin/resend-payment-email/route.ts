@@ -17,6 +17,7 @@ import {
   buildSupplyFeeConfirmationEmail,
 } from '@/app/lib/zoho'
 import { resolveFridayEmailEvent } from '@/shared/marketing/friday-page-event'
+import { createAdminClient } from '@/app/lib/supabase-server'
 
 export async function POST(request: NextRequest) {
   try {
@@ -438,7 +439,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: emailResult.error ?? 'Email send failed' }, { status: 500 })
     }
 
-    await supabase.schema('email_logs').from('sends').insert({
+    // email_logs is service-role only, so log with the admin client.
+    await createAdminClient().schema('email_logs').from('sends').insert({
       to_address: toAddress,
       subject,
       template,
