@@ -50,10 +50,14 @@ export default function Step5Form({
 
   const { error, setError, isPending, save } = useSaveStep("Step 5");
 
-  const isFormValid =
-    g1SignatureName.trim() !== "" &&
-    g1Signature.trim() !== "" &&
-    (!hasG2 || (g2SignatureName.trim() !== "" && g2Signature.trim() !== ""));
+  // Each answer still needed, so the disabled button can say what's left (editing a name clears its signature).
+  const missing = [
+    g1SignatureName.trim() === "" && "Guardian 1: Printed name",
+    g1Signature.trim() === "" && "Guardian 1: Signature",
+    hasG2 && g2SignatureName.trim() === "" && "Guardian 2: Printed name",
+    hasG2 && g2Signature.trim() === "" && "Guardian 2: Signature",
+  ].filter((m): m is string => typeof m === "string");
+  const isFormValid = missing.length === 0;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -161,6 +165,7 @@ export default function Step5Form({
           <SaveBar
             pending={isPending}
             disabled={!isFormValid}
+            missing={missing}
             error={error}
             label="Submit Application"
             pendingLabel="Submitting..."

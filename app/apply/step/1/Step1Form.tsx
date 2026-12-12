@@ -113,23 +113,23 @@ export default function Step1Form({
   const childAge = childAgeFor({ month: dobMonth, day: dobDay, year: dobYear }, program, dropInProgram);
   const dobInvalid = childAge.state === "invalid";
 
-  const isFormValid =
-    program !== "" &&
-    (program !== "homeschool_drop_in" || dropInProgram !== "") &&
-    childLegalName.trim() !== "" &&
-    dobMonth !== "" &&
-    dobDay !== "" &&
-    dobYear !== "" &&
-    childAge.state === "ok" &&
-    childGrade !== "" &&
-    addressStreet.trim() !== "" &&
-    addressCity.trim() !== "" &&
-    addressState !== "" &&
-    addressZip !== "" &&
-    isHomeschooled !== "" &&
-    (isHomeschooled !== "no" || homeschoolExplanation.trim() !== "") &&
-    previousSchools !== "" &&
-    (previousSchools !== "yes" || previousSchoolsList.trim() !== "");
+  // Each answer still needed, in page order, so the disabled button can say what's left.
+  const missing = [
+    program === "" && "Program",
+    program === "homeschool_drop_in" && dropInProgram === "" && "Drop-in program",
+    childLegalName.trim() === "" && "Child's legal name",
+    (dobMonth === "" || dobDay === "" || dobYear === "" || childAge.state !== "ok") && "Date of birth",
+    childGrade === "" && "Grade level",
+    addressStreet.trim() === "" && "Street address",
+    addressCity.trim() === "" && "City",
+    addressState === "" && "State",
+    addressZip === "" && "Zip",
+    isHomeschooled === "" && "Educated at home?",
+    isHomeschooled === "no" && homeschoolExplanation.trim() === "" && "Where your child goes to school now",
+    previousSchools === "" && "Previously attended schools?",
+    previousSchools === "yes" && previousSchoolsList.trim() === "" && "Previous schools and dates",
+  ].filter((m): m is string => typeof m === "string");
+  const isFormValid = missing.length === 0;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -349,7 +349,7 @@ export default function Step1Form({
             />
             {isHomeschooled === "no" && (
               <FollowUp
-                label="Current educational arrangement"
+                label="Where does your child go to school now?"
                 value={homeschoolExplanation}
                 onChange={setHomeschoolExplanation}
                 placeholder="Please explain current educational arrangement"
@@ -384,6 +384,7 @@ export default function Step1Form({
         <SaveBar
           pending={isPending}
           disabled={!isFormValid}
+          missing={missing}
           error={error}
           note={
             <>
