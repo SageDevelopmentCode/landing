@@ -145,9 +145,12 @@ function GuardianSection({
       />
 
       {onRemove ? (
-        <button type="button" onClick={onRemove} className={`${btnGhostSm} self-start`}>
-          Remove Guardian 2
-        </button>
+        <div>
+          <button type="button" onClick={onRemove} className={btnGhostSm}>
+            Remove Guardian 2
+          </button>
+          <Hint>Not adding a second guardian? Remove this section to continue.</Hint>
+        </div>
       ) : null}
     </FormCard>
   );
@@ -205,21 +208,28 @@ export default function Step2Form({
   );
   const { error, isPending, save } = useSaveStep("Step 2");
 
-  const isGuardianValid = (g: typeof g1) =>
-    g.fullName.trim() !== "" &&
-    g.relationship !== "" &&
-    (g.relationship !== "other" || g.relationshipOther.trim() !== "") &&
-    g.email.trim() !== "" &&
-    g.cellPhone !== "" &&
-    g.preferredContact !== "" &&
-    g.livesWithChild !== "" &&
-    g.hasCustody !== "";
+  // Each answer still needed, in page order, so the disabled button can say what's left.
+  const guardianMissing = (g: typeof g1, who: string) =>
+    [
+      g.fullName.trim() === "" && "Full name",
+      g.relationship === "" && "Relationship",
+      g.relationship === "other" && g.relationshipOther.trim() === "" && "Relationship (please specify)",
+      g.email.trim() === "" && "Email",
+      g.cellPhone === "" && "Cell phone",
+      g.preferredContact === "" && "Preferred contact",
+      g.livesWithChild === "" && "Lives with child?",
+      g.hasCustody === "" && "Has legal custody?",
+    ]
+      .filter((m): m is string => typeof m === "string")
+      .map((m) => `${who}: ${m}`);
 
-  const isFormValid =
-    isGuardianValid(g1) &&
-    (!showG2 || isGuardianValid(g2)) &&
-    hasCustodyOrders !== "" &&
-    (hasCustodyOrders !== "yes" || custodyOrdersDescription.trim() !== "");
+  const missing = [
+    ...guardianMissing(g1, "Guardian 1"),
+    ...(showG2 ? guardianMissing(g2, "Guardian 2") : []),
+    ...(hasCustodyOrders === "" ? ["Custody orders?"] : []),
+    ...(hasCustodyOrders === "yes" && custodyOrdersDescription.trim() === "" ? ["Custody restrictions or orders"] : []),
+  ];
+  const isFormValid = missing.length === 0;
 
   const updateG1 = (field: string, value: string) =>
     setG1((prev) => ({ ...prev, [field]: value }));
@@ -281,7 +291,7 @@ export default function Step2Form({
             Add Guardian 2
           </button>
         ) : (
-          <GuardianSection prefix="g2" label="Guardian 2 (Optional)" data={g2} onChange={updateG2} onRemove={() => setShowG2(false)} />
+          <GuardianSection prefix="g2" label="Guardian 2" data={g2} onChange={updateG2} onRemove={() => setShowG2(false)} />
         )}
 
         <FormCard title="Custody">
@@ -307,7 +317,7 @@ export default function Step2Form({
           </div>
         </FormCard>
 
-        <SaveBar pending={isPending} disabled={!isFormValid} error={error} />
+        <SaveBar pending={isPending} disabled={!isFormValid} missing={missing} error={error} />
       </form>
     </ApplyStepShell>
   );
