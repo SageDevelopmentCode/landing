@@ -90,5 +90,5 @@ export async function saveQuickApplyStep4(formData: {
     console.error('Failed to send notifications:', notifError)
   }
 
-  redirect('/apply/dashboard')
+  redirect('/apply/dashboard?submitted=true')
 }

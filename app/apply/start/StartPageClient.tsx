@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useId, useState, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
-import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowLeft, User, LogIn, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
+import ApplyStepShell from "@/app/apply/_garden/ApplyStepShell";
+import { inputCls } from "@/app/parent/_garden/fields";
+import { btnSheetPrimary, linkSoft } from "@/app/parent/_garden/ui";
 import { loginParent } from "@/app/actions/loginParent";
 import {
   sendPasswordResetEmail,
@@ -16,14 +17,36 @@ import {
 
 type Mode = "choose" | "create" | "login";
 
-const slides = [
-  "/assets/Hero.jpg",
-  "/assets/ImageOne.jpg",
-  "/assets/Stock1.jpg",
-  "/assets/Stock3.jpg",
-  "/assets/Stock4.jpg",
-  "/assets/ImageTwo.jpg",
-];
+const h1Cls = "sf-display text-4xl leading-[1.05] sm:text-5xl";
+const handCls = "sf-hand mb-8 mt-1 text-2xl text-[var(--sf-sage-deep)]";
+const otpCls =
+  "h-14 w-11 rounded-[14px] bg-white text-center text-xl font-extrabold text-[var(--sf-ink)] ring-2 ring-[var(--sf-ink)]/10 transition focus:outline-none focus:ring-[var(--sf-sage)] sm:w-12";
+const errorCls = "mb-6 rounded-[16px] bg-[var(--sf-coral)]/20 px-4 py-3 text-sm font-bold leading-relaxed text-[var(--sf-coral-deep)]";
+const messageCls = "mb-6 rounded-[16px] bg-[var(--sf-mint)]/80 px-4 py-3 text-sm font-bold leading-relaxed text-[var(--sf-sage-deep)]";
+const backCls =
+  "-ml-2 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full px-2 text-sm font-extrabold text-[var(--sf-soft)] transition hover:text-[var(--sf-ink)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)]";
+
+function ChoiceCard({ tint, emoji, title, body, onClick }: { tint: string; emoji: string; title: string; body: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="group flex min-h-20 w-full cursor-pointer items-center gap-4 rounded-[28px] bg-white p-5 text-left shadow-[0_20px_50px_-30px_rgba(43,42,38,0.5)] ring-1 ring-[var(--sf-ink)]/[0.06] transition hover:-translate-y-1 hover:ring-[var(--sf-ink)]/20 focus-visible:-translate-y-1 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)]"
+    >
+      <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-2xl ${tint}`} aria-hidden="true">
+        {emoji}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-lg font-extrabold leading-tight text-[var(--sf-ink)]">{title}</span>
+        <span className="mt-0.5 block text-sm font-semibold text-[var(--sf-soft)]">{body}</span>
+      </span>
+      <span className="text-xl font-extrabold text-[var(--sf-ink)]/40 transition group-hover:translate-x-1 group-hover:text-[var(--sf-ink)]" aria-hidden="true">
+        →
+      </span>
+    </button>
+  );
+}
+
 
 export default function StartPageClient() {
   const searchParams = useSearchParams();
@@ -35,173 +58,23 @@ export default function StartPageClient() {
     setSharedEmail(email);
     setMode("login");
   };
-  const [activeSlide, setActiveSlide] = useState(0);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  const startInterval = () => {
-    if (intervalRef.current) clearInterval(intervalRef.current);
-    intervalRef.current = setInterval(() => {
-      setActiveSlide((prev) => (prev + 1) % slides.length);
-    }, 7000);
-  };
-
-  useEffect(() => {
-    startInterval();
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
-  }, []);
-
-  const handleSelect = (i: number) => {
-    setActiveSlide(i);
-    startInterval();
-  };
-
   return (
-    <div className="flex flex-col lg:flex-row min-h-screen bg-white overflow-hidden">
-      {/* ── Left Brand Panel ── */}
-      <motion.div
-        className="relative lg:w-1/2 h-64 sm:h-80 lg:h-screen flex-shrink-0 overflow-hidden"
-        initial={{ opacity: 0, x: -40 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.7, ease: "easeOut" as const }}
-      >
-        {/* Background slideshow */}
-        <AnimatePresence mode="sync">
-          <motion.img
-            key={activeSlide}
-            src={slides[activeSlide]}
-            alt="Sage Field"
-            className="absolute inset-0 w-full h-full object-cover"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.8 }}
-          />
-        </AnimatePresence>
-        {/* Gradient overlay */}
-        <div className="absolute inset-0 bg-gradient-to-br from-black/50 via-black/20 to-black/10" />
-
-        {/* Back link */}
-        <motion.div
-          className="absolute top-6 left-6 z-20"
-          initial={{ opacity: 0, x: -10 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.3, duration: 0.5 }}
-        >
-          <Link
-            href="/apply"
-            className="flex items-center gap-2 text-white/80 hover:text-white text-sm font-body transition-colors"
-          >
-            <ArrowLeft size={16} />
-            Back to Apply
-          </Link>
-        </motion.div>
-
-        {/* Logo */}
-        <motion.div
-          className="absolute top-6 right-6 z-20"
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2, duration: 0.5 }}
-        >
-          <Image
-            src="/assets/Logo.png"
-            alt="Sage Field"
-            width={80}
-            height={32}
-            className="object-contain"
-          />
-        </motion.div>
-
-        {/* Bottom content — hidden on mobile */}
-        <div className="hidden lg:flex absolute bottom-0 left-0 right-0 z-20 flex-col p-10 gap-6">
-          <motion.span
-            className="inline-block self-start px-4 py-1.5 bg-white/20 backdrop-blur-sm text-white text-xs font-semibold rounded-full"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4, duration: 0.5 }}
-          >
-            Enrolling Now
-          </motion.span>
-
-          <motion.h2
-            className="text-3xl font-bold font-heading text-white leading-snug"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.5, duration: 0.5 }}
-          >
-            A place where curiosity grows.
-          </motion.h2>
-
-          <motion.p
-            className="text-white/75 font-body text-sm leading-relaxed max-w-xs"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.65, duration: 0.5 }}
-          >
-            Small groups, rich learning, and a private microschool built for
-            families who want something better.
-          </motion.p>
-
-          {/* Thumbnail row */}
-          <motion.div
-            className="flex items-center gap-2"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.8, duration: 0.5 }}
-          >
-            {slides.map((src, i) => (
-              <motion.button
-                key={i}
-                onClick={() => handleSelect(i)}
-                whileHover={{ scale: 1.05 }}
-                className={`w-12 h-12 rounded-xl overflow-hidden border-2 flex-shrink-0 transition-all ${
-                  activeSlide === i
-                    ? "scale-105 border-white/60"
-                    : "opacity-60 border-white/30"
-                }`}
-              >
-                <img
-                  src={src}
-                  alt="Sage Field"
-                  className="w-full h-full object-cover"
-                />
-              </motion.button>
-            ))}
-          </motion.div>
-        </div>
-      </motion.div>
-
-      {/* ── Right Auth Panel ── */}
-      <motion.div
-        className="flex-1 flex flex-col items-center justify-center px-6 py-12 sm:px-12 bg-welcome-bg"
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.35, duration: 0.6, ease: "easeOut" as const }}
-      >
-        <div className="w-full max-w-md">
-          <AnimatePresence mode="wait">
-            {mode === "choose" && <ChooseMode key="choose" setMode={setMode} />}
-            {mode === "create" && (
-              <CreateMode
-                key="create"
-                setMode={setMode}
-                onSwitchToLogin={handleSwitchToLogin}
-                refCode={refCode}
-              />
-            )}
-            {mode === "login" && (
-              <LoginMode
-                key={`login-${sharedEmail}`}
-                setMode={setMode}
-                defaultEmail={sharedEmail}
-              />
-            )}
-          </AnimatePresence>
-        </div>
-      </motion.div>
-    </div>
+    <ApplyStepShell
+      tint="mint"
+      photo={{ src: "/assets/ImageThree.jpg", alt: "Three children exploring the ground together outdoors" }}
+      panelTitle="A place where curiosity grows."
+      panelNote="Small groups, rich learning, and a private microschool built for families who want something better."
+      backHref={mode === "choose" ? "/apply" : undefined}
+      backLabel="Back to Apply"
+    >
+      <AnimatePresence mode="wait">
+        {mode === "choose" && <ChooseMode key="choose" setMode={setMode} />}
+        {mode === "create" && (
+          <CreateMode key="create" setMode={setMode} onSwitchToLogin={handleSwitchToLogin} refCode={refCode} />
+        )}
+        {mode === "login" && <LoginMode key={`login-${sharedEmail}`} setMode={setMode} defaultEmail={sharedEmail} />}
+      </AnimatePresence>
+    </ApplyStepShell>
   );
 }
 
@@ -214,49 +87,24 @@ function ChooseMode({ setMode }: { setMode: (m: Mode) => void }) {
       exit={{ opacity: 0, x: -20 }}
       transition={{ duration: 0.3 }}
     >
-      <span className="inline-block px-4 py-1.5 bg-badge-bg text-black text-xs font-semibold rounded-full mb-4 font-body">
-        Get Started
-      </span>
-      <h1 className="text-3xl font-bold font-heading text-gray-800 mb-8">
-        Begin your application
-      </h1>
+      <h1 className={h1Cls}>Begin your application</h1>
+      <p className={handCls}>Get Started</p>
 
-      <div className="flex flex-col gap-4 mb-10">
-        <motion.button
+      <div className="flex flex-col gap-4">
+        <ChoiceCard
+          tint="bg-[var(--sf-mint)]"
+          emoji="🌱"
+          title="Create an account"
+          body="New to Sage Field? Start here."
           onClick={() => setMode("create")}
-          whileHover={{ y: -2 }}
-          className="flex items-center gap-4 p-5 bg-white rounded-2xl border border-gray-200 shadow-sm hover:border-primary hover:shadow-md transition-all cursor-pointer text-left"
-        >
-          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-            <User size={20} className="text-primary" />
-          </div>
-          <div>
-            <p className="font-semibold font-body text-gray-800">
-              Create an account
-            </p>
-            <p className="text-sm text-gray-500 font-body">
-              New to Sage Field? Start here.
-            </p>
-          </div>
-        </motion.button>
-
-        <motion.button
+        />
+        <ChoiceCard
+          tint="bg-[var(--sf-sky)]"
+          emoji="👋"
+          title="Log in to continue"
+          body="Already started? Pick up where you left off."
           onClick={() => setMode("login")}
-          whileHover={{ y: -2 }}
-          className="flex items-center gap-4 p-5 bg-white rounded-2xl border border-gray-200 shadow-sm hover:border-primary hover:shadow-md transition-all cursor-pointer text-left"
-        >
-          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-            <LogIn size={20} className="text-primary" />
-          </div>
-          <div>
-            <p className="font-semibold font-body text-gray-800">
-              Log in to continue
-            </p>
-            <p className="text-sm text-gray-500 font-body">
-              Already started? Pick up where you left off.
-            </p>
-          </div>
-        </motion.button>
+        />
       </div>
     </motion.div>
   );
@@ -274,6 +122,7 @@ function CreateMode({
   onSwitchToLogin: (email: string) => void;
   refCode?: string;
 }) {
+  const fieldId = useId();
   const router = useRouter();
   const [view, setView] = useState<CreateView>("otp-email");
   const [fullName, setFullName] = useState("");
@@ -363,64 +212,60 @@ function CreateMode({
     >
       <button
         onClick={() => view === "otp-code" ? (setView("otp-email"), setOtpDigits(Array(6).fill("")), setError(null)) : setMode("choose")}
-        className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-gray-600 font-body mb-6 cursor-pointer transition-colors"
+        className={backCls}
       >
-        <ArrowLeft size={14} />
-        Back
+        <span aria-hidden="true">←</span> Back
       </button>
 
-      <span className="inline-block px-4 py-1.5 bg-badge-bg text-black text-xs font-semibold rounded-full mb-4 font-body">
-        Create Account
-      </span>
-      <h1 className="text-3xl font-bold font-heading text-gray-800 mb-8">
+      <h1 className={`${h1Cls} mt-4`}>
         {view === "otp-email" ? "Let\u2019s get you set up" : "Check your inbox"}
       </h1>
+      <p className={handCls}>Create Account</p>
 
       {error && (
-        <p
-          className="px-4 py-3 mb-6 rounded-xl text-sm font-body"
-          style={{ backgroundColor: "#F2C6C6", border: "1px solid #E6B7B2", color: "#A55858" }}
-        >
+        <p role="alert" className={errorCls}>
           {error}
         </p>
       )}
 
       {view === "otp-email" ? (
-        <form className="flex flex-col gap-4 mb-6" onSubmit={handleSendOtp}>
-          <p className="text-sm font-body text-gray-500 -mt-4">
+        <form className="mb-6 flex flex-col gap-5" onSubmit={handleSendOtp}>
+          <p className="text-[15px] font-semibold leading-relaxed text-[var(--sf-soft)]">
             We&apos;ll send a 6-digit code to verify your email — no password needed.
           </p>
           <div>
-            <label className="block text-sm font-semibold text-gray-700 font-body mb-1.5">
+            <label htmlFor={`${fieldId}-1`} className="mb-1.5 block text-sm font-extrabold text-[var(--sf-ink)]">
               Full Name
             </label>
             <input
+              id={`${fieldId}-1`}
               type="text"
               placeholder="Jane Smith"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               required
-              className="w-full px-4 py-3 rounded-lg border border-gray-200 font-body text-sm text-gray-800 placeholder:text-gray-400 outline-none focus:border-primary transition-colors"
+              className={inputCls}
             />
           </div>
           <div>
-            <label className="block text-sm font-semibold text-gray-700 font-body mb-1.5">
+            <label htmlFor={`${fieldId}-2`} className="mb-1.5 block text-sm font-extrabold text-[var(--sf-ink)]">
               Email
             </label>
             <input
+              id={`${fieldId}-2`}
               type="email"
               placeholder="jane@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="w-full px-4 py-3 rounded-lg border border-gray-200 font-body text-sm text-gray-800 placeholder:text-gray-400 outline-none focus:border-primary transition-colors"
+              className={inputCls}
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full flex justify-center items-center gap-2 px-8 py-4 bg-primary text-white font-semibold rounded-lg hover:bg-primary-hover transition-colors duration-200 shadow-md hover:shadow-lg font-body cursor-pointer mt-2 disabled:opacity-60 disabled:cursor-not-allowed"
+            className={`${btnSheetPrimary} mt-2`}
           >
             {loading && <Spinner />}
             {loading ? "Sending…" : "Send verification code"}
@@ -429,19 +274,19 @@ function CreateMode({
       ) : (
         <form
           ref={otpFormRef}
-          className="flex flex-col gap-4 mb-6"
+          className="mb-6 flex flex-col gap-5"
           onSubmit={handleVerifyOtp}
         >
-          <p className="text-sm font-body text-gray-500 -mt-4">
+          <p className="text-[15px] font-semibold leading-relaxed text-[var(--sf-soft)]">
             We sent a 6-digit code to{" "}
-            <span className="font-semibold text-gray-700">{otpEmail}</span>.
+            <span className="font-extrabold text-[var(--sf-ink)]">{otpEmail}</span>.
             Check your inbox and enter it below.
           </p>
           <div>
-            <label className="block text-sm font-semibold text-gray-700 font-body mb-3">
+            <p className="mb-3 block text-sm font-extrabold text-[var(--sf-ink)]">
               Verification code
-            </label>
-            <div className="flex justify-center gap-2.5">
+            </p>
+            <div className="flex justify-center gap-2 sm:gap-2.5">
               {otpDigits.map((digit, i) => (
                 <input
                   key={i}
@@ -454,7 +299,8 @@ function CreateMode({
                   onChange={(e) => handleOtpChange(i, e.target.value)}
                   onKeyDown={(e) => handleOtpKeyDown(i, e)}
                   onPaste={i === 0 ? handleOtpPaste : undefined}
-                  className="w-11 h-13 text-center text-lg font-semibold font-body rounded-lg border border-gray-200 text-gray-800 outline-none focus:border-primary transition-colors"
+                  aria-label={`Digit ${i + 1} of 6`}
+                  className={otpCls}
                 />
               ))}
             </div>
@@ -463,7 +309,7 @@ function CreateMode({
           <button
             type="submit"
             disabled={loading}
-            className="w-full flex justify-center items-center gap-2 px-8 py-4 bg-primary text-white font-semibold rounded-lg hover:bg-primary-hover transition-colors duration-200 shadow-md hover:shadow-lg font-body cursor-pointer mt-2 disabled:opacity-60 disabled:cursor-not-allowed"
+            className={`${btnSheetPrimary} mt-2`}
           >
             {loading && <Spinner />}
             {loading ? "Verifying…" : "Verify & Create Account"}
@@ -471,11 +317,11 @@ function CreateMode({
         </form>
       )}
 
-      <p className="text-sm text-center font-body text-gray-500">
+      <p className="text-center text-sm font-semibold text-[var(--sf-soft)]">
         Already have an account?{" "}
         <button
           onClick={() => onSwitchToLogin(email)}
-          className="text-primary hover:underline cursor-pointer font-semibold"
+          className="cursor-pointer rounded-full font-extrabold text-[var(--sf-sage-deep)] underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none"
         >
           Log in
         </button>
@@ -494,6 +340,7 @@ function LoginMode({
   setMode: (m: Mode) => void;
   defaultEmail?: string;
 }) {
+  const fieldId = useId();
   const router = useRouter();
   const [view, setView] = useState<LoginView>("otp-email");
   const [email, setEmail] = useState(defaultEmail);
@@ -636,69 +483,51 @@ function LoginMode({
     >
       <button
         onClick={() => setMode("choose")}
-        className="flex items-center gap-1.5 text-sm text-gray-400 hover:text-gray-600 font-body mb-6 cursor-pointer transition-colors"
+        className={backCls}
       >
-        <ArrowLeft size={14} />
-        Back
+        <span aria-hidden="true">←</span> Back
       </button>
 
-      <span className="inline-block px-4 py-1.5 bg-badge-bg text-black text-xs font-semibold rounded-full mb-4 font-body">
-        {badgeText}
-      </span>
-      <h1 className="text-3xl font-bold font-heading text-gray-800 mb-8">
-        {headingText}
-      </h1>
+      <h1 className={`${h1Cls} mt-4`}>{headingText}</h1>
+      <p className={handCls}>{badgeText}</p>
 
       {error && (
-        <p
-          className="px-4 py-3 mb-6 rounded-xl text-sm font-body"
-          style={{
-            backgroundColor: "#F2C6C6",
-            border: "1px solid #E6B7B2",
-            color: "#A55858",
-          }}
-        >
+        <p role="alert" className={errorCls}>
           {error}
         </p>
       )}
 
       {message && (
-        <p
-          className="px-4 py-3 mb-6 rounded-xl text-sm font-body"
-          style={{
-            backgroundColor: "#CDE8D0",
-            border: "1px solid #BFD8C0",
-            color: "#4A7C59",
-          }}
-        >
+        <p role="status" className={messageCls}>
           {message}
         </p>
       )}
 
       {view === "otp-email" ? (
-        <form className="flex flex-col gap-4 mb-6" onSubmit={handleSendOtp}>
-          <p className="text-sm font-body text-gray-500 -mt-4">
+        <form className="mb-6 flex flex-col gap-5" onSubmit={handleSendOtp}>
+          <p className="text-[15px] font-semibold leading-relaxed text-[var(--sf-soft)]">
             Enter your email and we&apos;ll send a 6-digit code — no password
             needed.
           </p>
           <div>
-            <label className="block text-sm font-semibold text-gray-700 font-body mb-1.5">
+            <label htmlFor={`${fieldId}-3`} className="mb-1.5 block text-sm font-extrabold text-[var(--sf-ink)]">
               Email address
             </label>
             <input
+              id={`${fieldId}-3`}
               type="email"
               placeholder="jane@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="w-full px-4 py-3 rounded-lg border border-gray-200 font-body text-sm text-gray-800 placeholder:text-gray-400 outline-none focus:border-primary transition-colors"
+              className={inputCls}
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full flex justify-center items-center gap-2 px-8 py-4 bg-primary text-white font-semibold rounded-lg hover:bg-primary-hover transition-colors duration-200 shadow-md hover:shadow-lg font-body cursor-pointer mt-2 disabled:opacity-60 disabled:cursor-not-allowed"
+            className={`${btnSheetPrimary} mt-2`}
           >
             {loading && <Spinner />}
             {loading ? "Sending…" : "Send code"}
@@ -711,7 +540,7 @@ function LoginMode({
               setError(null);
               setMessage(null);
             }}
-            className="cursor-pointer text-xs font-body text-gray-400 hover:text-gray-600 transition-colors text-center"
+            className={`${linkSoft} self-center text-[var(--sf-soft)]`}
           >
             Sign in with password instead
           </button>
@@ -719,19 +548,19 @@ function LoginMode({
       ) : view === "otp-code" ? (
         <form
           ref={otpFormRef}
-          className="flex flex-col gap-4 mb-6"
+          className="mb-6 flex flex-col gap-5"
           onSubmit={handleVerifyOtp}
         >
-          <p className="text-sm font-body text-gray-500 -mt-4">
+          <p className="text-[15px] font-semibold leading-relaxed text-[var(--sf-soft)]">
             We sent a 6-digit code to{" "}
-            <span className="font-semibold text-gray-700">{otpEmail}</span>.
+            <span className="font-extrabold text-[var(--sf-ink)]">{otpEmail}</span>.
             Check your inbox and enter it below.
           </p>
           <div>
-            <label className="block text-sm font-semibold text-gray-700 font-body mb-3">
+            <p className="mb-3 block text-sm font-extrabold text-[var(--sf-ink)]">
               Verification code
-            </label>
-            <div className="flex justify-center gap-2.5">
+            </p>
+            <div className="flex justify-center gap-2 sm:gap-2.5">
               {otpDigits.map((digit, i) => (
                 <input
                   key={i}
@@ -746,7 +575,8 @@ function LoginMode({
                   onChange={(e) => handleOtpChange(i, e.target.value)}
                   onKeyDown={(e) => handleOtpKeyDown(i, e)}
                   onPaste={i === 0 ? handleOtpPaste : undefined}
-                  className="w-11 h-13 text-center text-lg font-semibold font-body rounded-lg border border-gray-200 text-gray-800 outline-none focus:border-primary transition-colors"
+                  aria-label={`Digit ${i + 1} of 6`}
+                  className={otpCls}
                 />
               ))}
             </div>
@@ -755,7 +585,7 @@ function LoginMode({
           <button
             type="submit"
             disabled={loading}
-            className="w-full flex justify-center items-center gap-2 px-8 py-4 bg-primary text-white font-semibold rounded-lg hover:bg-primary-hover transition-colors duration-200 shadow-md hover:shadow-lg font-body cursor-pointer mt-2 disabled:opacity-60 disabled:cursor-not-allowed"
+            className={`${btnSheetPrimary} mt-2`}
           >
             {loading && <Spinner />}
             {loading ? "Verifying…" : "Verify code"}
@@ -769,44 +599,46 @@ function LoginMode({
               setError(null);
               setMessage(null);
             }}
-            className="inline-flex items-center gap-1.5 text-sm font-medium font-body text-primary hover:text-primary-hover transition-colors justify-center"
+            className={`${linkSoft} self-center`}
           >
-            <ArrowLeft size={14} />
-            Use a different email
+            <span aria-hidden="true">←</span> Use a different email
           </button>
         </form>
       ) : view === "password" ? (
-        <form className="flex flex-col gap-4 mb-6" onSubmit={handleSubmit}>
+        <form className="mb-6 flex flex-col gap-5" onSubmit={handleSubmit}>
           <div>
-            <label className="block text-sm font-semibold text-gray-700 font-body mb-1.5">
+            <label htmlFor={`${fieldId}-4`} className="mb-1.5 block text-sm font-extrabold text-[var(--sf-ink)]">
               Email
             </label>
             <input
+              id={`${fieldId}-4`}
               type="email"
               placeholder="jane@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="w-full px-4 py-3 rounded-lg border border-gray-200 font-body text-sm text-gray-800 placeholder:text-gray-400 outline-none focus:border-primary transition-colors"
+              className={inputCls}
             />
           </div>
           <div>
-            <label className="block text-sm font-semibold text-gray-700 font-body mb-1.5">
+            <label htmlFor={`${fieldId}-5`} className="mb-1.5 block text-sm font-extrabold text-[var(--sf-ink)]">
               Password
             </label>
             <div className="relative">
               <input
+                id={`${fieldId}-5`}
                 type={showPassword ? "text" : "password"}
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="w-full px-4 py-3 pr-11 rounded-lg border border-gray-200 font-body text-sm text-gray-800 placeholder:text-gray-400 outline-none focus:border-primary transition-colors"
+                className={`${inputCls} pr-12`}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-[var(--sf-soft)] transition hover:text-[var(--sf-ink)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)]"
               >
                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
@@ -818,7 +650,7 @@ function LoginMode({
                 setError(null);
                 setMessage(null);
               }}
-              className="cursor-pointer mt-1.5 text-xs font-body text-primary hover:text-primary-hover transition-colors"
+              className={`${linkSoft} -ml-2 mt-1`}
             >
               Forgot password?
             </button>
@@ -827,7 +659,7 @@ function LoginMode({
           <button
             type="submit"
             disabled={loading}
-            className="w-full px-8 py-4 bg-primary text-white font-semibold rounded-lg hover:bg-primary-hover transition-colors duration-200 shadow-md hover:shadow-lg font-body cursor-pointer mt-2 disabled:opacity-60 disabled:cursor-not-allowed"
+            className={`${btnSheetPrimary} mt-2`}
           >
             {loading ? "Logging in…" : "Log In & View Application"}
           </button>
@@ -839,34 +671,35 @@ function LoginMode({
               setError(null);
               setMessage(null);
             }}
-            className="cursor-pointer text-xs font-body text-gray-400 hover:text-gray-600 transition-colors text-center"
+            className={`${linkSoft} self-center text-[var(--sf-soft)]`}
           >
             Sign in without password
           </button>
         </form>
       ) : (
         <form
-          className="flex flex-col gap-4 mb-6"
+          className="mb-6 flex flex-col gap-5"
           onSubmit={handleForgotSubmit}
         >
           <div>
-            <label className="block text-sm font-semibold text-gray-700 font-body mb-1.5">
+            <label htmlFor={`${fieldId}-6`} className="mb-1.5 block text-sm font-extrabold text-[var(--sf-ink)]">
               Email address
             </label>
             <input
+              id={`${fieldId}-6`}
               type="email"
               placeholder="jane@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
-              className="w-full px-4 py-3 rounded-lg border border-gray-200 font-body text-sm text-gray-800 placeholder:text-gray-400 outline-none focus:border-primary transition-colors"
+              className={inputCls}
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full px-8 py-4 bg-primary text-white font-semibold rounded-lg hover:bg-primary-hover transition-colors duration-200 shadow-md hover:shadow-lg font-body cursor-pointer mt-2 disabled:opacity-60 disabled:cursor-not-allowed"
+            className={`${btnSheetPrimary} mt-2`}
           >
             {loading ? "Sending…" : "Send reset link"}
           </button>
@@ -878,20 +711,19 @@ function LoginMode({
               setError(null);
               setMessage(null);
             }}
-            className="inline-flex items-center gap-1.5 text-sm font-medium font-body text-primary hover:text-primary-hover transition-colors justify-center"
+            className={`${linkSoft} self-center`}
           >
-            <ArrowLeft size={14} />
-            Back to sign in
+            <span aria-hidden="true">←</span> Back to sign in
           </button>
         </form>
       )}
 
       {(view === "otp-email" || view === "password") && (
-        <p className="text-sm text-center font-body text-gray-500">
+        <p className="text-center text-sm font-semibold text-[var(--sf-soft)]">
           Don&apos;t have an account?{" "}
           <button
             onClick={() => setMode("create")}
-            className="text-primary hover:underline cursor-pointer font-semibold"
+            className="cursor-pointer rounded-full font-extrabold text-[var(--sf-sage-deep)] underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none"
           >
             Create one
           </button>

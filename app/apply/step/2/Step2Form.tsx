@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import Link from "next/link";
-import Image from "next/image";
-import { motion } from "framer-motion";
-import { ArrowLeft, Plus } from "lucide-react";
+import { useState } from "react";
+import ApplyStepShell, { APPLY_STEP_LABELS } from "@/app/apply/_garden/ApplyStepShell";
+import { ChoiceGroup, FollowUp, FormCard, Hint, SaveBar, inputCls } from "@/app/apply/_garden/fields";
+import { TextField } from "@/app/parent/_garden/fields";
+import { btnGhostSm } from "@/app/parent/_garden/ui";
 import { saveApplicationStep2 } from "@/app/actions/saveApplicationStep2";
+import { formatInternationalPhone } from "@/app/utils/formatPhone";
+import { useSaveStep } from "@/app/apply/useSaveStep";
 
 type InitialData = {
   g1_full_name?: string | null;
@@ -34,47 +36,15 @@ const relationshipOptions = ["Mother", "Father", "Legal Guardian", "Other"];
 const preferredContactOptions = ["Email", "Text", "Phone Call"];
 const custodyOptions = ["Yes", "No", "Joint"];
 
-function RadioGroup({
-  options,
-  value,
-  onChange,
-}: {
-  options: string[];
-  value: string;
-  onChange: (v: string) => void;
-}) {
-  return (
-    <div className="flex flex-col gap-2">
-      {options.map((option) => (
-        <button
-          key={option}
-          type="button"
-          onClick={() => onChange(option.toLowerCase())}
-          className={`flex items-center gap-3 px-4 py-3 rounded-lg border text-sm font-body text-left transition-all cursor-pointer ${
-            value === option.toLowerCase()
-              ? "border-primary bg-primary/5 text-gray-800"
-              : "border-gray-200 bg-white text-gray-600 hover:border-gray-300"
-          }`}
-        >
-          <span
-            className={`w-4 h-4 rounded-full border-2 flex-shrink-0 transition-colors ${
-              value === option.toLowerCase()
-                ? "border-primary bg-primary"
-                : "border-gray-300"
-            }`}
-          />
-          {option}
-        </button>
-      ))}
-    </div>
-  );
-}
+/** Options are stored lower-cased, as before ("legal guardian", "phone call"). */
+const toChoices = (labels: string[]) => labels.map((l) => ({ value: l.toLowerCase(), label: l }));
 
 function GuardianSection({
   prefix,
   label,
   data,
   onChange,
+  onRemove,
 }: {
   prefix: "g1" | "g2";
   label: string;
@@ -90,133 +60,96 @@ function GuardianSection({
     hasCustody: string;
   };
   onChange: (field: string, value: string) => void;
+  onRemove?: () => void;
 }) {
-  const formatPhone = (value: string) => {
-    const digits = value.replace(/\D/g, "").slice(0, 10);
-    if (digits.length <= 3) return digits;
-    if (digits.length <= 6) return `(${digits.slice(0, 3)}) ${digits.slice(3)}`;
-    return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
-  };
-
   return (
-    <div className="flex flex-col gap-5">
-      <h3 className="text-base font-semibold text-gray-700 font-body border-b border-gray-100 pb-2">
-        {label}
-      </h3>
+    <FormCard title={label}>
+      <TextField
+        label="Full Name"
+        value={data.fullName}
+        onChange={(v) => onChange("fullName", v)}
+        placeholder="Jane Smith"
+        autoComplete={prefix === "g1" ? "name" : "off"}
+      />
 
-      {/* Full Name */}
       <div>
-        <label className="block text-sm font-semibold text-gray-700 font-body mb-1.5">
-          Full Name
-        </label>
-        <input
-          type="text"
-          value={data.fullName}
-          onChange={(e) => onChange("fullName", e.target.value)}
-          placeholder="Jane Smith"
-          className="w-full px-4 py-3 rounded-lg border border-gray-200 font-body text-sm text-gray-800 placeholder:text-gray-400 outline-none focus:border-primary transition-colors bg-white"
-        />
-      </div>
-
-      {/* Relationship */}
-      <div>
-        <label className="block text-sm font-semibold text-gray-700 font-body mb-2">
-          Relationship to Child
-        </label>
-        <RadioGroup
-          options={relationshipOptions}
+        <ChoiceGroup
+          legend="Relationship to Child"
+          options={toChoices(relationshipOptions)}
           value={data.relationship}
           onChange={(v) => onChange("relationship", v)}
+          columns={2}
         />
         {data.relationship === "other" && (
           <input
             type="text"
+            aria-label={`${label}: relationship to child`}
             value={data.relationshipOther}
             onChange={(e) => onChange("relationshipOther", e.target.value)}
             placeholder="Please specify"
-            className="mt-2 w-full px-4 py-3 rounded-lg border border-gray-200 font-body text-sm text-gray-800 placeholder:text-gray-400 outline-none focus:border-primary transition-colors bg-white"
+            className={`${inputCls} mt-3`}
           />
         )}
       </div>
 
-      {/* Email */}
-      <div>
-        <label className="block text-sm font-semibold text-gray-700 font-body mb-1.5">
-          Email
-        </label>
-        <input
-          type="email"
-          value={data.email}
-          onChange={(e) => onChange("email", e.target.value)}
-          placeholder="jane@example.com"
-          className="w-full px-4 py-3 rounded-lg border border-gray-200 font-body text-sm text-gray-800 placeholder:text-gray-400 outline-none focus:border-primary transition-colors bg-white"
+      <TextField
+        label="Email"
+        type="email"
+        value={data.email}
+        onChange={(v) => onChange("email", v)}
+        placeholder="jane@example.com"
+        autoComplete={prefix === "g1" ? "email" : "off"}
+      />
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <TextField
+          label="Cell Phone"
+          type="tel"
+          inputMode="tel"
+          value={data.cellPhone}
+          onChange={(v) => onChange("cellPhone", formatInternationalPhone(v))}
+          placeholder="(555) 000-0000"
+        />
+        <TextField
+          label="Work Phone"
+          optional
+          type="tel"
+          inputMode="tel"
+          value={data.workPhone}
+          onChange={(v) => onChange("workPhone", formatInternationalPhone(v))}
+          placeholder="(555) 000-0000"
         />
       </div>
 
-      {/* Phone row */}
-      <div className="flex gap-3">
-        <div className="flex-1">
-          <label className="block text-sm font-semibold text-gray-700 font-body mb-1.5">
-            Cell Phone
-          </label>
-          <input
-            type="tel"
-            value={data.cellPhone}
-            onChange={(e) => onChange("cellPhone", formatPhone(e.target.value))}
-            placeholder="(555) 000-0000"
-            className="w-full px-4 py-3 rounded-lg border border-gray-200 font-body text-sm text-gray-800 placeholder:text-gray-400 outline-none focus:border-primary transition-colors bg-white"
-          />
-        </div>
-        <div className="flex-1">
-          <label className="block text-sm font-semibold text-gray-700 font-body mb-1.5">
-            Work Phone <span className="font-normal text-gray-400">(optional)</span>
-          </label>
-          <input
-            type="tel"
-            value={data.workPhone}
-            onChange={(e) => onChange("workPhone", formatPhone(e.target.value))}
-            placeholder="(555) 000-0000"
-            className="w-full px-4 py-3 rounded-lg border border-gray-200 font-body text-sm text-gray-800 placeholder:text-gray-400 outline-none focus:border-primary transition-colors bg-white"
-          />
-        </div>
-      </div>
+      <ChoiceGroup
+        legend="Preferred Contact Method"
+        options={toChoices(preferredContactOptions)}
+        value={data.preferredContact}
+        onChange={(v) => onChange("preferredContact", v)}
+        columns={3}
+      />
 
-      {/* Preferred contact */}
-      <div>
-        <label className="block text-sm font-semibold text-gray-700 font-body mb-2">
-          Preferred Contact Method
-        </label>
-        <RadioGroup
-          options={preferredContactOptions}
-          value={data.preferredContact}
-          onChange={(v) => onChange("preferredContact", v)}
-        />
-      </div>
+      <ChoiceGroup
+        legend="Lives with child?"
+        options={toChoices(["Yes", "No"])}
+        value={data.livesWithChild}
+        onChange={(v) => onChange("livesWithChild", v)}
+      />
 
-      {/* Lives with child */}
-      <div>
-        <label className="block text-sm font-semibold text-gray-700 font-body mb-2">
-          Lives with child?
-        </label>
-        <RadioGroup
-          options={["Yes", "No"]}
-          value={data.livesWithChild}
-          onChange={(v) => onChange("livesWithChild", v)}
-        />
-      </div>
+      <ChoiceGroup
+        legend="Has legal custody?"
+        options={toChoices(custodyOptions)}
+        value={data.hasCustody}
+        onChange={(v) => onChange("hasCustody", v)}
+        columns={3}
+      />
 
-      {/* Has custody */}
-      <div>
-        <label className="block text-sm font-semibold text-gray-700 font-body mb-2">
-          Has legal custody?
-        </label>
-        <RadioGroup
-          options={custodyOptions}
-          value={data.hasCustody}
-          onChange={(v) => onChange("hasCustody", v)}
-        />
-      </div>
-    </div>
+      {onRemove ? (
+        <button type="button" onClick={onRemove} className={`${btnGhostSm} self-start`}>
+          Remove Guardian 2
+        </button>
+      ) : null}
+    </FormCard>
   );
 }
 
@@ -270,8 +203,7 @@ export default function Step2Form({
   const [custodyOrdersDescription, setCustodyOrdersDescription] = useState(
     d?.custody_orders_description ?? gp?.custody_orders_description ?? ""
   );
-  const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const { error, isPending, save } = useSaveStep("Step 2");
 
   const isGuardianValid = (g: typeof g1) =>
     g.fullName.trim() !== "" &&
@@ -296,9 +228,8 @@ export default function Step2Form({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-    startTransition(async () => {
-      const result = await saveApplicationStep2({
+    save(() =>
+      saveApplicationStep2({
         g1FullName: g1.fullName,
         g1Relationship: g1.relationship,
         g1RelationshipOther: g1.relationshipOther,
@@ -320,180 +251,64 @@ export default function Step2Form({
         hasCustodyOrders,
         custodyOrdersDescription: hasCustodyOrders === "yes" ? custodyOrdersDescription : "",
         applicationId,
-      });
-      if (result?.error) setError(result.error);
-    });
+      }),
+    );
   };
 
   return (
-    <div className="flex flex-col lg:flex-row min-h-screen lg:h-screen bg-white lg:overflow-hidden">
-      {/* ── Left Brand Panel ── */}
-      <motion.div
-        className="relative lg:w-1/2 h-64 sm:h-80 lg:h-screen lg:sticky lg:top-0 flex-shrink-0 overflow-hidden"
-        initial={{ opacity: 0, x: -40 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.7, ease: "easeOut" as const }}
-      >
-        <img
-          src="/assets/Hero.jpg"
-          alt="Sage Field"
-          className="absolute inset-0 w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-br from-black/50 via-black/40 to-black/10" />
+    <ApplyStepShell
+      step={2}
+      total={5}
+      stepLabels={APPLY_STEP_LABELS}
+      tint="sky"
+      photo={{ src: "/assets/Homeschool3.jpg", alt: "A parent and child reading and writing together at a table" }}
+      panelTitle="Tell us about the parent or guardian."
+      panelNote="We'll use this to keep you informed throughout the application process."
+      backHref={applicationId ? `/apply/step/1?appId=${applicationId}` : "/apply/step/1"}
+      title="Parent & Guardian info"
+      subtitle="Tell us about the adults responsible for this child."
+    >
+      <form className="flex flex-col gap-6" onSubmit={handleSubmit}>
+        <GuardianSection prefix="g1" label="Guardian 1 (Primary Contact)" data={g1} onChange={updateG1} />
 
-        <motion.div
-          className="absolute top-6 left-6 z-20"
-          initial={{ opacity: 0, x: -10 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ delay: 0.3, duration: 0.5 }}
-        >
-          <Link
-            href={applicationId ? `/apply/step/1?appId=${applicationId}` : "/apply/step/1"}
-            className="flex items-center gap-2 text-white/80 hover:text-white text-sm font-body transition-colors"
+        {!showG2 ? (
+          <button
+            type="button"
+            onClick={() => setShowG2(true)}
+            className="flex min-h-14 items-center justify-center gap-2 rounded-[28px] border-2 border-dashed border-[var(--sf-ink)]/15 bg-white/60 px-5 text-sm font-extrabold text-[var(--sf-sage-deep)] transition hover:border-[var(--sf-sage)] hover:bg-[var(--sf-mint)]/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)]"
           >
-            <ArrowLeft size={16} />
-            Back
-          </Link>
-        </motion.div>
+            <span aria-hidden="true" className="text-lg leading-none">+</span>
+            Add Guardian 2
+          </button>
+        ) : (
+          <GuardianSection prefix="g2" label="Guardian 2 (Optional)" data={g2} onChange={updateG2} onRemove={() => setShowG2(false)} />
+        )}
 
-        <motion.div
-          className="absolute top-6 right-6 z-20"
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2, duration: 0.5 }}
-        >
-          <Image
-            src="/assets/Logo.png"
-            alt="Sage Field"
-            width={80}
-            height={32}
-            className="object-contain"
-          />
-        </motion.div>
-
-        <div className="hidden lg:flex absolute bottom-0 left-0 right-0 z-20 flex-col p-10 gap-4">
-          <motion.span
-            className="inline-block self-start px-4 py-1.5 bg-white/20 backdrop-blur-sm text-white text-xs font-semibold rounded-full"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4, duration: 0.5 }}
-          >
-            Step 2 of 3
-          </motion.span>
-          <motion.h2
-            className="text-3xl font-bold font-heading text-white leading-snug"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.5, duration: 0.5 }}
-          >
-            Tell us about the parent or guardian.
-          </motion.h2>
-          <motion.p
-            className="text-white/75 font-body text-sm leading-relaxed max-w-xs"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.65, duration: 0.5 }}
-          >
-            We&apos;ll use this to keep you informed throughout the application process.
-          </motion.p>
-        </div>
-      </motion.div>
-
-      {/* ── Right Form Panel ── */}
-      <motion.div
-        className="flex-1 flex flex-col items-center px-6 py-12 sm:px-12 bg-welcome-bg lg:h-screen lg:overflow-y-auto"
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.35, duration: 0.6, ease: "easeOut" as const }}
-      >
-        <div className="w-full max-w-md">
-          <span className="inline-block px-4 py-1.5 bg-badge-bg text-black text-xs font-semibold rounded-full mb-4 font-body">
-            Application
-          </span>
-          <h1 className="text-3xl font-bold font-heading text-gray-800 mb-2">
-            Parent &amp; Guardian info
-          </h1>
-          <p className="text-sm text-gray-500 font-body mb-8">
-            Tell us about the adults responsible for this child.
-          </p>
-
-          <form className="flex flex-col gap-5" onSubmit={handleSubmit}>
-            {/* Guardian 1 */}
-            <GuardianSection
-              prefix="g1"
-              label="Guardian 1 (Primary Contact)"
-              data={g1}
-              onChange={updateG1}
+        <FormCard title="Custody">
+          <div>
+            <ChoiceGroup
+              legend="Are there any custody orders or restrictions affecting who may pick up or communicate about this child?"
+              options={toChoices(["Yes", "No"])}
+              value={hasCustodyOrders}
+              onChange={setHasCustodyOrders}
             />
-
-            {/* Guardian 2 toggle */}
-            {!showG2 ? (
-              <button
-                type="button"
-                onClick={() => setShowG2(true)}
-                className="flex items-center gap-2 text-sm font-semibold text-primary font-body hover:underline mt-2"
-              >
-                <Plus size={16} />
-                Add Guardian 2
-              </button>
-            ) : (
-              <div className="flex flex-col gap-5">
-                <GuardianSection
-                  prefix="g2"
-                  label="Guardian 2 (Optional)"
-                  data={g2}
-                  onChange={updateG2}
+            {hasCustodyOrders === "yes" && (
+              <>
+                <FollowUp
+                  label="Custody restrictions or orders"
+                  value={custodyOrdersDescription}
+                  onChange={setCustodyOrdersDescription}
+                  placeholder="Describe the custody restrictions or orders..."
+                  rows={4}
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowG2(false)}
-                  className="text-sm text-gray-400 font-body hover:text-gray-600 text-left"
-                >
-                  Remove Guardian 2
-                </button>
-              </div>
+                <Hint>Please also bring a copy of relevant court orders.</Hint>
+              </>
             )}
+          </div>
+        </FormCard>
 
-            {/* Custody Orders */}
-            <div className="flex flex-col gap-3 pt-2 border-t border-gray-100">
-              <label className="block text-sm font-semibold text-gray-700 font-body">
-                Are there any custody orders or restrictions affecting who may pick up or communicate about this child?
-              </label>
-              <RadioGroup
-                options={["Yes", "No"]}
-                value={hasCustodyOrders}
-                onChange={setHasCustodyOrders}
-              />
-              {hasCustodyOrders === "yes" && (
-                <div className="flex flex-col gap-2">
-                  <textarea
-                    value={custodyOrdersDescription}
-                    onChange={(e) => setCustodyOrdersDescription(e.target.value)}
-                    placeholder="Describe the custody restrictions or orders..."
-                    rows={4}
-                    className="w-full px-4 py-3 rounded-lg border border-gray-200 font-body text-sm text-gray-800 placeholder:text-gray-400 outline-none focus:border-primary transition-colors bg-white resize-none"
-                  />
-                  <p className="text-xs text-gray-400 font-body">
-                    Please also bring a copy of relevant court orders.
-                  </p>
-                </div>
-              )}
-            </div>
-
-            {error && (
-              <p className="text-sm text-red-500 font-body">{error}</p>
-            )}
-
-            <button
-              type="submit"
-              disabled={isPending || !isFormValid}
-              className="w-full px-8 py-4 bg-primary text-white font-semibold rounded-lg hover:bg-primary-hover transition-colors duration-200 shadow-md hover:shadow-lg font-body cursor-pointer mt-2 disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              {isPending ? "Saving..." : "Save & Continue"}
-            </button>
-          </form>
-        </div>
-      </motion.div>
-    </div>
+        <SaveBar pending={isPending} disabled={!isFormValid} error={error} />
+      </form>
+    </ApplyStepShell>
   );
 }

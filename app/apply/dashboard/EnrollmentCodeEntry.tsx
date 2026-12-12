@@ -2,7 +2,9 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
+import { GardenDialog } from "@/app/parent/_garden/sheet";
+import { inputCls } from "@/app/parent/_garden/fields";
+import { Spinner, btnSageSm, linkSoft } from "@/app/parent/_garden/ui";
 
 interface Props {
   autoOpen?: boolean;
@@ -58,84 +60,54 @@ export default function EnrollmentCodeEntry({
 
   return (
     <>
-      {/* Inline trigger link in the amber banner */}
       <button
+        type="button"
         onClick={() => setOpen(true)}
-        className="text-sm text-amber-800 underline underline-offset-2 hover:text-amber-900 font-body transition-colors cursor-pointer"
+        className="inline-flex min-h-11 cursor-pointer items-center rounded-full text-sm font-extrabold text-[#5c4500] underline underline-offset-2 transition hover:text-[var(--sf-ink)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)]"
       >
         Have an enrollment code?
       </button>
 
-      {/* Modal */}
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center"
-            onClick={close}
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 8 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 8 }}
-              transition={{ duration: 0.2, ease: "easeOut" as const }}
-              className="bg-white rounded-2xl shadow-xl p-6 w-full max-w-sm mx-4"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {/* Header */}
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-semibold font-heading text-gray-800">
-                  Have an enrollment code?
-                </h2>
-                <button
-                  onClick={close}
-                  className="text-gray-400 hover:text-gray-600 text-lg leading-none"
-                  aria-label="Close"
-                >
-                  ✕
-                </button>
-              </div>
-
-              <p className="text-sm text-gray-500 mt-1 mb-4 font-body">
-                Enter the code you received to access your parent dashboard.
-              </p>
-
-              <form onSubmit={handleSubmit} className="flex gap-2">
-                <input
-                  type="text"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                  placeholder="Enter code…"
-                  disabled={loading}
-                  autoFocus
-                  className="flex-1 px-3 py-2 border border-gray-300 rounded-xl text-sm text-gray-800 placeholder:text-gray-400 font-body focus:outline-none focus:ring-2 focus:ring-amber-300"
-                />
-                <button
-                  type="submit"
-                  disabled={loading || !code.trim()}
-                  className="px-4 py-2 bg-amber-500 text-white rounded-xl text-sm font-semibold font-body hover:bg-amber-600 transition-colors disabled:opacity-50"
-                >
-                  {loading ? "Checking…" : "Submit"}
-                </button>
-              </form>
-
-              {error && (
-                <p className="text-red-500 text-xs font-body mt-2">{error}</p>
-              )}
-
-              <button
-                onClick={close}
-                className="mt-3 text-sm text-gray-400 hover:text-gray-500 font-body transition-colors"
-              >
-                I don&apos;t have a code
-              </button>
-            </motion.div>
-          </motion.div>
+      <GardenDialog open={open} onClose={close} title="Have an enrollment code?">
+        <p className="mt-2 text-[15px] font-semibold leading-relaxed text-[var(--sf-soft)]">
+          Enter the code you received to access your parent dashboard.
+        </p>
+        <form onSubmit={handleSubmit} className="mt-5 flex flex-col gap-3 sm:flex-row">
+          <label htmlFor="enrollment-code" className="sr-only">
+            Enrollment code
+          </label>
+          <input
+            id="enrollment-code"
+            type="text"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            placeholder="Enter code…"
+            disabled={loading}
+            data-autofocus
+            autoComplete="off"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "enrollment-code-error" : undefined}
+            className={`${inputCls} sm:flex-1`}
+          />
+          <button type="submit" disabled={loading || !code.trim()} className={btnSageSm}>
+            {loading ? (
+              <>
+                <Spinner /> Checking…
+              </>
+            ) : (
+              "Submit"
+            )}
+          </button>
+        </form>
+        {error && (
+          <p id="enrollment-code-error" role="alert" className="mt-2 text-[13px] font-bold text-[var(--sf-coral-deep)]">
+            ⚠ {error}
+          </p>
         )}
-      </AnimatePresence>
+        <button type="button" onClick={close} className={`${linkSoft} mt-3 -ml-2 text-[var(--sf-soft)]`}>
+          I don&apos;t have a code
+        </button>
+      </GardenDialog>
     </>
   );
 }

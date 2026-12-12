@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
 import { Dancing_Script } from "next/font/google";
 import { saveQuickApplyStep4 } from "@/app/actions/saveQuickApplyStep4";
+import { useSaveStep } from "@/app/apply/useSaveStep";
 
 const dancingScript = Dancing_Script({
   subsets: ["latin"],
@@ -37,8 +38,7 @@ export default function QuickStep4Form({
   const [g1Signature, setG1Signature] = useState(d?.g1_signature ?? "");
   const [g1SignatureDate] = useState(d?.g1_signature_date ?? todayISO);
 
-  const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const { error, setError, isPending, save } = useSaveStep("Quick Step 4");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,15 +49,14 @@ export default function QuickStep4Form({
       return;
     }
 
-    startTransition(async () => {
-      const result = await saveQuickApplyStep4({
+    save(() =>
+      saveQuickApplyStep4({
         g1SignatureName,
         g1Signature,
         g1SignatureDate,
         applicationId,
-      });
-      if (result?.error) setError(result.error);
-    });
+      }),
+    );
   };
 
   return (
@@ -230,7 +229,7 @@ export default function QuickStep4Form({
               date={g1SignatureDate}
             />
 
-            {error && <p className="text-sm text-red-500 font-body">{error}</p>}
+            {error && <p role="alert" className="text-sm text-red-500 font-body">{error}</p>}
 
             <button
               type="submit"

@@ -93,5 +93,5 @@ export async function saveApplicationStep5(formData: {
     console.error('Failed to send notifications:', notifError)
   }
 
-  redirect('/apply/dashboard')
+  redirect('/apply/dashboard?submitted=true')
 }
