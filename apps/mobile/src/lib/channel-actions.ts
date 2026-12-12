@@ -114,16 +114,7 @@ export async function getChannels(userId: string): Promise<ChannelWithMeta[]> {
       }
 
       const [memberCount, lastMsgRes, unreadRes] = await Promise.all([
-        (async () => {
-          const { data, error } = await supabase.rpc("get_channel_members", { p_channel_id: ch.id });
-          if (!error && data) return (data as any[]).length;
-          const { count } = await supabase
-            .schema("messaging")
-            .from("channel_members")
-            .select("user_id", { count: "exact", head: true })
-            .eq("channel_id", ch.id);
-          return count ?? 0;
-        })(),
+        getChannelMemberCount(ch.id),
         supabase
           .schema("messaging")
           .from("channel_messages")
@@ -514,7 +505,13 @@ export async function getChannelMembers(channelId: string): Promise<ChannelMembe
   }));
 }
 
+// Member count only: get_channel_member_count returns no names, so it works
+// for channels the user has not joined (get_channel_members is limited to
+// members and staff). Falls back to the member list on a database without
+// that RPC yet.
 export async function getChannelMemberCount(channelId: string): Promise<number> {
+  const { data: memberCount, error: countError } = await supabase.rpc("get_channel_member_count", { p_channel_id: channelId });
+  if (!countError && typeof memberCount === "number") return memberCount;
   const { data, error } = await supabase.rpc("get_channel_members", { p_channel_id: channelId });
   if (!error && data) return (data as any[]).length;
   const { count } = await supabase
