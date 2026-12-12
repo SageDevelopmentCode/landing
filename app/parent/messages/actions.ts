@@ -3,6 +3,7 @@
 import { createServerSupabaseClient, createAdminClient } from "@/app/lib/supabase-server";
 import { revalidatePath } from "next/cache";
 import { sendDiscordNotification, createErrorEmbed } from "@/app/lib/discord";
+import { getCaller, callerCanActFor, callerCanAccessConversation } from "@/app/lib/action-auth";
 
 export type ConversationWithMeta = {
   id: string;
@@ -47,6 +48,9 @@ export type MessageRow = {
 };
 
 export async function getConversations(userId: string): Promise<ConversationWithMeta[]> {
+  const caller = await getCaller();
+  if (!caller || !(await callerCanActFor(caller, userId))) return [];
+
   const adminClient = createAdminClient();
 
   const { data, error } = await adminClient.rpc("get_conversations_with_meta", {
@@ -111,6 +115,9 @@ export async function getConversations(userId: string): Promise<ConversationWith
 }
 
 export async function getMessages(conversationId: string): Promise<MessageRow[]> {
+  const caller = await getCaller();
+  if (!caller || !(await callerCanAccessConversation(caller, conversationId))) return [];
+
   const supabase = await createServerSupabaseClient();
 
   const { data, error } = await supabase
@@ -143,6 +150,9 @@ export async function getMessages(conversationId: string): Promise<MessageRow[]>
 export async function getConversationParticipants(
   conversationId: string,
 ): Promise<ConversationParticipant[]> {
+  const caller = await getCaller();
+  if (!caller || !(await callerCanAccessConversation(caller, conversationId))) return [];
+
   const adminClient = createAdminClient();
 
   const { data: participants } = await adminClient
@@ -245,6 +255,10 @@ export async function createConversation(
   currentUserId: string,
   recipientId: string
 ): Promise<string | null> {
+  // Only ever start a conversation as yourself.
+  const caller = await getCaller();
+  if (!caller || caller.id !== currentUserId || !recipientId || recipientId === currentUserId) return null;
+
   const supabase = await createServerSupabaseClient();
   const adminClient = createAdminClient();
 
@@ -310,6 +324,9 @@ export async function createConversation(
 
 export async function searchUsers(query: string, currentUserId: string): Promise<UserSearchResult[]> {
   if (!query.trim()) return [];
+  const caller = await getCaller();
+  if (!caller || !(await callerCanActFor(caller, currentUserId))) return [];
+
   const adminClient = createAdminClient();
 
   const [staffResult, enrolledResult] = await Promise.all([
@@ -396,6 +413,9 @@ export type EnrolledParent = {
 };
 
 export async function getEnrolledParents(currentUserId: string): Promise<EnrolledParent[]> {
+  const caller = await getCaller();
+  if (!caller || !(await callerCanActFor(caller, currentUserId))) return [];
+
   const adminClient = createAdminClient();
 
   const { data: enrolled } = await adminClient
@@ -530,6 +550,10 @@ export async function uploadMessageFile(
 }
 
 export async function markMessagesRead(conversationId: string, userId: string): Promise<void> {
+  const caller = await getCaller();
+  if (!caller || !(await callerCanActFor(caller, userId))) return;
+  if (!(await callerCanAccessConversation(caller, conversationId))) return;
+
   const adminClient = createAdminClient();
   await adminClient
     .schema("messaging")
@@ -555,6 +579,8 @@ export type UserSearchResult = {
 };
 
 export async function getTeachersAndAdmins(): Promise<TeacherOrAdmin[]> {
+  if (!(await getCaller())) return [];
+
   const adminClient = createAdminClient();
   const { data, error } = await adminClient
     .schema("admin")

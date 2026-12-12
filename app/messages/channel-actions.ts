@@ -2,6 +2,7 @@
 
 import { createServerSupabaseClient, createAdminClient } from "@/app/lib/supabase-server";
 import { sendDiscordNotification, createErrorEmbed } from "@/app/lib/discord";
+import { getCaller, callerCanActFor, type Caller } from "@/app/lib/action-auth";
 
 export type ChannelWithMeta = {
   id: string;
@@ -74,7 +75,33 @@ async function isEligibleForDefaultChannel(
   return enrolled.some((a) => !(a.admin_tags ?? []).includes(DONT_INCLUDE_TAG));
 }
 
+/** Same rule as the channel_messages_read RLS policy: members, or anyone for non-default channels. */
+async function callerCanReadChannel(
+  adminClient: ReturnType<typeof createAdminClient>,
+  caller: Caller,
+  channelId: string,
+  asUserId: string
+): Promise<boolean> {
+  if (!channelId) return false;
+  if (caller.isSuperAdmin) return true;
+  const [{ data: ch }, { data: membership }] = await Promise.all([
+    adminClient.schema("messaging").from("channels").select("is_default").eq("id", channelId).maybeSingle(),
+    adminClient
+      .schema("messaging")
+      .from("channel_members")
+      .select("user_id")
+      .eq("channel_id", channelId)
+      .in("user_id", [...new Set([caller.id, asUserId])])
+      .limit(1),
+  ]);
+  if (!ch) return false;
+  return !ch.is_default || (membership?.length ?? 0) > 0;
+}
+
 export async function getChannels(userId: string): Promise<ChannelWithMeta[]> {
+  const caller = await getCaller();
+  if (!caller || !(await callerCanActFor(caller, userId))) return [];
+
   const adminClient = createAdminClient();
 
   const { data, error } = await adminClient.rpc("get_channels_with_meta", {
@@ -125,6 +152,9 @@ export async function getChannels(userId: string): Promise<ChannelWithMeta[]> {
 }
 
 export async function ensureDefaultChannelMembership(userId: string): Promise<void> {
+  const caller = await getCaller();
+  if (!caller || !(await callerCanActFor(caller, userId))) return;
+
   const adminClient = createAdminClient();
 
   if (!(await isEligibleForDefaultChannel(adminClient, userId))) return;
@@ -148,6 +178,10 @@ export async function ensureDefaultChannelMembership(userId: string): Promise<vo
 }
 
 export async function joinChannel(channelId: string, userId: string): Promise<boolean> {
+  // Only join as yourself.
+  const caller = await getCaller();
+  if (!caller || caller.id !== userId) return false;
+
   const adminClient = createAdminClient();
 
   const { data: ch } = await adminClient
@@ -170,6 +204,10 @@ export async function joinChannel(channelId: string, userId: string): Promise<bo
 }
 
 export async function leaveChannel(channelId: string, userId: string): Promise<boolean> {
+  // Only leave as yourself (super admins remove people with removeChannelMember).
+  const caller = await getCaller();
+  if (!caller || caller.id !== userId) return false;
+
   const adminClient = createAdminClient();
 
   // Refuse to leave default channels
@@ -234,7 +272,11 @@ export async function removeChannelMember(channelId: string, targetUserId: strin
 }
 
 export async function getChannelMessages(channelId: string, userId: string): Promise<ChannelMessageRow[]> {
+  const caller = await getCaller();
+  if (!caller || !(await callerCanActFor(caller, userId))) return [];
+
   const adminClient = createAdminClient();
+  if (!(await callerCanReadChannel(adminClient, caller, channelId, userId))) return [];
 
   const { data: msgs, error } = await adminClient
     .schema("messaging")
@@ -365,6 +407,9 @@ export async function sendChannelMessage(
 }
 
 export async function markChannelRead(channelId: string, userId: string): Promise<void> {
+  const caller = await getCaller();
+  if (!caller || !(await callerCanActFor(caller, userId))) return;
+
   const adminClient = createAdminClient();
   await adminClient
     .schema("messaging")
@@ -379,6 +424,10 @@ export async function createChannel(
   description: string | null,
   creatorId: string
 ): Promise<string | null> {
+  // Only staff, and only as themselves.
+  const caller = await getCaller();
+  if (!caller || caller.id !== creatorId) return null;
+
   const adminClient = createAdminClient();
 
   // Verify caller is teacher or admin
@@ -481,6 +530,8 @@ export type ChannelMember = {
 };
 
 export async function getChannelMembers(channelId: string): Promise<ChannelMember[]> {
+  if (!(await getCaller())) return [];
+
   const adminClient = createAdminClient();
   const { data, error } = await adminClient.rpc("get_channel_members", { p_channel_id: channelId });
   if (error || !data) return [];
@@ -490,6 +541,8 @@ export async function getChannelMembers(channelId: string): Promise<ChannelMembe
 export async function getSenderProfile(
   userId: string
 ): Promise<{ full_name: string; profile_image_url: string | null } | null> {
+  if (!(await getCaller())) return null;
+
   const adminClient = createAdminClient();
   const { data } = await adminClient
     .schema("admin")
@@ -581,6 +634,8 @@ export async function getReactionsForMessage(
   messageId: string,
   userId: string
 ): Promise<ReactionSummary[]> {
+  if (!(await getCaller())) return [];
+
   const adminClient = createAdminClient();
   const { data } = await adminClient
     .schema("messaging")

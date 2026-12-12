@@ -1,6 +1,7 @@
 "use server";
 
 import { createAdminClient } from "@/app/lib/supabase-server";
+import { assertSuperAdmin } from "@/app/lib/assertSuperAdmin";
 
 export type ActiveSession = {
   id: string;
@@ -50,6 +51,10 @@ export type DashboardSnapshot = {
 };
 
 export async function getDashboardSnapshot(): Promise<DashboardSnapshot> {
+  // Revenue, tour bookings and every app user's email: super admins only.
+  const auth = await assertSuperAdmin();
+  if (!auth.ok) throw new Error(auth.error);
+
   const admin = createAdminClient();
   const { data, error } = await admin.rpc("get_dashboard_snapshot");
   if (error) throw error;
