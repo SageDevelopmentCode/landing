@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
 import { saveQuickApplyStep3 } from "@/app/actions/saveQuickApplyStep3";
+import { useSaveStep } from "@/app/apply/useSaveStep";
 
 type InitialData = {
   has_medical_conditions?: string | null;
@@ -68,14 +69,12 @@ export default function QuickStep3Form({
   const [hasEmergencyMedications, setHasEmergencyMedications] = useState(d?.has_emergency_medications ?? "");
   const [emergencyMedicationsDescription, setEmergencyMedicationsDescription] = useState(d?.emergency_medications_description ?? "");
 
-  const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const { error, isPending, save } = useSaveStep("Quick Step 3");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-    startTransition(async () => {
-      const result = await saveQuickApplyStep3({
+    save(() =>
+      saveQuickApplyStep3({
         hasMedicalConditions,
         medicalConditionsDescription: hasMedicalConditions === "yes" ? medicalConditionsDescription : "",
         hasAllergies,
@@ -83,9 +82,8 @@ export default function QuickStep3Form({
         hasEmergencyMedications,
         emergencyMedicationsDescription: hasEmergencyMedications === "yes" ? emergencyMedicationsDescription : "",
         applicationId,
-      });
-      if (result?.error) setError(result.error);
-    });
+      }),
+    );
   };
 
   return (
@@ -245,7 +243,7 @@ export default function QuickStep3Form({
             </div>
 
             {error && (
-              <p className="text-sm text-red-500 font-body">{error}</p>
+              <p role="alert" className="text-sm text-red-500 font-body">{error}</p>
             )}
 
             <button

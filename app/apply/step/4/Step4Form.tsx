@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
 import { saveApplicationStep4 } from "@/app/actions/saveApplicationStep4";
+import { useSaveStep } from "@/app/apply/useSaveStep";
 
 type InitialData = {
   learning_style?: string | null;
@@ -32,14 +33,12 @@ export default function Step4Form({
   const [regulationStrategies, setRegulationStrategies] = useState(d?.regulation_strategies ?? "");
   const [activitiesToAvoid, setActivitiesToAvoid] = useState(d?.activities_to_avoid ?? "");
 
-  const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const { error, isPending, save } = useSaveStep("Step 4");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-    startTransition(async () => {
-      const result = await saveApplicationStep4({
+    save(() =>
+      saveApplicationStep4({
         learningStyle,
         strengthsInterests,
         currentChallenges,
@@ -47,9 +46,8 @@ export default function Step4Form({
         regulationStrategies,
         activitiesToAvoid,
         applicationId,
-      });
-      if (result?.error) setError(result.error);
-    });
+      }),
+    );
   };
 
   return (
@@ -230,7 +228,7 @@ export default function Step4Form({
             </div>
 
             {error && (
-              <p className="text-sm text-red-500 font-body">{error}</p>
+              <p role="alert" className="text-sm text-red-500 font-body">{error}</p>
             )}
 
             <button

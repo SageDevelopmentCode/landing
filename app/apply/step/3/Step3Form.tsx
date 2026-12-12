@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
 import { saveApplicationStep3 } from "@/app/actions/saveApplicationStep3";
+import { useSaveStep } from "@/app/apply/useSaveStep";
 
 type InitialData = {
   has_medical_conditions?: string | null;
@@ -88,8 +89,7 @@ export default function Step3Form({
   const [needsAide, setNeedsAide] = useState(d?.needs_aide ?? "");
   const [needsAideDescription, setNeedsAideDescription] = useState(d?.needs_aide_description ?? "");
 
-  const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const { error, isPending, save } = useSaveStep("Step 3");
 
   const toggleHistoryFlag = (flag: string) => {
     setHistoryFlags((prev) =>
@@ -99,9 +99,8 @@ export default function Step3Form({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-    startTransition(async () => {
-      const result = await saveApplicationStep3({
+    save(() =>
+      saveApplicationStep3({
         hasMedicalConditions,
         medicalConditionsDescription: hasMedicalConditions === "yes" ? medicalConditionsDescription : "",
         hasAllergies,
@@ -113,9 +112,8 @@ export default function Step3Form({
         needsAide,
         needsAideDescription: (needsAide === "yes" || needsAide === "not_sure") ? needsAideDescription : "",
         applicationId,
-      });
-      if (result?.error) setError(result.error);
-    });
+      }),
+    );
   };
 
   return (
@@ -345,7 +343,7 @@ export default function Step3Form({
             </div>
 
             {error && (
-              <p className="text-sm text-red-500 font-body">{error}</p>
+              <p role="alert" className="text-sm text-red-500 font-body">{error}</p>
             )}
 
             <button

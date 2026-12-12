@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { ArrowLeft, Plus } from "lucide-react";
 import { saveApplicationStep2 } from "@/app/actions/saveApplicationStep2";
+import { formatInternationalPhone } from "@/app/utils/formatPhone";
+import { useSaveStep } from "@/app/apply/useSaveStep";
 
 type InitialData = {
   g1_full_name?: string | null;
@@ -91,13 +93,6 @@ function GuardianSection({
   };
   onChange: (field: string, value: string) => void;
 }) {
-  const formatPhone = (value: string) => {
-    const digits = value.replace(/\D/g, "").slice(0, 10);
-    if (digits.length <= 3) return digits;
-    if (digits.length <= 6) return `(${digits.slice(0, 3)}) ${digits.slice(3)}`;
-    return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
-  };
-
   return (
     <div className="flex flex-col gap-5">
       <h3 className="text-base font-semibold text-gray-700 font-body border-b border-gray-100 pb-2">
@@ -162,7 +157,7 @@ function GuardianSection({
           <input
             type="tel"
             value={data.cellPhone}
-            onChange={(e) => onChange("cellPhone", formatPhone(e.target.value))}
+            onChange={(e) => onChange("cellPhone", formatInternationalPhone(e.target.value))}
             placeholder="(555) 000-0000"
             className="w-full px-4 py-3 rounded-lg border border-gray-200 font-body text-sm text-gray-800 placeholder:text-gray-400 outline-none focus:border-primary transition-colors bg-white"
           />
@@ -174,7 +169,7 @@ function GuardianSection({
           <input
             type="tel"
             value={data.workPhone}
-            onChange={(e) => onChange("workPhone", formatPhone(e.target.value))}
+            onChange={(e) => onChange("workPhone", formatInternationalPhone(e.target.value))}
             placeholder="(555) 000-0000"
             className="w-full px-4 py-3 rounded-lg border border-gray-200 font-body text-sm text-gray-800 placeholder:text-gray-400 outline-none focus:border-primary transition-colors bg-white"
           />
@@ -270,8 +265,7 @@ export default function Step2Form({
   const [custodyOrdersDescription, setCustodyOrdersDescription] = useState(
     d?.custody_orders_description ?? gp?.custody_orders_description ?? ""
   );
-  const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const { error, isPending, save } = useSaveStep("Step 2");
 
   const isGuardianValid = (g: typeof g1) =>
     g.fullName.trim() !== "" &&
@@ -296,9 +290,8 @@ export default function Step2Form({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-    startTransition(async () => {
-      const result = await saveApplicationStep2({
+    save(() =>
+      saveApplicationStep2({
         g1FullName: g1.fullName,
         g1Relationship: g1.relationship,
         g1RelationshipOther: g1.relationshipOther,
@@ -320,9 +313,8 @@ export default function Step2Form({
         hasCustodyOrders,
         custodyOrdersDescription: hasCustodyOrders === "yes" ? custodyOrdersDescription : "",
         applicationId,
-      });
-      if (result?.error) setError(result.error);
-    });
+      }),
+    );
   };
 
   return (
@@ -481,7 +473,7 @@ export default function Step2Form({
             </div>
 
             {error && (
-              <p className="text-sm text-red-500 font-body">{error}</p>
+              <p role="alert" className="text-sm text-red-500 font-body">{error}</p>
             )}
 
             <button

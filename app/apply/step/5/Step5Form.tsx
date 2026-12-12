@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
 import { Dancing_Script } from "next/font/google";
 import { saveApplicationStep5 } from "@/app/actions/saveApplicationStep5";
+import { useSaveStep } from "@/app/apply/useSaveStep";
 
 const dancingScript = Dancing_Script({
   subsets: ["latin"],
@@ -48,8 +49,7 @@ export default function Step5Form({
   const [g2Signature, setG2Signature] = useState(d?.g2_signature ?? "");
   const [g2SignatureDate] = useState(d?.g2_signature_date ?? todayISO);
 
-  const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const { error, setError, isPending, save } = useSaveStep("Step 5");
 
   const isFormValid =
     g1SignatureName.trim() !== "" &&
@@ -69,8 +69,8 @@ export default function Step5Form({
       return;
     }
 
-    startTransition(async () => {
-      const result = await saveApplicationStep5({
+    save(() =>
+      saveApplicationStep5({
         g1SignatureName,
         g1Signature,
         g1SignatureDate,
@@ -78,9 +78,8 @@ export default function Step5Form({
         g2Signature: hasG2 ? g2Signature : "",
         g2SignatureDate: hasG2 ? g2SignatureDate : "",
         applicationId,
-      });
-      if (result?.error) setError(result.error);
-    });
+      }),
+    );
   };
 
   return (
@@ -265,7 +264,7 @@ export default function Step5Form({
               />
             )}
 
-            {error && <p className="text-sm text-red-500 font-body">{error}</p>}
+            {error && <p role="alert" className="text-sm text-red-500 font-body">{error}</p>}
 
             <button
               type="submit"

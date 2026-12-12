@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
 import { saveApplicationStep1 } from "@/app/actions/saveApplicationStep1";
+import { CHILD_AGE_MESSAGE, cleanAgeInput, isValidAge, wholeAge } from "@/app/apply/childAge";
+import { useSaveStep } from "@/app/apply/useSaveStep";
 import {
   PROGRAM_OPTIONS,
   DROP_IN_PROGRAM_OPTIONS,
@@ -102,8 +104,7 @@ export default function Step1Form({
   const [specialInterests, setSpecialInterests] = useState(
     d?.special_interests ?? "",
   );
-  const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const { error, setError, isPending, save } = useSaveStep("Step 1");
 
   const isFormValid =
     program !== "" &&
@@ -123,18 +124,25 @@ export default function Step1Form({
     previousSchools !== "" &&
     (previousSchools !== "yes" || previousSchoolsList.trim() !== "");
 
+  const ageInvalid = childAge !== "" && !isValidAge(childAge);
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    startTransition(async () => {
-      const result = await saveApplicationStep1({
+    if (ageInvalid) {
+      setError(CHILD_AGE_MESSAGE);
+      document.getElementById("child-age")?.focus();
+      return;
+    }
+    save(() =>
+      saveApplicationStep1({
         program,
         childLegalName,
         preferredName,
         dobMonth,
         dobDay,
         dobYear,
-        childAge,
+        childAge: wholeAge(childAge),
         childGrade,
         addressStreet,
         addressCity,
@@ -148,9 +156,8 @@ export default function Step1Form({
         dropInProgram,
         applicationId,
         refCode: refCode ?? null,
-      });
-      if (result?.error) setError(result.error);
-    });
+      }),
+    );
   };
 
   return (
@@ -398,21 +405,29 @@ export default function Step1Form({
             {/* Age + Grade row */}
             <div className="flex gap-3">
               <div className="flex-1">
-                <label className="block text-sm font-semibold text-gray-700 font-body mb-1.5">
+                <label htmlFor="child-age" className="block text-sm font-semibold text-gray-700 font-body mb-1.5">
                   Age{" "}
                   <span className="font-normal text-gray-400">
                     (as of start date)
                   </span>
                 </label>
                 <input
-                  type="number"
+                  id="child-age"
+                  type="text"
+                  inputMode="numeric"
                   value={childAge}
-                  onChange={(e) => setChildAge(e.target.value)}
+                  onChange={(e) => setChildAge(cleanAgeInput(e.target.value))}
+                  onBlur={() => setChildAge((age) => wholeAge(age))}
                   placeholder="8"
-                  min={1}
-                  max={18}
+                  aria-invalid={ageInvalid}
+                  aria-describedby={ageInvalid ? "child-age-error" : undefined}
                   className="w-full px-4 py-3 rounded-lg border border-gray-200 font-body text-sm text-gray-800 placeholder:text-gray-400 outline-none focus:border-primary transition-colors bg-white"
                 />
+                {ageInvalid && (
+                  <p id="child-age-error" className="mt-1 text-xs text-red-500 font-body">
+                    {CHILD_AGE_MESSAGE}
+                  </p>
+                )}
               </div>
               <div className="flex-1">
                 <label className="block text-sm font-semibold text-gray-700 font-body mb-1.5">
@@ -590,7 +605,7 @@ export default function Step1Form({
               />
             </div>
 
-            {error && <p className="text-sm text-red-500 font-body">{error}</p>}
+            {error && <p role="alert" className="text-sm text-red-500 font-body">{error}</p>}
 
             <p className="text-xs text-gray-400 font-body text-center">
               Applying for more than one child? Complete this application first

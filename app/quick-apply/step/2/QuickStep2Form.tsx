@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
 import { saveQuickApplyStep2 } from "@/app/actions/saveQuickApplyStep2";
+import { formatInternationalPhone } from "@/app/utils/formatPhone";
+import { useSaveStep } from "@/app/apply/useSaveStep";
 
 type InitialData = {
   g1_full_name?: string | null;
@@ -74,13 +76,6 @@ export default function QuickStep2Form({
   const d = initialData;
   const gp = guardianPrefill;
 
-  const formatPhone = (value: string) => {
-    const digits = value.replace(/\D/g, "").slice(0, 10);
-    if (digits.length <= 3) return digits;
-    if (digits.length <= 6) return `(${digits.slice(0, 3)}) ${digits.slice(3)}`;
-    return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
-  };
-
   const [g1FullName, setG1FullName] = useState(
     d?.g1_full_name ?? gp?.g1_full_name ?? accountInfo?.full_name ?? ""
   );
@@ -111,14 +106,12 @@ export default function QuickStep2Form({
   const [custodyOrdersDescription, setCustodyOrdersDescription] = useState(
     d?.custody_orders_description ?? gp?.custody_orders_description ?? ""
   );
-  const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const { error, isPending, save } = useSaveStep("Quick Step 2");
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-    startTransition(async () => {
-      const result = await saveQuickApplyStep2({
+    save(() =>
+      saveQuickApplyStep2({
         g1FullName,
         g1Relationship,
         g1RelationshipOther,
@@ -130,9 +123,8 @@ export default function QuickStep2Form({
         hasCustodyOrders,
         custodyOrdersDescription: hasCustodyOrders === "yes" ? custodyOrdersDescription : "",
         applicationId,
-      });
-      if (result?.error) setError(result.error);
-    });
+      }),
+    );
   };
 
   return (
@@ -289,7 +281,7 @@ export default function QuickStep2Form({
               <input
                 type="tel"
                 value={g1CellPhone}
-                onChange={(e) => setG1CellPhone(formatPhone(e.target.value))}
+                onChange={(e) => setG1CellPhone(formatInternationalPhone(e.target.value))}
                 placeholder="(555) 000-0000"
                 className="w-full px-4 py-3 rounded-lg border border-gray-200 font-body text-sm text-gray-800 placeholder:text-gray-400 outline-none focus:border-primary transition-colors bg-white"
               />
@@ -358,7 +350,7 @@ export default function QuickStep2Form({
             </div>
 
             {error && (
-              <p className="text-sm text-red-500 font-body">{error}</p>
+              <p role="alert" className="text-sm text-red-500 font-body">{error}</p>
             )}
 
             <button
