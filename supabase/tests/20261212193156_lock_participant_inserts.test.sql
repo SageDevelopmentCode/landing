@@ -12,6 +12,11 @@
 -- remove_grantee_from_owner_conversations takes them out of A's threads, as
 -- revokeDashboardAccess does. The probes then try to get back in.
 --
+-- The run fails before any probe if that removal did not drop the grantee
+-- from a real shared thread. A null conversation id would make the read
+-- return zero rows and the rejoin insert fail on its own, so those checks
+-- could pass without the insert restriction.
+--
 -- expect: ERR (must fail), OK (must succeed), EQ (after must equal the value).
 
 DO $outer$
@@ -70,6 +75,13 @@ BEGIN
     AND NOT EXISTS (SELECT 1 FROM messaging.conversation_participants x WHERE x.conversation_id = c.id AND x.user_id = c_grantee)
   ORDER BY EXISTS (SELECT 1 FROM messaging.messages m WHERE m.conversation_id = c.id) DESC
   LIMIT 1;
+
+  -- A null id reads as zero rows and the rejoin insert fails on the null key,
+  -- which matches the expected answers without testing the insert restriction.
+  IF v_a_conv IS NULL OR coalesce(v_removed, 0) < 1 THEN
+    RAISE EXCEPTION 'ROLLED BACK. fixture missing: shared=% removed=% a_conv=% — removed-user checks need a thread remove_grantee_from_owner_conversations actually dropped',
+      coalesce(array_length(v_shared, 1), 0), v_removed, v_a_conv;
+  END IF;
 
   SELECT c.id INTO v_b_target FROM messaging.conversations c
   WHERE NOT EXISTS (
