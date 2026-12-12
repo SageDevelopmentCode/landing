@@ -55,7 +55,7 @@ export function Hint({ id, children }: { id?: string; children: ReactNode }) {
   );
 }
 
-/** A follow-up textarea that appears under a choice ("Please describe…"). Labelled by its placeholder. */
+/** A follow-up textarea that appears under a choice ("Please describe…"), with its own visible label. */
 export function FollowUp({
   label,
   value,
@@ -69,15 +69,19 @@ export function FollowUp({
   placeholder?: string;
   rows?: number;
 }) {
+  const id = useId();
   return (
-    <textarea
-      aria-label={label}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder={placeholder}
-      rows={rows}
-      className={`${inputCls} mt-3 resize-y leading-relaxed`}
-    />
+    <div className="mt-4">
+      <Label htmlFor={id}>{label}</Label>
+      <textarea
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        rows={rows}
+        className={`${inputCls} resize-y leading-relaxed`}
+      />
+    </div>
   );
 }
 
@@ -103,6 +107,7 @@ export function SaveBar({
   label = "Save & Continue",
   pendingLabel = "Saving...",
   note,
+  missing,
 }: {
   pending: boolean;
   disabled: boolean;
@@ -110,8 +115,14 @@ export function SaveBar({
   label?: string;
   pendingLabel?: string;
   note?: ReactNode;
+  /** Plain-word names of the answers still needed, so a disabled button says what's left. */
+  missing?: string[];
 }) {
   const noteId = useId();
+  const missingText =
+    missing && missing.length > 0
+      ? `Still needed: ${missing.slice(0, 3).join(", ")}${missing.length > 3 ? `, and ${missing.length - 3} more` : ""}`
+      : "Finish the questions above to continue.";
   return (
     <div className="flex flex-col gap-4">
       {error ? (
@@ -136,7 +147,9 @@ export function SaveBar({
         )}
       </button>
       {disabled && !pending ? (
-        <p className="text-center text-xs font-bold text-[var(--sf-soft)]/80">Finish the questions above to continue.</p>
+        <p aria-live="polite" className="text-center text-xs font-bold text-[var(--sf-soft)]/80">
+          {missingText}
+        </p>
       ) : null}
     </div>
   );
