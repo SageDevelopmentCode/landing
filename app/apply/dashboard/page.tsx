@@ -25,7 +25,7 @@ export default async function ApplicationDashboard() {
   let apps: Record<string, string | null | boolean>[] = [];
   let fullName: string | null = null;
   let shadowBooking: { shadow_date: string } | null = null;
-  // Suggest a tour or shadow day in "What Happens Next" until the family has booked one.
+  // Suggest a tour or shadow day in "What Happens Next" until the family has booked a tour or paid for a shadow day.
   let hasTour = false;
   let hasShadowDay = false;
   if (user) {
@@ -89,6 +89,7 @@ export default async function ApplicationDashboard() {
           .schema("marketing")
           .from("shadow_day_bookings")
           .select("id", { count: "exact", head: true })
+          .eq("payment_status", "paid")
           .or(emailPattern ? `user_id.eq.${user.id},email.ilike.${JSON.stringify(emailPattern)}` : `user_id.eq.${user.id}`),
       ]);
     hasTour = (tourCount ?? 0) > 0;

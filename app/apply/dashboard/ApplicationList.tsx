@@ -6,6 +6,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { updateApplication } from "@/app/actions/updateApplication";
 import GardenIsland from "@/app/_garden/GardenIsland";
 import GardenSheet from "@/app/parent/_garden/sheet";
+import { useUnsavedGuard } from "@/app/parent/_garden/unsaved";
 import { InlineError, inputCls } from "@/app/parent/_garden/fields";
 import { Spinner, avatarTint, btnGhostSm, btnInkSm, btnSageSm, cardBase, getInitials } from "@/app/parent/_garden/ui";
 import {
@@ -62,6 +63,15 @@ function formatAddress(app: App) {
 
 function childNameOf(app: App) {
   return str(app.preferred_name) ?? str(app.child_legal_name) ?? "—";
+}
+
+/** True when an edit changed a saved value. Empty inputs are stored as null. */
+function draftDiffers(draft: App, saved: App) {
+  const keys = new Set([...Object.keys(draft), ...Object.keys(saved)]);
+  for (const key of keys) {
+    if (draft[key] !== saved[key]) return true;
+  }
+  return false;
 }
 
 /** Status in words (never colour alone). */
@@ -191,6 +201,8 @@ function DetailsSheet({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const dirty = isEditing && draftDiffers(draft, app);
+  const guard = useUnsavedGuard(dirty && !saving);
 
   function handleChange(key: string, value: string) {
     setDraft((prev) => ({ ...prev, [key]: value || null }));
@@ -206,6 +218,15 @@ function DetailsSheet({
   function cancelEdit() {
     setIsEditing(false);
     setSaveError(null);
+  }
+
+  function requestDismiss() {
+    if (saving) return;
+    if (!isEditing) {
+      onClose();
+      return;
+    }
+    guard.confirm(cancelEdit);
   }
 
   async function handleSave() {
@@ -267,15 +288,16 @@ function DetailsSheet({
   );
 
   return (
-    <GardenSheet
-      open={open}
-      onClose={isEditing ? cancelEdit : onClose}
-      title={childNameOf(shown)}
-      icon="🌱"
-      note={isEditing ? "Editing · unsaved changes" : "Application"}
-      footer={footer}
-    >
-      <div className="flex flex-col gap-4">
+    <>
+      <GardenSheet
+        open={open}
+        onClose={requestDismiss}
+        title={childNameOf(shown)}
+        icon="🌱"
+        note={isEditing ? "Editing · unsaved changes" : "Application"}
+        footer={footer}
+      >
+        <div className="flex flex-col gap-4">
         {saveError ? <InlineError>{saveError}</InlineError> : null}
         {saved && !isEditing ? (
           <p role="status" className="rounded-[16px] bg-[var(--sf-mint)]/80 px-4 py-3 text-sm font-bold text-[var(--sf-sage-deep)]">
@@ -437,8 +459,10 @@ function DetailsSheet({
             </Section>
           </>
         )}
-      </div>
-    </GardenSheet>
+        </div>
+      </GardenSheet>
+      {guard.dialog}
+    </>
   );
 }
 
