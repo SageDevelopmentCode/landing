@@ -1,4 +1,4 @@
--- Tests for 20261212180000_fix_messages_rls.sql
+-- Tests for 20261212162520_fix_messages_rls.sql
 --
 -- One DO block that always ends with RAISE EXCEPTION, so everything it does
 -- (the migration, test inserts) is rolled back; results come back in the

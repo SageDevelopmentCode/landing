@@ -1,6 +1,6 @@
--- Tests for 20261212170000_lock_down_secdef_rpcs_2.sql
+-- Tests for 20261212161853_lock_down_secdef_rpcs_2.sql
 --
--- Same harness as 20261212140000_lock_down_secdef_rpcs.test.sql: everything
+-- Same harness as 20261212160440_lock_down_secdef_rpcs.test.sql: everything
 -- runs inside ONE DO block that always ends with RAISE EXCEPTION, so every
 -- change it makes (the migration itself, the probe inventory item, soft
 -- deletes, conversations, profile image updates) is rolled back. The results

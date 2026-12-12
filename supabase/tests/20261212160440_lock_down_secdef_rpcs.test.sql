@@ -1,4 +1,4 @@
--- Tests for 20261212140000_lock_down_secdef_rpcs.sql
+-- Tests for 20261212160440_lock_down_secdef_rpcs.sql
 --
 -- Everything runs inside ONE DO block that always ends with RAISE EXCEPTION,
 -- so every change it makes (the migration itself, conversations created by

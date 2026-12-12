@@ -1,6 +1,6 @@
 -- Lock down the remaining SECURITY DEFINER functions that anon could execute
 -- (Supabase advisor lint anon_security_definer_function_executable, 22 left
--- after 20261212140000_lock_down_secdef_rpcs.sql), and stop signed-in users
+-- after 20261212160440_lock_down_secdef_rpcs.sql), and stop signed-in users
 -- from reading the member list of channels they are not in.
 --
 -- Rules applied (same as the previous lockdown):
@@ -19,7 +19,7 @@
 --     bodies already use schema-qualified names.
 --
 -- Depends on private.is_trusted_server_caller() and private.caller_is_staff()
--- from 20261212140000_lock_down_secdef_rpcs.sql.
+-- from 20261212160440_lock_down_secdef_rpcs.sql.
 
 -- ---------------------------------------------------------------------------
 -- 1. soft_delete_inventory_item: anyone, anon included, could soft-delete any
