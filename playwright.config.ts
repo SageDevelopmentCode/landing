@@ -96,6 +96,11 @@ export default defineConfig({
       testMatch: /household-group-messaging\.spec\.ts/,
     },
     {
+      name: 'server-action-auth',
+      dependencies: ['setup'],
+      testMatch: /server-action-auth\.spec\.ts/,
+    },
+    {
       name: 'admin',
       use: {
         ...devices['Desktop Chrome'],
