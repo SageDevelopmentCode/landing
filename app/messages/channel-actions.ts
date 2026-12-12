@@ -530,12 +530,15 @@ export type ChannelMember = {
 };
 
 export async function getChannelMembers(channelId: string): Promise<ChannelMember[]> {
-  if (!(await getCaller())) return [];
+  if (!channelId) return [];
 
-  const adminClient = createAdminClient();
-  const { data, error } = await adminClient.rpc("get_channel_members", { p_channel_id: channelId });
+  // Run as the signed-in user, not the service role, so get_channel_members
+  // applies its own check: channel members, someone acting for a member
+  // (dashboard grantee), or staff.
+  const supabase = await createServerSupabaseClient();
+  const { data, error } = await supabase.rpc("get_channel_members", { p_channel_id: channelId });
   if (error || !data) return [];
-  return (data as ChannelMember[]) ?? [];
+  return data as ChannelMember[];
 }
 
 export async function getSenderProfile(

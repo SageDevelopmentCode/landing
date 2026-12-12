@@ -272,8 +272,16 @@ ALTER POLICY "staff can soft delete items" ON inventory.items TO authenticated;
 ALTER POLICY super_admin_only_expenses ON budget.expenses TO authenticated;
 ALTER POLICY super_admin_only_income ON budget.income TO authenticated;
 ALTER POLICY super_admin_only_line_items ON budget.line_items TO authenticated;
-ALTER POLICY super_admin_pnl_expense_lines ON budget.pnl_expense_lines TO authenticated;
-ALTER POLICY super_admin_pnl_forecasts ON budget.pnl_forecasts TO authenticated;
-ALTER POLICY super_admin_pnl_revenue_extras ON budget.pnl_revenue_extras TO authenticated;
-ALTER POLICY super_admin_pnl_tuition_rows ON budget.pnl_tuition_rows TO authenticated;
 ALTER POLICY super_admin_only_settings ON budget.settings TO authenticated;
+
+-- budget.pnl_* were created outside migrations (they exist live only), so a
+-- fresh database (local, e2e) doesn't have them: retarget them only if present.
+DO $$
+DECLARE t text;
+BEGIN
+  FOREACH t IN ARRAY ARRAY['pnl_expense_lines', 'pnl_forecasts', 'pnl_revenue_extras', 'pnl_tuition_rows'] LOOP
+    IF to_regclass('budget.' || t) IS NOT NULL THEN
+      EXECUTE format('ALTER POLICY %I ON budget.%I TO authenticated', 'super_admin_' || t, t);
+    END IF;
+  END LOOP;
+END $$;
