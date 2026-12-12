@@ -13,6 +13,8 @@ import EnrollmentCodeEntry from "./EnrollmentCodeEntry";
 import ReviewStatusCard from "./ReviewStatusCard";
 import SubmittedConfetti from "./SubmittedConfetti";
 import HelpWidget from "@/app/parent/components/HelpWidget";
+import PortalShell from "@/app/parent/_garden/PortalShell";
+import { SectionHeader, btnInkSm } from "@/app/parent/_garden/ui";
 
 export default async function ApplicationDashboard() {
   const supabase = await createServerSupabaseClient();
@@ -23,6 +25,9 @@ export default async function ApplicationDashboard() {
   let apps: Record<string, string | null | boolean>[] = [];
   let fullName: string | null = null;
   let shadowBooking: { shadow_date: string } | null = null;
+  // Suggest a tour or shadow day in "What Happens Next" until the family has booked one.
+  let hasTour = false;
+  let hasShadowDay = false;
   if (user) {
     const adminClient = createAdminClient();
 
@@ -48,7 +53,9 @@ export default async function ApplicationDashboard() {
       redirect("/parent/dashboard");
     }
 
-    const [{ data }, { data: adminUser }, { data: booking }] =
+    // Bookings made on the public pages are linked by email, not by account.
+    const emailPattern = (user.email ?? "").replace(/[\\%_]/g, "\\$&");
+    const [{ data }, { data: adminUser }, { data: booking }, { count: tourCount }, { count: shadowCount }] =
       await Promise.all([
         adminClient
           .schema("parent_app")
@@ -69,7 +76,23 @@ export default async function ApplicationDashboard() {
           .order("created_at", { ascending: false })
           .limit(1)
           .single(),
+        emailPattern
+          ? adminClient
+              .schema("marketing")
+              .from("tour_bookings")
+              .select("id", { count: "exact", head: true })
+              .ilike("email", emailPattern)
+              .eq("is_deleted", false)
+              .in("status", ["pending", "confirmed", "completed"])
+          : Promise.resolve({ count: 0 }),
+        adminClient
+          .schema("marketing")
+          .from("shadow_day_bookings")
+          .select("id", { count: "exact", head: true })
+          .or(emailPattern ? `user_id.eq.${user.id},email.ilike.${JSON.stringify(emailPattern)}` : `user_id.eq.${user.id}`),
       ]);
+    hasTour = (tourCount ?? 0) > 0;
+    hasShadowDay = (shadowCount ?? 0) > 0;
     apps = data ?? [];
     if (apps.some((app) => app.status === "enrolled")) {
       redirect("/parent/home");
@@ -107,97 +130,87 @@ export default async function ApplicationDashboard() {
   }
 
   return (
-    <div className="bg-welcome-bg">
+    <div className="bg-[#fff8ef]">
       <div className="min-h-screen flex flex-col">
-      {/* Header */}
-      <header className="bg-white border-b border-gray-100 px-5 py-3 flex items-center justify-between">
-        <Link href="/">
-          <Image
-            src="/assets/Logo.png"
-            alt="Sage Field"
-            width={50}
-            height={24}
-            className="object-contain"
-          />
-        </Link>
-        {user?.email && (
-          <ProfileDropdown email={user.email} fullName={fullName} />
-        )}
-      </header>
+        {/* Header */}
+        <header className="flex items-center justify-between border-b border-black/5 bg-white/70 px-5 py-3 backdrop-blur">
+          <Link href="/">
+            <Image src="/assets/Logo.png" alt="Sage Field" width={50} height={24} className="object-contain" />
+          </Link>
+          {user?.email && <ProfileDropdown email={user.email} fullName={fullName} />}
+        </header>
 
-      <main className="flex-1 max-w-4xl mx-auto px-6 py-12">
-        {/* Confetti on first load after submission */}
-        <Suspense>
-          <SubmittedConfetti />
-        </Suspense>
+        <main className="flex-1">
+          <PortalShell>
+            <div className="mx-auto w-full max-w-6xl px-6 pb-20 pt-8 text-[var(--sf-ink)] sm:pt-12">
+              {/* Confetti on first load after submission */}
+              <Suspense>
+                <SubmittedConfetti />
+              </Suspense>
 
-        {/* Review notice — only shown when at least one app is submitted */}
-        {hasSubmitted && (
-          <div className="bg-amber-50 border border-amber-200 rounded-xl px-5 py-4 mb-6">
-            <p className="text-sm text-amber-800 font-body">
-              <span className="font-semibold">
-                We&apos;re reviewing your application.
-              </span>{" "}
-              Our team will be in touch soon. In the meantime,{" "}
-              <Link
-                href="/"
-                className="underline underline-offset-2 hover:text-amber-900 transition-colors"
-              >
-                learn more about our programs
-              </Link>
-              .
-            </p>
-            <div className="mt-3">
-              <EnrollmentCodeEntry />
-            </div>
-          </div>
-        )}
+              {/* Welcome */}
+              <h1 className="sf-display text-4xl leading-[1.05] sm:text-5xl">Welcome back, {g1Name}.</h1>
+              <p className="mt-3 text-base font-semibold text-[var(--sf-soft)]">{buildSubtitle()}</p>
 
-        {/* Shadow day banner */}
-        {shadowBooking && (
-          <div className="bg-sage-50 border border-sage-200 rounded-xl px-5 py-4 mb-6 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-sage-100 flex items-center justify-center flex-shrink-0">
-                <span className="text-base">🌿</span>
+              <div className="mt-8 flex flex-col gap-4 empty:hidden">
+                {/* Review notice — only shown when at least one app is submitted */}
+                {hasSubmitted && (
+                  <div className="rounded-[6px] bg-[var(--sf-butter)] px-5 py-4 shadow-[0_18px_40px_-24px_rgba(43,42,38,0.45)] sm:max-w-2xl" style={{ rotate: "-0.6deg" }}>
+                    <p className="text-[15px] font-semibold leading-relaxed text-[#5c4500]">
+                      <span className="font-extrabold">We&apos;re reviewing your application.</span> Our team will be in touch soon. In the
+                      meantime,{" "}
+                      <Link href="/" className="font-extrabold underline underline-offset-2 hover:text-[var(--sf-ink)]">
+                        learn more about our programs
+                      </Link>
+                      .
+                    </p>
+                    <div className="mt-2">
+                      <EnrollmentCodeEntry />
+                    </div>
+                  </div>
+                )}
+
+                {/* Shadow day banner */}
+                {shadowBooking && (
+                  <div className="flex flex-col gap-4 rounded-[28px] bg-[var(--sf-mint)]/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-lg" aria-hidden="true">
+                        🌿
+                      </span>
+                      <div>
+                        <p className="text-[15px] font-extrabold">You have an upcoming Shadow Day</p>
+                        <p className="text-sm font-semibold text-[var(--sf-sage-deep)]">
+                          {new Date(shadowBooking.shadow_date + "T00:00:00").toLocaleDateString("en-US", {
+                            weekday: "long",
+                            month: "long",
+                            day: "numeric",
+                            year: "numeric",
+                          })}
+                        </p>
+                      </div>
+                    </div>
+                    <Link href="/shadow-day/dashboard" className={`${btnInkSm} shrink-0`}>
+                      View Details
+                    </Link>
+                  </div>
+                )}
               </div>
-              <div>
-                <p className="text-sm font-semibold text-sage-800 font-body">
-                  You have an upcoming Shadow Day
-                </p>
-                <p className="text-xs text-sage-700 font-body">
-                  {new Date(shadowBooking.shadow_date + "T00:00:00").toLocaleDateString("en-US", {
-                    weekday: "long",
-                    month: "long",
-                    day: "numeric",
-                    year: "numeric",
-                  })}
-                </p>
-              </div>
+
+              {/* Application List */}
+              <section className="mt-12" aria-labelledby="apps-heading">
+                <SectionHeader id="apps-heading" title="My applications" note={inProgressCount > 0 ? "pick up where you left off ✏️" : undefined} />
+                <ApplicationList apps={apps} />
+              </section>
+
+              {/* Progress tracker + what happens next */}
+              {hasSubmitted && (
+                <section className="mt-14" aria-labelledby="next-heading">
+                  <ReviewStatusCard showTour={!hasTour} showShadowDay={!hasShadowDay} />
+                </section>
+              )}
             </div>
-            <Link
-              href="/shadow-day/dashboard"
-              className="text-xs font-semibold text-white bg-sage-600 hover:bg-sage-700 rounded-lg px-3 py-2 font-body transition-colors whitespace-nowrap flex-shrink-0"
-            >
-              View Details
-            </Link>
-          </div>
-        )}
-
-        {/* Welcome */}
-        <div className="mb-10">
-          <h1 className="text-3xl font-bold font-heading text-gray-800 mb-2">
-            Welcome back, {g1Name}.
-          </h1>
-          <p className="text-gray-500 font-body text-sm">{buildSubtitle()}</p>
-        </div>
-
-        {/* Application List */}
-        <ApplicationList apps={apps} />
-
-        {/* Progress tracker + what happens next */}
-        {hasSubmitted && <ReviewStatusCard />}
-
-      </main>
+          </PortalShell>
+        </main>
       </div>
       <Footer />
       <HelpWidget />

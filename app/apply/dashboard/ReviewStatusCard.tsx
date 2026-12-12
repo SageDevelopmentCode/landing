@@ -1,7 +1,8 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { CheckCircle2, ClipboardList, Phone } from "lucide-react";
+import { Reveal } from "@/app/_garden/motion";
+import Link from "next/link";
+import { SectionHeader, btnInkSm, cardBase } from "@/app/parent/_garden/ui";
 
 const TIMELINE_STEPS = [
   { label: "Applied" },
@@ -11,104 +12,133 @@ const TIMELINE_STEPS = [
 
 const NEXT_STEPS = [
   {
-    icon: <CheckCircle2 className="w-4 h-4 text-[#5E7C68]" />,
+    emoji: "✅",
     title: "Application received",
     desc: "Your application is in our system and confirmed.",
   },
   {
-    icon: <ClipboardList className="w-4 h-4 text-[#5E7C68]" />,
+    emoji: "📋",
     title: "Team reviews",
     desc: "Our admissions team is reading through your submission.",
   },
   {
-    icon: <Phone className="w-4 h-4 text-[#5E7C68]" />,
+    emoji: "📞",
     title: "We'll give you a call",
     desc: "Someone from our team will reach out to learn more about your child, answer your questions, and make sure Sage Field is the right fit.",
   },
 ];
 
-export default function ReviewStatusCard() {
+const TINTS = ["bg-[var(--sf-mint)]", "bg-[var(--sf-sky)]", "bg-[var(--sf-peach)]"];
+
+const VISITS = {
+  tour: {
+    emoji: "🏡",
+    tint: "bg-[var(--sf-lav)]",
+    title: "Schedule a tour",
+    desc: "A private 45-minute visit: see the classrooms and outdoor space, meet the team, and ask anything.",
+    cta: "Book a tour",
+    href: "/tour",
+  },
+  shadow: {
+    emoji: "🎒",
+    tint: "bg-[var(--sf-butter)]",
+    title: "Try a shadow day",
+    desc: "A full school day for your child, 9AM to 3PM, with real lessons, outdoor time and lunch with classmates. $20, Monday to Thursday.",
+    cta: "Reserve a shadow day",
+    href: "/shadow",
+  },
+} as const;
+
+export default function ReviewStatusCard({
+  showTour = false,
+  showShadowDay = false,
+}: {
+  /** Families who haven't booked a tour yet. */
+  showTour?: boolean;
+  /** Families who haven't booked a shadow day yet. */
+  showShadowDay?: boolean;
+}) {
+  const visits = [showTour && VISITS.tour, showShadowDay && VISITS.shadow].filter((v) => v !== false);
+  const activeIndex = TIMELINE_STEPS.findIndex((s) => s.active);
   return (
-    <motion.div
-      className="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-hidden mb-6"
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.45, ease: "easeOut", delay: 0.05 }}
-    >
-      {/* Timeline */}
-      <div className="px-6 pt-6 pb-5 border-b border-gray-100">
-        <p className="text-xs font-semibold uppercase tracking-widest text-gray-400 font-body mb-4">
-          Application Progress
-        </p>
-        <div className="flex items-center gap-0">
-          {TIMELINE_STEPS.map((step, i) => (
-            <div key={step.label} className="flex items-center flex-1 last:flex-none">
-              <div className="flex flex-col items-center gap-1.5">
-                <div className="relative flex items-center justify-center">
-                  {step.active ? (
-                    <>
-                      <motion.div
-                        className="absolute w-7 h-7 rounded-full bg-[#2C5F2E]/20"
-                        animate={{ scale: [1, 1.4, 1], opacity: [0.6, 0, 0.6] }}
-                        transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-                      />
-                      <div className="w-4 h-4 rounded-full bg-[#2C5F2E] relative z-10" />
-                    </>
-                  ) : i < TIMELINE_STEPS.findIndex((s) => s.active) ? (
-                    <div className="w-4 h-4 rounded-full bg-[#2C5F2E] flex items-center justify-center">
-                      <svg width="8" height="8" viewBox="0 0 8 8" fill="none" aria-hidden="true">
-                        <path d="M1.5 4l2 2 3-3" stroke="white" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </div>
-                  ) : (
-                    <div className="w-4 h-4 rounded-full border-2 border-gray-200 bg-white" />
-                  )}
-                </div>
-                <span
-                  className={`text-xs font-body whitespace-nowrap ${
-                    step.active ? "text-[#2C5F2E] font-semibold" : i < TIMELINE_STEPS.findIndex((s) => s.active) ? "text-gray-600" : "text-gray-300"
-                  }`}
-                >
-                  {step.label}
-                </span>
+    <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-10">
+      <div>
+        <SectionHeader id="next-heading" title="What Happens Next" />
+        <Reveal className="flex flex-col gap-3" stagger={0.08} y={14}>
+          {NEXT_STEPS.map((step, i) => (
+            <div key={step.title} className={`${cardBase} flex items-start gap-4 p-5`}>
+              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl ${TINTS[i]}`} aria-hidden="true">
+                {step.emoji}
+              </span>
+              <div className="min-w-0">
+                <h3 className="text-base font-extrabold leading-tight">{step.title}</h3>
+                <p className="mt-1 text-sm font-semibold leading-relaxed text-[var(--sf-soft)]">{step.desc}</p>
               </div>
-              {i < TIMELINE_STEPS.length - 1 && (
-                <div
-                  className={`flex-1 h-0.5 mx-1 mb-5 ${
-                    i < TIMELINE_STEPS.findIndex((s) => s.active) ? "bg-[#2C5F2E]/40" : "bg-gray-100"
-                  }`}
-                />
-              )}
             </div>
           ))}
-        </div>
+        </Reveal>
+
+        {visits.length > 0 ? (
+          <div className="mt-8">
+            <p className="sf-hand text-xl text-[var(--sf-sage-deep)]">while you wait, come see us ✏️</p>
+            <Reveal className={`mt-3 grid gap-3 ${visits.length > 1 ? "sm:grid-cols-2" : ""}`} stagger={0.08} y={14}>
+              {visits.map((visit) => (
+                <div key={visit.title} className={`${cardBase} flex flex-col gap-4 p-5`}>
+                  <div className="flex items-start gap-4">
+                    <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl ${visit.tint}`} aria-hidden="true">
+                      {visit.emoji}
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-base font-extrabold leading-tight">{visit.title}</h3>
+                      <p className="mt-1 text-sm font-semibold leading-relaxed text-[var(--sf-soft)]">{visit.desc}</p>
+                    </div>
+                  </div>
+                  <Link href={visit.href} className={`${btnInkSm} mt-auto self-start`}>
+                    {visit.cta} <span aria-hidden="true">→</span>
+                  </Link>
+                </div>
+              ))}
+            </Reveal>
+          </div>
+        ) : null}
       </div>
 
-      {/* What Happens Next */}
-      <div className="px-6 py-5">
-        <p className="text-xs font-semibold uppercase tracking-widest text-gray-400 font-body mb-4">
-          What Happens Next
-        </p>
-        <div className="flex flex-col gap-4">
-          {NEXT_STEPS.map((step, i) => (
-            <motion.div
-              key={step.title}
-              className="flex items-start gap-3"
-              initial={{ opacity: 0, x: -6 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.35, ease: "easeOut", delay: 0.1 + i * 0.07 }}
-            >
-              <div className="mt-0.5 w-8 h-8 rounded-full bg-[#E0EDE2] flex items-center justify-center flex-shrink-0">
-                {step.icon}
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-gray-800 font-body">{step.title}</p>
-                <p className="text-xs text-gray-500 font-body mt-0.5">{step.desc}</p>
-              </div>
-            </motion.div>
-          ))}
-        </div>
+      <div>
+        <SectionHeader title="Application Progress" />
+        <ol className={`${cardBase} flex flex-col gap-0 p-5`}>
+          {TIMELINE_STEPS.map((step, i) => {
+            const done = i < activeIndex;
+            const active = i === activeIndex;
+            return (
+              <li key={step.label} className="relative flex items-center gap-3 py-2.5">
+                {i < TIMELINE_STEPS.length - 1 ? (
+                  <span
+                    className={`absolute left-[13px] top-[34px] h-[calc(100%-20px)] w-0.5 ${done ? "bg-[var(--sf-sage)]" : "bg-[var(--sf-ink)]/10"}`}
+                    aria-hidden="true"
+                  />
+                ) : null}
+                <span
+                  className={`relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${
+                    done
+                      ? "bg-[var(--sf-sage)] text-white"
+                      : active
+                        ? "bg-[var(--sf-butter)] text-[var(--sf-ink)] ring-4 ring-[var(--sf-butter)]/40"
+                        : "bg-white text-[var(--sf-soft)] ring-2 ring-[var(--sf-ink)]/15"
+                  }`}
+                  aria-hidden="true"
+                >
+                  {done ? "✓" : i + 1}
+                </span>
+                <span className={`text-[15px] ${active ? "font-extrabold text-[var(--sf-ink)]" : done ? "font-bold text-[var(--sf-sage-deep)]" : "font-semibold text-[var(--sf-soft)]"}`}>
+                  {step.label}
+                  <span className="sr-only">{done ? " (done)" : active ? " (current step)" : ""}</span>
+                </span>
+                {active ? <span className="sf-hand ml-auto text-lg text-[var(--sf-sage-deep)]" aria-hidden="true">you are here</span> : null}
+              </li>
+            );
+          })}
+        </ol>
       </div>
-    </motion.div>
+    </div>
   );
 }

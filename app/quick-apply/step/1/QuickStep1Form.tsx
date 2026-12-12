@@ -6,7 +6,7 @@ import Image from "next/image";
 import { motion } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
 import { saveQuickApplyStep1 } from "@/app/actions/saveQuickApplyStep1";
-import { CHILD_AGE_MESSAGE, cleanAgeInput, isValidAge, wholeAge } from "@/app/apply/childAge";
+import { childAgeFor } from "@/app/apply/childAge";
 import { useSaveStep } from "@/app/apply/useSaveStep";
 
 const gradeOptions = [
@@ -65,7 +65,6 @@ export default function QuickStep1Form({
   const [dobMonth, setDobMonth] = useState(d?.dob_month ?? "");
   const [dobDay, setDobDay] = useState(d?.dob_day ?? "");
   const [dobYear, setDobYear] = useState(d?.dob_year ?? "");
-  const [childAge, setChildAge] = useState(d?.child_age?.toString() ?? "");
   const [childGrade, setChildGrade] = useState(d?.child_grade ?? "");
   const [addressStreet, setAddressStreet] = useState(d?.address_street ?? "");
   const [addressCity, setAddressCity] = useState(d?.address_city ?? "");
@@ -85,14 +84,16 @@ export default function QuickStep1Form({
   );
   const { error, setError, isPending, save } = useSaveStep("Quick Step 1");
 
-  const ageInvalid = childAge !== "" && !isValidAge(childAge);
+  // Worked out from the date of birth, so there is no age for families to type (or mistype).
+  const childAge = childAgeFor({ month: dobMonth, day: dobDay, year: dobYear }, program, dropInProgram);
+  const dobInvalid = childAge.state === "invalid";
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (ageInvalid) {
-      setError(CHILD_AGE_MESSAGE);
-      document.getElementById("child-age")?.focus();
+    if (dobInvalid) {
+      setError(childAge.message);
+      document.getElementById("dob-month")?.focus();
       return;
     }
     save(() =>
@@ -102,7 +103,7 @@ export default function QuickStep1Form({
         dobMonth,
         dobDay,
         dobYear,
-        childAge: wholeAge(childAge),
+        childAge: childAge.state === "ok" ? String(childAge.age) : "",
         childGrade,
         addressStreet,
         addressCity,
@@ -313,7 +314,10 @@ export default function QuickStep1Form({
               <div className="flex items-center gap-2">
                 <input
                   type="text"
+                  id="dob-month"
                   value={dobMonth}
+                  aria-invalid={dobInvalid}
+                  aria-describedby={dobInvalid ? "dob-error" : undefined}
                   onChange={(e) =>
                     setDobMonth(e.target.value.replace(/\D/g, "").slice(0, 2))
                   }
@@ -325,6 +329,8 @@ export default function QuickStep1Form({
                 <input
                   type="text"
                   value={dobDay}
+                  aria-invalid={dobInvalid}
+                  aria-describedby={dobInvalid ? "dob-error" : undefined}
                   onChange={(e) =>
                     setDobDay(e.target.value.replace(/\D/g, "").slice(0, 2))
                   }
@@ -336,6 +342,8 @@ export default function QuickStep1Form({
                 <input
                   type="text"
                   value={dobYear}
+                  aria-invalid={dobInvalid}
+                  aria-describedby={dobInvalid ? "dob-error" : undefined}
                   onChange={(e) =>
                     setDobYear(e.target.value.replace(/\D/g, "").slice(0, 4))
                   }
@@ -344,34 +352,32 @@ export default function QuickStep1Form({
                   className="w-20 px-4 py-3 rounded-lg border border-gray-200 font-body text-sm text-gray-800 placeholder:text-gray-400 outline-none focus:border-primary transition-colors bg-white text-center"
                 />
               </div>
+              {dobInvalid && (
+                <p id="dob-error" className="mt-1 text-xs text-red-500 font-body">
+                  {childAge.message}
+                </p>
+              )}
             </div>
 
             {/* Age + Grade row */}
             <div className="flex gap-3">
               <div className="flex-1">
-                <label htmlFor="child-age" className="block text-sm font-semibold text-gray-700 font-body mb-1.5">
+                <p id="child-age-label" className="block text-sm font-semibold text-gray-700 font-body mb-1.5">
                   Age{" "}
                   <span className="font-normal text-gray-400">
                     (as of start date)
                   </span>
-                </label>
-                <input
+                </p>
+                <output
                   id="child-age"
-                  type="text"
-                  inputMode="numeric"
-                  value={childAge}
-                  onChange={(e) => setChildAge(cleanAgeInput(e.target.value))}
-                  onBlur={() => setChildAge((age) => wholeAge(age))}
-                  placeholder="8"
-                  aria-invalid={ageInvalid}
-                  aria-describedby={ageInvalid ? "child-age-error" : undefined}
-                  className="w-full px-4 py-3 rounded-lg border border-gray-200 font-body text-sm text-gray-800 placeholder:text-gray-400 outline-none focus:border-primary transition-colors bg-white"
-                />
-                {ageInvalid && (
-                  <p id="child-age-error" className="mt-1 text-xs text-red-500 font-body">
-                    {CHILD_AGE_MESSAGE}
-                  </p>
-                )}
+                  aria-labelledby="child-age-label"
+                  className="block w-full px-4 py-3 rounded-lg border border-gray-200 font-body text-sm text-gray-800 bg-gray-50"
+                >
+                  {childAge.state === "ok" ? childAge.age : "—"}
+                </output>
+                <p className="mt-1 text-xs text-gray-400 font-body">
+                  Filled in from the date of birth.
+                </p>
               </div>
               <div className="flex-1">
                 <label className="block text-sm font-semibold text-gray-700 font-body mb-1.5">
