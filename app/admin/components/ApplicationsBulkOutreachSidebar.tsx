@@ -5,19 +5,36 @@ import AdminSheet, { AdminConfirm } from "../_garden/AdminSheet";
 import { PillTabs } from "@/app/parent/_garden/tabs";
 import { Spinner, btnGhostSm } from "@/app/parent/_garden/ui";
 import { useToast } from "@/app/_garden/toast";
-import { sendBulkOutreachEmail } from "@/app/actions/sendBulkOutreachEmail";
+import {
+  sendBulkOutreachEmail,
+  type BulkOutreachSendResult,
+} from "@/app/actions/sendBulkOutreachEmail";
 import {
   OUTREACH_CATEGORY_LABELS,
   OUTREACH_EMAIL_CATALOG,
   type OutreachEmailCategory,
 } from "@/app/admin/constants/outreachEmails";
 
-type BulkOutreachResult = {
-  sent: number;
-  failed: number;
-  skipped: number;
-  errors: string[];
-};
+type BulkOutreachResult = BulkOutreachSendResult;
+
+const MAX_ERRORS = 10;
+
+function mergeRetryResult(
+  previous: BulkOutreachResult,
+  retry: BulkOutreachResult,
+): BulkOutreachResult {
+  const retrySucceeded = retry.failedIds.length === 0;
+  return {
+    sent: previous.sent + retry.sent,
+    failed: retry.failed,
+    skipped: previous.skipped + retry.skipped,
+    errors: (retrySucceeded ? retry.errors : [...previous.errors, ...retry.errors]).slice(
+      0,
+      MAX_ERRORS,
+    ),
+    failedIds: retry.failedIds,
+  };
+}
 
 export function ApplicationsBulkOutreachSidebar({
   isOpen,
@@ -47,50 +64,69 @@ export function ApplicationsBulkOutreachSidebar({
     setPending({ id: emailId, label });
   };
 
-  const sendConfirmed = async (emailId: string, label: string) => {
+  const sendConfirmed = async (
+    emailId: string,
+    label: string,
+    applicationIds: string[] = Array.from(selectedAppIds),
+    previous: BulkOutreachResult | null = null,
+  ) => {
     setPending(null);
-    if (selectedCount === 0 || sendingEmailId) return;
-    const count = selectedCount;
-    const noun = `application${count === 1 ? "" : "s"}`;
+    if (applicationIds.length === 0 || sendingEmailId) return;
 
     setSendingEmailId(emailId);
-    setResult(null);
+    if (!previous) setResult(null);
 
     try {
       const response = await sendBulkOutreachEmail({
         emailKey: emailId,
-        applicationIds: Array.from(selectedAppIds),
+        applicationIds,
       });
-      setResult(response);
-      if (response.failed > 0 || response.sent === 0) {
+      const next = previous ? mergeRetryResult(previous, response) : response;
+      setResult(next);
+      if (next.failedIds.length > 0) {
         toast.show({
           tone: "error",
-          title: `${label} · ${response.sent} sent, ${response.failed} failed`,
-          message: response.errors[0] ?? `${response.skipped} skipped`,
-          action: { label: "Try again", onClick: () => void sendConfirmed(emailId, label) },
+          title: `${label} · ${next.sent} sent, ${next.failed} failed`,
+          message: next.errors[0] ?? `${next.skipped} skipped`,
+          action: {
+            label: "Try again",
+            onClick: () => void sendConfirmed(emailId, label, next.failedIds, next),
+          },
+        });
+      } else if (next.sent === 0) {
+        toast.show({
+          tone: "error",
+          title: `${label} · ${next.sent} sent, ${next.failed} failed`,
+          message: next.errors[0] ?? `${next.skipped} skipped`,
         });
       } else {
+        const noun = `application${next.sent === 1 ? "" : "s"}`;
         toast.show({
           tone: "success",
-          title: `${label} sent · ${response.sent} ${noun}`,
-          message: response.skipped > 0 ? `${response.skipped} skipped` : undefined,
+          title: `${label} sent · ${next.sent} ${noun}`,
+          message: next.skipped > 0 ? `${next.skipped} skipped` : undefined,
         });
       }
-      if (response.sent > 0 && response.failed === 0) {
+      if (next.sent > 0 && next.failed === 0) {
         onClearSelection();
       }
     } catch (err) {
+      const retryIds = previous?.failedIds.length ? previous.failedIds : applicationIds;
       toast.show({
         tone: "error",
         title: `Couldn't send ${label}`,
         message: String(err),
-        action: { label: "Try again", onClick: () => void sendConfirmed(emailId, label) },
+        action: {
+          label: "Try again",
+          onClick: () => void sendConfirmed(emailId, label, retryIds, previous),
+        },
       });
       setResult({
-        sent: 0,
-        failed: selectedCount,
-        skipped: 0,
+        sent: previous?.sent ?? 0,
+        failed: retryIds.length,
+        skipped: previous?.skipped ?? 0,
         errors: [String(err)],
+        failedIds: retryIds,
       });
     } finally {
       setSendingEmailId(null);

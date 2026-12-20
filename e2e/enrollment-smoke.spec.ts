@@ -322,14 +322,24 @@ test('@admin can switch application views without errors', async ({ page }) => {
   await page.goto('/admin/applications')
   await expect(page.getByRole('heading', { name: 'Applications' })).toBeVisible()
 
-  await page.getByRole('button', { name: 'Board', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Board', exact: true })).toBeVisible()
+  const viewSwitch = page.getByRole('radiogroup', { name: 'View' })
+  await expect(viewSwitch.getByRole('radio', { name: 'Table', exact: true })).toBeChecked()
 
-  await page.getByRole('button', { name: 'Pipeline', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Applications' })).toBeVisible()
+  await viewSwitch.getByRole('radio', { name: 'Board', exact: true }).click()
+  await expect(viewSwitch.getByRole('radio', { name: 'Board', exact: true })).toBeChecked()
+  await expect(page.getByRole('region', { name: 'Applications board' })).toBeVisible()
 
-  await page.getByRole('button', { name: 'Table', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Table', exact: true })).toBeVisible()
+  await viewSwitch.getByRole('radio', { name: 'Pipeline', exact: true }).click()
+  await expect(viewSwitch.getByRole('radio', { name: 'Pipeline', exact: true })).toBeChecked()
+  await expect(
+    page.getByRole('region', { name: 'Enrollment pipeline' }).or(
+      page.getByText('No applications currently enrolling'),
+    ),
+  ).toBeVisible()
+
+  await viewSwitch.getByRole('radio', { name: 'Table', exact: true }).click()
+  await expect(viewSwitch.getByRole('radio', { name: 'Table', exact: true })).toBeChecked()
+  await expect(page.getByRole('table', { name: 'Applications' })).toBeVisible()
 
   assertNoPageErrors(errors)
 })

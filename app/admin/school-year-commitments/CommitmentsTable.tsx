@@ -31,6 +31,7 @@ function Contact({ row, wrap = false }: { row: Commitment; wrap?: boolean }) {
   if (row.contact_method === "email") {
     return row.email ? (
       <a
+        data-row-stop
         href={`mailto:${row.email}`}
         title={row.email}
         className={`relative z-[1] font-bold text-[var(--sf-sage-deep)] underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-mint)] rounded ${wrap ? "break-all" : "block truncate"}`}

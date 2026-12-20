@@ -203,6 +203,14 @@ function Dash() {
 }
 
 export default function ApplicationsPage() {
+  return (
+    <AdminPage width="wide">
+      <ApplicationsContent />
+    </AdminPage>
+  )
+}
+
+function ApplicationsContent() {
   const [applications, setApplications] = useState<Application[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [selectedApp, setSelectedApp] = useState<Application | null>(null)
@@ -661,7 +669,7 @@ export default function ApplicationsPage() {
   )
 
   return (
-    <AdminPage width="wide">
+    <>
       <AdminPageHeader
         title="Applications"
         subtitle={
@@ -905,7 +913,7 @@ export default function ApplicationsPage() {
         selectedAppIds={selectedAppIds}
         onClearSelection={clearSelection}
       />
-    </AdminPage>
+    </>
   )
 }
 

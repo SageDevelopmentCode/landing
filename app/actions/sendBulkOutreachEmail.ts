@@ -10,15 +10,18 @@ import {
 
 const MAX_ERRORS = 10;
 
-export async function sendBulkOutreachEmail(opts: {
-  emailKey: string;
-  applicationIds: string[];
-}): Promise<{
+export type BulkOutreachSendResult = {
   sent: number;
   failed: number;
   skipped: number;
   errors: string[];
-}> {
+  failedIds: string[];
+};
+
+export async function sendBulkOutreachEmail(opts: {
+  emailKey: string;
+  applicationIds: string[];
+}): Promise<BulkOutreachSendResult> {
   const catalogEntry = getOutreachEmailCatalogEntry(opts.emailKey);
   if (!catalogEntry) {
     return {
@@ -26,6 +29,7 @@ export async function sendBulkOutreachEmail(opts: {
       failed: 0,
       skipped: 0,
       errors: [`Unknown outreach email: ${opts.emailKey}`],
+      failedIds: [],
     };
   }
 
@@ -36,11 +40,12 @@ export async function sendBulkOutreachEmail(opts: {
       failed: 0,
       skipped: 0,
       errors: [`No sender configured for: ${opts.emailKey}`],
+      failedIds: [],
     };
   }
 
   if (opts.applicationIds.length === 0) {
-    return { sent: 0, failed: 0, skipped: 0, errors: [] };
+    return { sent: 0, failed: 0, skipped: 0, errors: [], failedIds: [] };
   }
 
   const adminClient = createAdminClient();
@@ -55,9 +60,10 @@ export async function sendBulkOutreachEmail(opts: {
   if (fetchError) {
     return {
       sent: 0,
-      failed: 0,
+      failed: opts.applicationIds.length,
       skipped: 0,
       errors: [fetchError.message],
+      failedIds: [...opts.applicationIds],
     };
   }
 
@@ -74,6 +80,7 @@ export async function sendBulkOutreachEmail(opts: {
   let failed = 0;
   let skipped = 0;
   const errors: string[] = [];
+  const failedIds: string[] = [];
 
   for (const applicationId of opts.applicationIds) {
     const app = appsById.get(applicationId);
@@ -115,6 +122,7 @@ export async function sendBulkOutreachEmail(opts: {
         }
       } else {
         failed++;
+        failedIds.push(applicationId);
         if (errors.length < MAX_ERRORS) {
           const label = app.child_legal_name ?? app.g1_email;
           errors.push(`${label}: ${result.error ?? "Failed to send"}`);
@@ -122,6 +130,7 @@ export async function sendBulkOutreachEmail(opts: {
       }
     } catch (err) {
       failed++;
+      failedIds.push(applicationId);
       if (errors.length < MAX_ERRORS) {
         const label = app.child_legal_name ?? app.g1_email;
         errors.push(`${label}: ${String(err)}`);
@@ -129,5 +138,5 @@ export async function sendBulkOutreachEmail(opts: {
     }
   }
 
-  return { sent, failed, skipped, errors };
+  return { sent, failed, skipped, errors, failedIds };
 }

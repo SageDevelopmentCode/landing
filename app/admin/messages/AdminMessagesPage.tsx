@@ -82,6 +82,16 @@ function formatTime(iso: string): string {
 }
 
 export default function AdminMessagesPage({ userId }: { userId: string }) {
+  return (
+    <div className="-mx-4 flex min-h-0 flex-1 flex-col sm:-mx-6 lg:-mx-8">
+      <PortalShell className="flex min-h-0 flex-1 flex-col">
+        <AdminMessagesContent userId={userId} />
+      </PortalShell>
+    </div>
+  );
+}
+
+function AdminMessagesContent({ userId }: { userId: string }) {
   const [conversations, setConversations] = useState<ConversationWithMeta[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<MessageRow[]>([]);
@@ -355,9 +365,8 @@ export default function AdminMessagesPage({ userId }: { userId: string }) {
   );
 
   return (
-    <div className="-mx-4 flex min-h-0 flex-1 flex-col sm:-mx-6 lg:-mx-8">
-      <PortalShell className="flex min-h-0 flex-1 flex-col">
-        <div className="mx-auto flex min-h-0 w-full max-w-[1400px] flex-1 flex-col gap-4 px-3 pb-3 pt-4 sm:px-6 sm:pb-6 sm:pt-6">
+    <>
+      <div className="mx-auto flex min-h-0 w-full max-w-[1400px] flex-1 flex-col gap-4 px-3 pb-3 pt-4 sm:px-6 sm:pb-6 sm:pt-6">
           {/* Page header */}
           <div className="flex items-center gap-3 px-1">
             <h1 className="sf-display text-[2rem] leading-none sm:text-[2.4rem]">Messages</h1>
@@ -738,7 +747,6 @@ export default function AdminMessagesPage({ userId }: { userId: string }) {
             </ul>
           )}
         </AdminSheet>
-      </PortalShell>
-    </div>
+    </>
   );
 }

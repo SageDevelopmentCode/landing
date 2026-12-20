@@ -210,9 +210,20 @@ function SlotBadge({ slot }: { slot: string }) {
 
 // ── Main Component ────────────────────────────────────────────────────────────
 
-export function SummerProgramClient({
+export function SummerProgramClient(props: SummerProgramClientProps) {
+  const { totalStudentCount } = props
+  return (
+    <ProgramsShell
+      title="Summer 2026"
+      subtitle={`${totalStudentCount} student${totalStudentCount !== 1 ? 's' : ''} enrolled`}
+    >
+      <SummerProgramContent {...props} />
+    </ProgramsShell>
+  )
+}
+
+function SummerProgramContent({
   teacherGroups,
-  totalStudentCount,
   noTeacherStudents,
   fetchStudentDetail,
   initialWeekData,
@@ -522,10 +533,7 @@ export function SummerProgramClient({
   ]
 
   return (
-    <ProgramsShell
-      title="Summer 2026"
-      subtitle={`${totalStudentCount} student${totalStudentCount !== 1 ? 's' : ''} enrolled`}
-    >
+    <>
       {/* Tab switcher */}
       <PillTabs
         label="Summer 2026 sections"
@@ -929,6 +937,6 @@ export function SummerProgramClient({
         loading={detailLoading}
         onClose={() => { setSelectedStudent(null); setStudentDetail(null) }}
       />
-    </ProgramsShell>
+    </>
   )
 }
