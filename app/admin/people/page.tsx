@@ -1,13 +1,7 @@
 import { createAdminClient } from '@/app/lib/supabase-server'
-import { cssColors as colors } from '../design-system'
-import { Poppins } from 'next/font/google'
 import { PeopleClient } from './PeopleClient'
+import { AdminPage, AdminPageHeader } from '../_garden/AdminPage'
 import { getAllStudentAssignments } from '../../actions/teacherAssignments'
-
-const poppins = Poppins({
-  weight: ['300', '400', '700', '900'],
-  subsets: ['latin'],
-})
 
 type Parent = {
   id: string
@@ -178,18 +172,11 @@ export default async function PeoplePage() {
   const parentRows = (parents ?? []) as Parent[]
 
   return (
-    <div className="space-y-6 pt-6">
-      <div>
-        <h1
-          className={`text-2xl font-bold ${poppins.className}`}
-          style={{ color: colors.mistyForest }}
-        >
-          People
-        </h1>
-        <p className="mt-2" style={{ color: colors.textSecondary }}>
-          {parentRows.length} parent{parentRows.length !== 1 ? 's' : ''} · {studentsWithParents.length} student{studentsWithParents.length !== 1 ? 's' : ''}
-        </p>
-      </div>
+    <AdminPage width="wide">
+      <AdminPageHeader
+        title="People"
+        subtitle={`${parentRows.length} parent${parentRows.length !== 1 ? 's' : ''} · ${studentsWithParents.length} student${studentsWithParents.length !== 1 ? 's' : ''}`}
+      />
 
       <PeopleClient
         parents={parentRows}
@@ -200,6 +187,6 @@ export default async function PeoplePage() {
         tagsByStudentId={tagsByStudentId}
         programByStudentId={programByStudentId}
       />
-    </div>
+    </AdminPage>
   )
 }

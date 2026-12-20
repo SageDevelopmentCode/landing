@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { Poppins } from 'next/font/google'
-import { cssColors as colors, radius, cssShadows as shadows } from '../design-system'
+import { AdminPage } from '../_garden/AdminPage'
+import { DataTable, type DataColumn } from '../_garden/table'
+import { MarketingEmpty, MarketingHeader } from './marketingParts'
 import { OpenHouseTable } from './OpenHouseTable'
 import { TourUnavailabilityView } from './TourUnavailabilityView'
 import { InfoSessionTable } from './InfoSessionTable'
@@ -14,7 +15,6 @@ import { TestimonialsView } from './TestimonialsView'
 import { MeetMissJoyRSVPsView } from './MeetMissJoyRSVPsView'
 import { CommunityGardenDayRSVPsView } from './CommunityGardenDayRSVPsView'
 import { EmailDetailSidebar } from '../components/EmailDetailSidebar'
-import { Table, TableRow, TableCell } from '../components/Table'
 import { ReferralsClient } from '../referrals/ReferralsClient'
 import { FeedbackView } from '../parents/feedback/FeedbackView'
 import type {
@@ -65,6 +65,13 @@ function timeAgo(ms: number): string {
   return rtf.format(-years, 'year')
 }
 
+const EMAIL_COLUMNS: DataColumn<ZohoEmailContent>[] = [
+  { key: 'to', label: 'To', render: (e) => <span className="block max-w-[200px] truncate font-extrabold">{e.toAddress}</span> },
+  { key: 'subject', label: 'Subject', render: (e) => <span className="block max-w-[260px] truncate">{e.subject}</span> },
+  { key: 'preview', label: 'Preview', render: (e) => <span className="block max-w-[300px] truncate text-[var(--sf-soft)]">{e.summary}</span> },
+  { key: 'date', label: 'Date', width: '8rem', render: (e) => <span className="whitespace-nowrap text-[var(--sf-soft)]">{timeAgo(Number(e.time))}</span> },
+]
+
 function EmailsView() {
   const [emails, setEmails] = useState<ZohoEmailContent[]>([])
   const [loading, setLoading] = useState(true)
@@ -88,84 +95,51 @@ function EmailsView() {
   }, [])
 
   return (
-    <div>
-      <div style={{ marginBottom: '28px' }}>
-        <h1
-          className={merriweather.className}
-          style={{ fontSize: '22px', fontWeight: 900, color: colors.textPrimary, marginBottom: '6px' }}
-        >
-          Sent Emails
-        </h1>
-        <p style={{ fontSize: '13px', color: colors.textSecondary }}>All emails sent via Zoho Mail</p>
-      </div>
+    <div className="flex flex-col gap-6">
+      <MarketingHeader title="Sent Emails" subtitle="All emails sent via Zoho Mail" />
 
       {loading && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        <div className="flex flex-col gap-2" aria-busy="true" aria-label="Loading emails">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div
-              key={i}
-              style={{ height: '48px', borderRadius: radius.md, backgroundColor: colors.pastelSage, opacity: 0.4 }}
-              className="animate-pulse"
-            />
+            <div key={i} className="h-12 animate-pulse rounded-[18px] bg-[var(--sf-mint)]/50" />
           ))}
         </div>
       )}
 
       {!loading && error && (
-        <div
-          style={{
-            borderRadius: radius.md,
-            padding: '16px 20px',
-            fontSize: '13px',
-            backgroundColor: '#fef2f2',
-            border: '1px solid #fecaca',
-            color: '#dc2626',
-            boxShadow: shadows.soft,
-          }}
-        >
+        <div role="alert" className="rounded-[22px] bg-[var(--sf-coral)]/20 px-5 py-4 text-sm font-bold text-[var(--sf-coral-deep)]">
           {error}
         </div>
       )}
 
-      {!loading && !error && emails.length === 0 && (
-        <div
-          style={{
-            borderRadius: radius.md,
-            padding: '40px 20px',
-            textAlign: 'center',
-            fontSize: '13px',
-            backgroundColor: 'white',
-            border: `1px solid ${colors.border}`,
-            color: colors.textSecondary,
-            boxShadow: shadows.soft,
-          }}
-        >
-          No sent emails found.
-        </div>
-      )}
+      {!loading && !error && emails.length === 0 && <MarketingEmpty>No sent emails found.</MarketingEmpty>}
 
       {!loading && !error && emails.length > 0 && (
-        <Table headers={['To', 'Subject', 'Preview', 'Date']}>
-          {emails.map((email) => (
-            <TableRow key={email.messageId} onClick={() => setSelectedEmail(email)}>
-              <TableCell className="font-medium max-w-[160px] truncate">{email.toAddress}</TableCell>
-              <TableCell className="max-w-[200px] truncate">{email.subject}</TableCell>
-              <TableCell className="max-w-[240px] truncate text-gray-400">{email.summary}</TableCell>
-              <TableCell className="whitespace-nowrap text-gray-400">{timeAgo(Number(email.time))}</TableCell>
-            </TableRow>
-          ))}
-        </Table>
+        <DataTable
+          caption="Sent emails"
+          columns={EMAIL_COLUMNS}
+          rows={emails}
+          rowKey={(e) => e.messageId}
+          rowLabel={(e) => `Open email · ${e.subject}`}
+          onRowClick={setSelectedEmail}
+          activeKey={selectedEmail?.messageId ?? null}
+          renderCard={(e) => (
+            <div className="flex flex-col gap-1">
+              <div className="flex items-start justify-between gap-2">
+                <p className="min-w-0 truncate text-[15px] font-extrabold">{e.subject}</p>
+                <span className="shrink-0 text-xs font-semibold text-[var(--sf-soft)]">{timeAgo(Number(e.time))}</span>
+              </div>
+              <p className="truncate text-sm font-semibold">{e.toAddress}</p>
+              <p className="line-clamp-2 text-sm text-[var(--sf-soft)]">{e.summary}</p>
+            </div>
+          )}
+        />
       )}
 
       <EmailDetailSidebar email={selectedEmail} onClose={() => setSelectedEmail(null)} />
     </div>
   )
 }
-
-const merriweather = Poppins({
-  weight: ['300', '400', '700', '900'],
-  subsets: ['latin'],
-})
 
 const subMenuItems: { id: MarketingTab; label: string; sublabel: string }[] = [
   { id: 'open-house', label: 'Open House', sublabel: 'April 25' },
@@ -226,254 +200,114 @@ export function MarketingClient({
   }
 
   return (
-    <div
-      className="-mx-3 sm:-mx-4 lg:-mx-6"
-      style={{ display: 'flex', height: '100%', minHeight: '100vh' }}
-    >
-      {/* Sub-sidebar */}
-      <aside
-        style={{
-          width: '220px',
-          flexShrink: 0,
-          backgroundColor: 'white',
-          borderRight: `1px solid ${colors.border}`,
-          padding: '24px 12px',
-          position: 'sticky',
-          top: 0,
-          height: '100vh',
-          overflowY: 'auto',
-        }}
-      >
-        <p
-          className={merriweather.className}
-          style={{
-            fontSize: '11px',
-            fontWeight: 700,
-            color: colors.textTertiary,
-            textTransform: 'uppercase',
-            letterSpacing: '0.08em',
-            marginBottom: '12px',
-            paddingLeft: '8px',
-          }}
-        >
-          Marketing
-        </p>
-        <nav style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-          {subMenuItems.map((item) => {
-            const isActive = active === item.id
-            return (
-              <button
-                key={item.id}
-                onClick={() => selectTab(item.id)}
-                style={{
-                  textAlign: 'left',
-                  padding: '10px 12px',
-                  borderRadius: radius.md,
-                  border: 'none',
-                  backgroundColor: isActive ? colors.pastelSage : 'transparent',
-                  color: isActive ? colors.mistyForest : colors.textSecondary,
-                  fontWeight: isActive ? 600 : 500,
-                  fontSize: '13px',
-                  cursor: 'pointer',
-                  transition: 'all 150ms ease-out',
-                  lineHeight: 1.3,
-                }}
-              >
-                <span style={{ display: 'block' }}>{item.label}</span>
-                <span
-                  style={{
-                    display: 'block',
-                    fontSize: '11px',
-                    fontWeight: 400,
-                    color: isActive ? colors.mistyForest : colors.textTertiary,
-                    marginTop: '2px',
-                  }}
+    <AdminPage width="wide">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-10">
+        {/* Sub-sidebar */}
+        <aside className="min-w-0 lg:sticky lg:top-6 lg:self-start">
+          <p className="mb-2 px-1 text-xs font-extrabold uppercase tracking-[0.12em] text-[var(--sf-soft)]">Marketing</p>
+          <nav
+            aria-label="Marketing sections"
+            className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden"
+          >
+            {subMenuItems.map((item) => {
+              const isActive = active === item.id
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => selectTab(item.id)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`shrink-0 cursor-pointer rounded-full px-4 py-2 text-left leading-tight transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] lg:rounded-[18px] lg:px-3.5 lg:py-2.5 ${
+                    isActive
+                      ? 'bg-[var(--sf-ink)] text-white lg:bg-[var(--sf-mint)] lg:text-[var(--sf-sage-deep)]'
+                      : 'bg-white text-[var(--sf-ink)] ring-1 ring-[var(--sf-ink)]/10 hover:ring-[var(--sf-ink)]/25 lg:bg-transparent lg:ring-0 lg:hover:bg-white'
+                  }`}
                 >
-                  {item.sublabel}
-                </span>
-              </button>
-            )
-          })}
-        </nav>
-      </aside>
+                  <span className="block whitespace-nowrap text-sm font-extrabold">{item.label}</span>
+                  <span className={`hidden text-xs font-semibold lg:block ${isActive ? 'text-[var(--sf-sage-deep)]/80' : 'text-[var(--sf-soft)]'}`}>
+                    {item.sublabel}
+                  </span>
+                </button>
+              )
+            })}
+          </nav>
+        </aside>
 
-      {/* Main content */}
-      <main
-        style={{
-          flex: 1,
-          overflowY: 'auto',
-          padding: '32px',
-          backgroundColor: colors.softCloud,
-        }}
-      >
-        {active === 'open-house' && (
-          <div>
-            <div style={{ marginBottom: '28px' }}>
-              <h1
-                className={merriweather.className}
-                style={{
-                  fontSize: '22px',
-                  fontWeight: 900,
-                  color: colors.textPrimary,
-                  marginBottom: '6px',
-                }}
-              >
-                Open House — April 25
-              </h1>
-              <p style={{ fontSize: '13px', color: colors.textSecondary }}>
-                RSVPs from the landing page form
-              </p>
+        {/* Main content */}
+        <div className="min-w-0">
+          {active === 'open-house' && (
+            <div className="flex flex-col gap-6">
+              <MarketingHeader title="Open House — April 25" subtitle="RSVPs from the landing page form" />
+              <OpenHouseTable rsvps={rsvps} enrolledEmailsArr={enrolledEmailsArr} />
             </div>
-            <OpenHouseTable rsvps={rsvps} enrolledEmailsArr={enrolledEmailsArr} />
-          </div>
-        )}
+          )}
 
-        {active === 'tour-unavailability' && (
-          <TourUnavailabilityView initial={tourUnavailability} tourBookings={tourBookings} />
-        )}
+          {active === 'tour-unavailability' && (
+            <TourUnavailabilityView initial={tourUnavailability} tourBookings={tourBookings} />
+          )}
 
-        {active === 'shadow-day' && (
-          <ShadowDayBookingsView bookings={shadowDayBookings} />
-        )}
+          {active === 'shadow-day' && (
+            <ShadowDayBookingsView bookings={shadowDayBookings} />
+          )}
 
-        {active === 'field-friday-signups' && (
-          <div>
-            <div style={{ marginBottom: '28px' }}>
-              <h1
-                className={merriweather.className}
-                style={{
-                  fontSize: '22px',
-                  fontWeight: 900,
-                  color: colors.textPrimary,
-                  marginBottom: '6px',
-                }}
-              >
-                Field Friday Signups
-              </h1>
-              <p style={{ fontSize: '13px', color: colors.textSecondary }}>
-                Parent portal Field Friday tuition and /friday page registrations
-              </p>
+          {active === 'field-friday-signups' && (
+            <div className="flex flex-col gap-6">
+              <MarketingHeader
+                title="Field Friday Signups"
+                subtitle="Parent portal Field Friday tuition and /friday page registrations"
+              />
+              <FieldFridaySignupsView signups={fieldFridaySignups} />
             </div>
-            <FieldFridaySignupsView signups={fieldFridaySignups} />
-          </div>
-        )}
+          )}
 
-        {active === 'referrals' && (
-          <div>
-            <div style={{ marginBottom: '28px' }}>
-              <h1
-                className={merriweather.className}
-                style={{
-                  fontSize: '22px',
-                  fontWeight: 900,
-                  color: colors.textPrimary,
-                  marginBottom: '6px',
-                }}
-              >
-                Referrals
-              </h1>
-              <p style={{ fontSize: '13px', color: colors.textSecondary }}>
-                {referrals.length} total · {referrals.filter((r) => r.status === 'applied').length} pending review
-              </p>
+          {active === 'referrals' && (
+            <div className="flex flex-col gap-6">
+              <MarketingHeader
+                title="Referrals"
+                subtitle={`${referrals.length} total · ${referrals.filter((r) => r.status === 'applied').length} pending review`}
+              />
+              <ReferralsClient referrals={referrals} updateReferralStatus={updateReferralStatus} />
             </div>
-            <ReferralsClient referrals={referrals} updateReferralStatus={updateReferralStatus} />
-          </div>
-        )}
+          )}
 
-        {active === 'parent-feedback' && (
-          <div>
-            <div style={{ marginBottom: '28px' }}>
-              <h1
-                className={merriweather.className}
-                style={{
-                  fontSize: '22px',
-                  fontWeight: 900,
-                  color: colors.textPrimary,
-                  marginBottom: '6px',
-                }}
-              >
-                Parent Feedback
-              </h1>
-              <p style={{ fontSize: '13px', color: colors.textSecondary }}>
-                {feedback.length} submission{feedback.length !== 1 ? 's' : ''}
-              </p>
+          {active === 'parent-feedback' && (
+            <div className="flex flex-col gap-6">
+              <MarketingHeader
+                title="Parent Feedback"
+                subtitle={`${feedback.length} submission${feedback.length !== 1 ? 's' : ''}`}
+              />
+              <FeedbackView feedback={feedback} />
             </div>
-            <FeedbackView feedback={feedback} />
-          </div>
-        )}
+          )}
 
-        {active === 'info-session' && (
-          <div>
-            <div style={{ marginBottom: '28px' }}>
-              <h1
-                className={merriweather.className}
-                style={{
-                  fontSize: '22px',
-                  fontWeight: 900,
-                  color: colors.textPrimary,
-                  marginBottom: '6px',
-                }}
-              >
-                Info Session — April 18
-              </h1>
-              <p style={{ fontSize: '13px', color: colors.textSecondary }}>
-                RSVPs from the parent info session form
-              </p>
+          {active === 'info-session' && (
+            <div className="flex flex-col gap-6">
+              <MarketingHeader title="Info Session — April 18" subtitle="RSVPs from the parent info session form" />
+              <InfoSessionTable rsvps={infoSessionRsvps} />
             </div>
-            <InfoSessionTable rsvps={infoSessionRsvps} />
-          </div>
-        )}
+          )}
 
-        {active === 'meet-miss-joy' && (
-          <div>
-            <div style={{ marginBottom: '28px' }}>
-              <h1
-                className={merriweather.className}
-                style={{
-                  fontSize: '22px',
-                  fontWeight: 900,
-                  color: colors.textPrimary,
-                  marginBottom: '6px',
-                }}
-              >
-                Meet Miss Joy — July 13
-              </h1>
-              <p style={{ fontSize: '13px', color: colors.textSecondary }}>
-                RSVPs from the Meet Miss Joy event page
-              </p>
+          {active === 'meet-miss-joy' && (
+            <div className="flex flex-col gap-6">
+              <MarketingHeader title="Meet Miss Joy — July 13" subtitle="RSVPs from the Meet Miss Joy event page" />
+              <MeetMissJoyRSVPsView rsvps={meetMissJoyRsvps} />
             </div>
-            <MeetMissJoyRSVPsView rsvps={meetMissJoyRsvps} />
-          </div>
-        )}
+          )}
 
-        {active === 'community-garden-day' && (
-          <div>
-            <div style={{ marginBottom: '28px' }}>
-              <h1
-                className={merriweather.className}
-                style={{
-                  fontSize: '22px',
-                  fontWeight: 900,
-                  color: colors.textPrimary,
-                  marginBottom: '6px',
-                }}
-              >
-                Community Garden Day — August 27
-              </h1>
-              <p style={{ fontSize: '13px', color: colors.textSecondary }}>
-                RSVPs from the /community page
-              </p>
+          {active === 'community-garden-day' && (
+            <div className="flex flex-col gap-6">
+              <MarketingHeader title="Community Garden Day — August 27" subtitle="RSVPs from the /community page" />
+              <CommunityGardenDayRSVPsView rsvps={communityGardenDayRsvps} />
             </div>
-            <CommunityGardenDayRSVPsView rsvps={communityGardenDayRsvps} />
-          </div>
-        )}
+          )}
 
-        {active === 'info-session-faq' && <InfoSessionFAQView />}
+          {active === 'info-session-faq' && <InfoSessionFAQView />}
 
-        {active === 'testimonials' && <TestimonialsView testimonials={testimonials} />}
+          {active === 'testimonials' && <TestimonialsView testimonials={testimonials} />}
 
-        {active === 'emails' && <EmailsView />}
-      </main>
-    </div>
+          {active === 'emails' && <EmailsView />}
+        </div>
+      </div>
+    </AdminPage>
   )
 }

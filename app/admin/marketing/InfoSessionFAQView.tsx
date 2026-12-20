@@ -1,13 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Poppins } from "next/font/google";
-import { cssColors as colors, radius } from "../design-system";
-
-const poppins = Poppins({
-  weight: ["300", "400", "600", "700", "900"],
-  subsets: ["latin"],
-});
+import { useId, useState } from "react";
+import { MarketingHeader } from "./marketingParts";
 
 type FAQItem = {
   question: string;
@@ -278,64 +272,27 @@ const faqSections: FAQSection[] = [
 
 function AccordionItem({ item }: { item: FAQItem }) {
   const [open, setOpen] = useState(false);
+  const panelId = useId();
 
   return (
-    <div
-      style={{
-        borderBottom: `1px solid ${colors.border}`,
-      }}
-    >
+    <div className="border-b border-[var(--sf-ink)]/[0.08] last:border-b-0">
       <button
+        type="button"
         onClick={() => setOpen(!open)}
-        style={{
-          width: "100%",
-          textAlign: "left",
-          padding: "14px 0",
-          background: "none",
-          border: "none",
-          cursor: "pointer",
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-          gap: "12px",
-        }}
+        aria-expanded={open}
+        aria-controls={panelId}
+        className="flex w-full cursor-pointer items-start justify-between gap-3 rounded-[12px] py-3.5 text-left focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)]"
       >
+        <span className="text-[15px] font-bold leading-snug">{item.question}</span>
         <span
-          className={poppins.className}
-          style={{
-            fontSize: "13px",
-            fontWeight: 600,
-            color: colors.textPrimary,
-            lineHeight: 1.4,
-          }}
-        >
-          {item.question}
-        </span>
-        <span
-          style={{
-            flexShrink: 0,
-            fontSize: "16px",
-            color: colors.textTertiary,
-            marginTop: "1px",
-            transition: "transform 150ms ease-out",
-            transform: open ? "rotate(180deg)" : "rotate(0deg)",
-            display: "inline-block",
-          }}
+          aria-hidden="true"
+          className={`mt-0.5 shrink-0 text-base text-[var(--sf-soft)] transition-transform duration-150 ${open ? "rotate-180" : ""}`}
         >
           ▾
         </span>
       </button>
       {open && (
-        <div
-          className={poppins.className}
-          style={{
-            fontSize: "13px",
-            color: colors.textSecondary,
-            lineHeight: 1.65,
-            paddingBottom: "14px",
-            whiteSpace: "pre-line",
-          }}
-        >
+        <div id={panelId} className="whitespace-pre-line pb-4 text-[15px] leading-relaxed text-[var(--sf-soft)]">
           {item.answer}
         </div>
       )}
@@ -345,62 +302,23 @@ function AccordionItem({ item }: { item: FAQItem }) {
 
 export function InfoSessionFAQView() {
   return (
-    <div>
-      <div style={{ marginBottom: "28px" }}>
-        <h1
-          className={poppins.className}
-          style={{
-            fontSize: "22px",
-            fontWeight: 900,
-            color: colors.textPrimary,
-            marginBottom: "6px",
-          }}
-        >
-          Session FAQ — April 18
-        </h1>
-        <p
-          style={{
-            fontSize: "13px",
-            color: colors.textSecondary,
-            fontFamily: "inherit",
-          }}
-        >
-          Reference answers for common parent questions. Based on live website
-          content.
-        </p>
-      </div>
+    <div className="flex flex-col gap-6">
+      <MarketingHeader
+        title="Session FAQ — April 18"
+        subtitle="Reference answers for common parent questions. Based on live website content."
+      />
 
-      <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+      <div className="flex flex-col gap-4">
         {faqSections.map((section) => (
-          <div
+          <section
             key={section.title}
-            style={{
-              backgroundColor: "white",
-              borderRadius: radius.lg,
-              border: `1px solid ${colors.border}`,
-              padding: "20px 24px",
-            }}
+            className="rounded-[28px] bg-white px-5 py-4 ring-1 ring-[var(--sf-ink)]/[0.06] sm:px-6 sm:py-5"
           >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-                marginBottom: "4px",
-              }}
-            >
-              <span style={{ fontSize: "16px" }}>{section.badge}</span>
-              <h2
-                className={poppins.className}
-                style={{
-                  fontSize: "14px",
-                  fontWeight: 700,
-                  color: colors.textPrimary,
-                  margin: 0,
-                }}
-              >
-                {section.title}
-              </h2>
+            <div className="mb-1 flex items-center gap-2.5">
+              <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--sf-cream)] text-lg">
+                {section.badge}
+              </span>
+              <h2 className="text-lg font-extrabold">{section.title}</h2>
             </div>
 
             <div>
@@ -408,7 +326,7 @@ export function InfoSessionFAQView() {
                 <AccordionItem key={item.question} item={item} />
               ))}
             </div>
-          </div>
+          </section>
         ))}
       </div>
     </div>

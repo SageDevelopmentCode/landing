@@ -4,7 +4,13 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { StudentDetailSidebar } from '../components/StudentDetailSidebar'
 import { TeacherAssignSidebar } from '../components/TeacherAssignSidebar'
-import { cssColors as colors } from '../design-system'
+import { DataTable, type DataColumn } from '../_garden/table'
+import { FilterBar, FilterChips, SearchField } from '../_garden/filters'
+import { PersonAvatar } from '../_garden/avatar'
+import { PROGRAM_TINT, StatusPill, TagChip, tagTint, tintFor } from '../_garden/status'
+import { EmptyState } from '@/app/parent/_garden/states'
+import { btnGhostSm } from '@/app/parent/_garden/ui'
+import { useToast } from '@/app/_garden/toast'
 import type { TeacherAssignment } from '../../actions/teacherAssignments'
 
 type Student = {
@@ -56,25 +62,56 @@ interface StudentsClientProps {
   programByStudentId?: Record<string, { program: string | null; drop_in_program: string | null }>
 }
 
-const HEADERS = ['Name', 'Grade', 'Program', 'DOB', 'Parent', 'Teacher', 'Tags']
-const COLS = 'grid-cols-[2fr_0.6fr_1.5fr_0.9fr_1.2fr_1.2fr_1fr]'
+const HIDE_TAG = "Don't Include"
 
-const AVATAR_COLORS = [
-  '#4a7c59', '#5E7C68', '#6b9e7a', '#3d6b4f', '#527a60',
-  '#4f8865', '#3a6b52', '#629973', '#456a55', '#5a8c6a',
-]
+const dash = <span className="text-[var(--sf-soft)]/70">—</span>
 
-function avatarColor(id: string): string {
-  let hash = 0
-  for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) & 0xfffffff
-  return AVATAR_COLORS[hash % AVATAR_COLORS.length]
+function formatDob(s: Student): string {
+  return s.dob_month && s.dob_day && s.dob_year ? `${s.dob_month}/${s.dob_day}/${s.dob_year}` : '—'
 }
 
-function getInitials(name: string | null): string {
-  if (!name) return '?'
-  const parts = name.trim().split(/\s+/)
-  if (parts.length === 1) return parts[0][0].toUpperCase()
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+function ProgramCell({ p }: { p?: { program: string | null; drop_in_program: string | null } }) {
+  if (!p?.program) return dash
+  return (
+    <span className="flex min-w-0 flex-col items-start gap-0.5">
+      <StatusPill tint={tintFor(PROGRAM_TINT, p.program)} size="xs">{formatProgram(p.program)}</StatusPill>
+      {p.program === 'homeschool_drop_in' && p.drop_in_program && (
+        <span className="truncate text-[11px] font-bold text-[var(--sf-soft)]">{formatProgram(p.drop_in_program)}</span>
+      )}
+    </span>
+  )
+}
+
+function TeacherCell({ assignments, onOpen }: { assignments?: TeacherAssignment[]; onOpen: () => void }) {
+  if ((assignments?.length ?? 0) > 0) {
+    const first = assignments![0]?.teacher_name ?? '—'
+    const remaining = assignments!.length - 1
+    return (
+      <button
+        type="button"
+        onClick={onOpen}
+        className="max-w-full truncate rounded-full text-left text-sm font-extrabold text-[var(--sf-sage-deep)] underline decoration-[var(--sf-sage)]/50 underline-offset-4 transition hover:decoration-[var(--sf-sage-deep)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] cursor-pointer"
+      >
+        {remaining > 0 ? `${first} +${remaining} more` : first}
+      </button>
+    )
+  }
+  return (
+    <button type="button" onClick={onOpen} className={`${btnGhostSm} !min-h-9 whitespace-nowrap !px-3 !text-xs`}>
+      Assign teacher(s)
+    </button>
+  )
+}
+
+function Tags({ tags }: { tags: string[] }) {
+  if (tags.length === 0) return dash
+  return (
+    <span className="flex flex-wrap gap-1">
+      {tags.map((tag) => (
+        <TagChip key={tag} tag={tag} size="xs" />
+      ))}
+    </span>
+  )
 }
 
 export function StudentsClient({ students: initialStudents, fetchStudentDetail, assignmentsByStudentId, tagsByStudentId = {}, programByStudentId = {} }: StudentsClientProps) {
@@ -89,6 +126,8 @@ export function StudentsClient({ students: initialStudents, fetchStudentDetail, 
 
   const allTags = [...new Set(Object.values(tagsByStudentId).flat())].sort()
 
+  const toast = useToast()
+
   const handleRowClick = async (student: Student) => {
     setSelectedStudent(student)
     setStudentDetail(null)
@@ -96,6 +135,13 @@ export function StudentsClient({ students: initialStudents, fetchStudentDetail, 
     try {
       const result = await fetchStudentDetail(student.id)
       setStudentDetail(result)
+    } catch {
+      toast.show({
+        tone: 'error',
+        title: `Couldn't load ${student.child_legal_name ?? 'this student'}`,
+        message: 'Please check your connection and try again.',
+        action: { label: 'Try again', onClick: () => void handleRowClick(student) },
+      })
     } finally {
       setDetailLoading(false)
     }
@@ -132,183 +178,114 @@ export function StudentsClient({ students: initialStudents, fetchStudentDetail, 
     return true
   })
 
+  const columns: DataColumn<Student>[] = [
+    {
+      key: 'name',
+      label: 'Name',
+      width: '20%',
+      render: (st) => (
+        <span className="flex min-w-0 items-center gap-2.5">
+          <PersonAvatar id={st.id} name={st.child_legal_name} src={st.profile_image_url} />
+          <span className="truncate font-extrabold">{st.child_legal_name ?? '—'}</span>
+        </span>
+      ),
+    },
+    { key: 'grade', label: 'Grade', width: '7%', render: (st) => st.child_grade ?? dash },
+    { key: 'program', label: 'Program', width: '16%', render: (st) => <ProgramCell p={programByStudentId[st.id]} /> },
+    { key: 'dob', label: 'DOB', width: '10%', render: (st) => <span className="tabular-nums">{formatDob(st)}</span> },
+    { key: 'parent', label: 'Parent', render: (st) => <span className="block truncate">{st.parent_name ?? '—'}</span> },
+    {
+      key: 'teacher',
+      label: 'Teacher',
+      width: '14%',
+      render: (st) => (
+        <span data-row-stop className="block min-w-0">
+          <TeacherCell assignments={assignmentsByStudentId[st.id]} onOpen={() => setAssignStudent(st)} />
+        </span>
+      ),
+    },
+    { key: 'tags', label: 'Tags', width: '14%', render: (st) => <Tags tags={tagsByStudentId[st.id] ?? []} /> },
+  ]
+
+  const otherTags = allTags.filter((t) => t !== HIDE_TAG)
+  const toggleTag = (tag: string) => setActiveTagFilter(activeTagFilter === tag ? null : tag)
+
   return (
     <>
-      <div className="flex items-center gap-3 mb-4 flex-wrap">
-        <div className="flex items-center gap-1.5 p-1 rounded-xl w-fit" style={{ backgroundColor: '#F5F0E8', border: '1px solid #E8E0D0' }}>
-          <svg className="ml-1.5 w-3.5 h-3.5 flex-shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
-          </svg>
-          <input
-            type="text"
-            placeholder="Search..."
-            value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-            className="pr-2 py-0.5 text-xs font-semibold bg-transparent border-none outline-none w-40 placeholder:font-normal text-gray-500"
-          />
-        </div>
-        {allTags.length > 0 && (
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {allTags.map(tag => (
-              <button
-                key={tag}
-                onClick={() => setActiveTagFilter(activeTagFilter === tag ? null : tag)}
-                className="inline-flex items-center px-2.5 py-1 text-xs font-medium rounded-full border transition-colors"
-                style={activeTagFilter === tag
-                  ? { backgroundColor: '#7c3aed', color: '#fff', borderColor: '#7c3aed' }
-                  : { backgroundColor: '#f5f3ff', color: '#6d28d9', borderColor: '#ddd6fe' }
-                }
-              >
-                {tag}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Column header row */}
-      <div
-        className={`grid ${COLS} gap-4 px-2 py-2`}
-        style={{ borderBottom: `1px solid ${colors.border}` }}
+      <FilterBar
+        search={
+          <SearchField value={searchQuery} onChange={setSearchQuery} placeholder="Search..." label="Search students" />
+        }
+        activeCount={activeTagFilter ? 1 : 0}
+        resultCount={filteredStudents.length}
+        resultNoun={filteredStudents.length === 1 ? 'student' : 'students'}
+        onClear={() => setActiveTagFilter(null)}
       >
-        {HEADERS.map((h) => (
-          <span
-            key={h}
-            className="text-[11px] font-semibold uppercase tracking-wide"
-            style={{ color: colors.textTertiary }}
-          >
-            {h}
-          </span>
-        ))}
-      </div>
-
-      {/* Rows */}
-      <div className="divide-y" style={{ borderColor: colors.border }}>
-        {filteredStudents.length === 0 && (
-          <div className="px-2 py-12 text-center text-sm" style={{ color: colors.textTertiary }}>
-            No students found.
-          </div>
+        {allTags.includes(HIDE_TAG) && (
+          <FilterChips
+            label="Hide"
+            variant="exclude"
+            options={[{ value: HIDE_TAG, label: HIDE_TAG }]}
+            isActive={(v) => activeTagFilter === v}
+            onToggle={toggleTag}
+          />
         )}
-        {filteredStudents.map((student) => {
-          const dob =
-            student.dob_month && student.dob_day && student.dob_year
-              ? `${student.dob_month}/${student.dob_day}/${student.dob_year}`
-              : '—'
-          const p = programByStudentId[student.id]
-          const assignments = assignmentsByStudentId[student.id]
-          const tags = tagsByStudentId[student.id] ?? []
+        {otherTags.length > 0 && (
+          <FilterChips
+            label="Tag"
+            options={otherTags.map((tag) => ({ value: tag, label: tag, tint: tagTint(tag) }))}
+            isActive={(v) => activeTagFilter === v}
+            onToggle={toggleTag}
+          />
+        )}
+      </FilterBar>
 
-          return (
-            <div
-              key={student.id}
-              onClick={() => handleRowClick(student)}
-              className={`grid ${COLS} gap-4 px-2 py-2.5 cursor-pointer transition-colors duration-100 hover:bg-[var(--admin-elevated)] items-center`}
-              style={{ borderColor: colors.border }}
-            >
-              {/* Name + avatar */}
-              <div className="flex items-center gap-2.5 min-w-0">
-                {student.profile_image_url ? (
-                  <img
-                    src={student.profile_image_url}
-                    alt={student.child_legal_name ?? 'Student'}
-                    className="w-7 h-7 rounded-full object-cover flex-shrink-0"
-                  />
-                ) : (
-                  <div
-                    className="w-7 h-7 rounded-full flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0"
-                    style={{ backgroundColor: avatarColor(student.id) }}
-                  >
-                    {getInitials(student.child_legal_name)}
-                  </div>
-                )}
-                <span className="text-xs font-medium truncate" style={{ color: colors.textPrimary }}>
-                  {student.child_legal_name ?? '—'}
+      {filteredStudents.length === 0 ? (
+        <EmptyState emoji="🧒" title="No students found." />
+      ) : (
+        <DataTable
+          caption="Students"
+          columns={columns}
+          rows={filteredStudents}
+          rowKey={(st) => st.id}
+          rowLabel={(st) => `Open ${st.child_legal_name ?? 'student'}`}
+          onRowClick={handleRowClick}
+          activeKey={selectedStudent?.id ?? null}
+          cardsBelow="lg"
+          renderCard={(st) => {
+            const tags = tagsByStudentId[st.id] ?? []
+            const meta = [st.child_grade ?? null, formatDob(st) !== '—' ? formatDob(st) : null]
+              .filter(Boolean)
+              .join(' · ')
+            return (
+              <span className="flex min-w-0 flex-col gap-2">
+                <span className="flex min-w-0 items-center gap-3">
+                  <PersonAvatar id={st.id} name={st.child_legal_name} src={st.profile_image_url} size="md" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[15px] font-extrabold">{st.child_legal_name ?? '—'}</span>
+                    {meta && <span className="block truncate text-sm font-semibold text-[var(--sf-soft)]">{meta}</span>}
+                    {st.parent_name && (
+                      <span className="block truncate text-xs font-bold text-[var(--sf-soft)]/80">👤 {st.parent_name}</span>
+                    )}
+                  </span>
                 </span>
-              </div>
-
-              {/* Grade */}
-              <span className="text-xs truncate" style={{ color: colors.textSecondary }}>
-                {student.child_grade ?? '—'}
+                <span className="flex flex-wrap items-center gap-1.5">
+                  <ProgramCell p={programByStudentId[st.id]} />
+                  {tags.map((tag) => (
+                    <TagChip key={tag} tag={tag} size="xs" />
+                  ))}
+                </span>
+                <span data-row-stop className="self-start">
+                  <TeacherCell assignments={assignmentsByStudentId[st.id]} onOpen={() => setAssignStudent(st)} />
+                </span>
               </span>
-
-              {/* Program */}
-              <div className="text-xs min-w-0" style={{ color: colors.textSecondary }}>
-                {!p?.program ? (
-                  <span style={{ color: colors.textTertiary }}>—</span>
-                ) : p.program === 'homeschool_drop_in' && p.drop_in_program ? (
-                  <div>
-                    <div className="truncate">{formatProgram(p.program)}</div>
-                    <div className="truncate" style={{ color: colors.textTertiary, fontSize: 11 }}>{formatProgram(p.drop_in_program)}</div>
-                  </div>
-                ) : (
-                  <span className="truncate">{formatProgram(p.program)}</span>
-                )}
-              </div>
-
-              {/* DOB */}
-              <span className="text-xs truncate" style={{ color: colors.textSecondary }}>
-                {dob}
-              </span>
-
-              {/* Parent */}
-              <span className="text-xs truncate" style={{ color: colors.textSecondary }}>
-                {student.parent_name ?? '—'}
-              </span>
-
-              {/* Teacher */}
-              <div className="text-xs min-w-0">
-                {(assignments?.length ?? 0) > 0 ? (
-                  <button
-                    onClick={(e) => { e.stopPropagation(); setAssignStudent(student) }}
-                    className="text-xs truncate text-left underline"
-                    style={{ color: colors.accent, background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
-                  >
-                    {(() => {
-                      const first = assignments[0]?.teacher_name ?? '—'
-                      const remaining = assignments.length - 1
-                      return remaining > 0 ? `${first} +${remaining} more` : first
-                    })()}
-                  </button>
-                ) : (
-                  <button
-                    onClick={(e) => { e.stopPropagation(); setAssignStudent(student) }}
-                    className="text-xs whitespace-nowrap"
-                    style={{
-                      padding: '3px 10px',
-                      borderRadius: 20,
-                      border: `1px solid ${colors.border}`,
-                      color: colors.accent,
-                      background: colors.surface,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Assign teacher(s)
-                  </button>
-                )}
-              </div>
-
-              {/* Tags */}
-              <div className="flex flex-wrap gap-1" onClick={(e) => e.stopPropagation()}>
-                {tags.length > 0 ? (
-                  tags.map(tag => (
-                    <span
-                      key={tag}
-                      className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium rounded-full bg-violet-50 text-violet-700 border border-violet-200"
-                    >
-                      {tag}
-                    </span>
-                  ))
-                ) : (
-                  <span style={{ color: colors.textTertiary }}>—</span>
-                )}
-              </div>
-            </div>
-          )
-        })}
-      </div>
+            )
+          }}
+        />
+      )}
 
       <StudentDetailSidebar
-        key={(studentDetail ?? selectedStudent)?.id ?? 'none'}
+        key={`student-${(studentDetail ?? selectedStudent)?.id ?? 'none'}`}
         student={studentDetail ?? selectedStudent}
         loading={detailLoading}
         onClose={handleClose}
@@ -316,7 +293,7 @@ export function StudentsClient({ students: initialStudents, fetchStudentDetail, 
       />
 
       <TeacherAssignSidebar
-        key={assignStudent?.id ?? 'none'}
+        key={`assign-${assignStudent?.id ?? 'none'}`}
         student={assignStudent}
         onClose={() => setAssignStudent(null)}
         onAssigned={handleAssigned}

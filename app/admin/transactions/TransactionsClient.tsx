@@ -1,15 +1,23 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, type ReactNode } from "react";
 import { ExternalLink, CheckCircle2, Circle, Send } from "lucide-react";
-import { Table, TableRow, TableCell } from "../components/Table";
 import {
   TransactionDetailSidebar,
   formatCents,
   formatPaymentType,
   stripeUrl,
 } from "../components/TransactionDetailSidebar";
-import { cssColors as colors } from "../design-system";
+import { AdminPageHeader } from "../_garden/AdminPage";
+import { DataTable, type DataColumn } from "../_garden/table";
+import { ToggleSwitch } from "../_garden/filters";
+import { MasterColumn, MasterDetail } from "../_garden/masterDetail";
+import { StatusPill, TRANSACTION_STATUS_TINT, tintFor } from "../_garden/status";
+import { PersonAvatar } from "../_garden/avatar";
+import { useNotify } from "../_garden/feedback";
+import { PillTabs } from "@/app/parent/_garden/tabs";
+import { EmptyState } from "@/app/parent/_garden/states";
+import { Spinner } from "@/app/parent/_garden/ui";
 
 type StripeTransaction = {
   id: string;
@@ -226,46 +234,136 @@ function isTxMatch(
 
 // --- Sub-components ---
 
-const AVATAR_COLORS = [
-  { bg: '#4f7c5e', text: '#ffffff' },
-  { bg: '#5b6fa8', text: '#ffffff' },
-  { bg: '#9b5a8a', text: '#ffffff' },
-  { bg: '#c0773a', text: '#ffffff' },
-  { bg: '#4a8a8a', text: '#ffffff' },
-  { bg: '#7a5c9b', text: '#ffffff' },
-]
-
-function getAvatarColor(key: string) {
-  let hash = 0
-  for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) >>> 0
-  return AVATAR_COLORS[hash % AVATAR_COLORS.length]
-}
-
-function StatusBadge({ status }: { status: string }) {
-  const isSuccess =
-    status === "complete" || status === "paid" || status === "succeeded" || status === "completed";
+function TxStatusPill({ status }: { status: string }) {
   return (
-    <span
-      className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold"
-      style={{
-        backgroundColor: isSuccess ? "#166534" : "#92400e",
-        color: "#ffffff",
-      }}
-    >
+    <StatusPill tint={tintFor(TRANSACTION_STATUS_TINT, status, "butter")} size="xs" className="whitespace-nowrap">
       {status}
-    </span>
+    </StatusPill>
   );
 }
 
-function getInitials(name: string | null, email: string | null): string {
-  if (name) {
-    const parts = name.trim().split(/\s+/);
-    if (parts.length >= 2)
-      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-    return parts[0][0].toUpperCase();
+/** POST a pending payment request; returns a `{ success, error }` result for the toast. */
+async function postPaymentRequest(body: Record<string, unknown>): Promise<{ success: boolean; error?: string }> {
+  try {
+    const res = await fetch("/api/admin/pending-payment-requests", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (res.ok) return { success: true };
+    const json = await res.json().catch(() => ({}));
+    return { success: false, error: (json as { error?: string }).error ?? "Something went wrong." };
+  } catch {
+    return { success: false, error: "Network error. Please try again." };
   }
-  if (email) return email[0].toUpperCase();
-  return "?";
+}
+
+function ChecklistCard({ title, subtitle, paid, total, children }: { title: string; subtitle: string; paid?: number; total?: number; children: ReactNode }) {
+  return (
+    <section className="min-w-0 overflow-hidden rounded-[24px] bg-white ring-1 ring-[var(--sf-ink)]/[0.08]">
+      <header className="border-b border-[var(--sf-ink)]/[0.06] bg-[var(--sf-cream)] px-4 py-3">
+        <h3 className="font-extrabold text-[var(--sf-ink)]">{title}</h3>
+        <p className="mt-0.5 text-xs font-bold text-[var(--sf-soft)]">{subtitle}</p>
+        {paid != null && total ? (
+          <div
+            role="progressbar"
+            aria-label={`${title} paid`}
+            aria-valuemin={0}
+            aria-valuemax={total}
+            aria-valuenow={paid}
+            className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--sf-ink)]/10"
+          >
+            <div className="h-full rounded-full bg-[var(--sf-sage)]" style={{ width: `${Math.round((paid / total) * 100)}%` }} />
+          </div>
+        ) : null}
+      </header>
+      <ul className="divide-y divide-[var(--sf-ink)]/[0.06]">{children}</ul>
+    </section>
+  );
+}
+
+function ChecklistRow({
+  label,
+  isPaid,
+  isSent,
+  dateStr,
+  onOpen,
+  action,
+}: {
+  label: string;
+  isPaid: boolean;
+  isSent?: boolean;
+  dateStr: string | null;
+  onOpen?: () => void;
+  action?: ReactNode;
+}) {
+  const icon = isPaid ? (
+    <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--sf-sage-deep)]" aria-hidden="true" />
+  ) : isSent ? (
+    <span className="h-4 w-4 shrink-0 rounded-full bg-[#e08a5a]" aria-hidden="true" />
+  ) : (
+    <Circle className="h-4 w-4 shrink-0 text-[var(--sf-ink)]/25" aria-hidden="true" />
+  );
+  const content = (
+    <>
+      {icon}
+      <span className={`min-w-0 flex-1 text-sm ${isPaid ? "font-extrabold text-[var(--sf-sage-deep)]" : "font-semibold text-[var(--sf-soft)]"}`}>
+        {label}
+        <span className="sr-only">{isPaid ? " · paid" : isSent ? " · request sent" : " · not paid"}</span>
+      </span>
+      {isPaid && dateStr && (
+        <span className="shrink-0 rounded-full bg-[var(--sf-mint)] px-2 py-0.5 text-xs font-bold text-[var(--sf-sage-deep)]">{dateStr}</span>
+      )}
+    </>
+  );
+  const tone = isPaid ? "bg-[var(--sf-mint)]/25" : isSent ? "bg-[var(--sf-peach)]/30" : "";
+  if (isPaid && onOpen) {
+    return (
+      <li className={tone}>
+        <button
+          type="button"
+          onClick={onOpen}
+          className="flex min-h-11 w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-[var(--sf-mint)]/60 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[var(--sf-sky)] cursor-pointer"
+        >
+          {content}
+        </button>
+      </li>
+    );
+  }
+  return (
+    <li className={`flex min-h-11 items-center gap-3 px-4 py-2 ${tone}`}>
+      {content}
+      {action}
+    </li>
+  );
+}
+
+function SendToParentButton({ isSent, isLoading, onClick }: { isSent: boolean; isLoading: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={isSent || isLoading}
+      aria-busy={isLoading || undefined}
+      className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-extrabold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] disabled:cursor-default ${
+        isSent
+          ? "bg-[var(--sf-peach)] text-[#a2552e]"
+          : "bg-white text-[var(--sf-ink)] ring-2 ring-[var(--sf-ink)]/10 hover:ring-[var(--sf-ink)]/25 cursor-pointer disabled:opacity-60"
+      }`}
+    >
+      {isSent ? (
+        <>
+          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+          Sent
+        </>
+      ) : (
+        <>
+          {isLoading ? <Spinner className="h-3.5 w-3.5" /> : <Send className="h-3.5 w-3.5" aria-hidden="true" />}
+          {isLoading ? "Sending…" : "Send to Parent"}
+        </>
+      )}
+    </button>
+  );
 }
 
 function ProgramChecklist({
@@ -275,6 +373,7 @@ function ProgramChecklist({
   program,
   onSelectTx,
   parentId,
+  parentName,
   studentId,
   pendingRequests,
   enrolledChild,
@@ -285,6 +384,7 @@ function ProgramChecklist({
   program: "summer_26" | "school_year_26_27";
   onSelectTx: (tx: StripeTransaction) => void;
   parentId: string | null;
+  parentName: string;
   studentId: string | null;
   pendingRequests: PendingPaymentRequest[];
   enrolledChild?: EnrolledChild;
@@ -305,6 +405,7 @@ function ProgramChecklist({
     )
   );
   const [loadingItems, setLoadingItems] = useState<Set<string>>(new Set());
+  const notify = useNotify();
 
   const resolved = items.map((item) => ({
     item,
@@ -319,20 +420,22 @@ function ProgramChecklist({
 
     setLoadingItems((prev) => new Set(prev).add(item.id));
     try {
-      const res = await fetch("/api/admin/pending-payment-requests", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          parent_id: parentId,
-          student_id: studentId,
-          program,
-          payment_type: item.payment_type,
-          week: item.week ?? null,
-          month: item.month ?? null,
-          label: item.label,
-        }),
+      const result = await postPaymentRequest({
+        parent_id: parentId,
+        student_id: studentId,
+        program,
+        payment_type: item.payment_type,
+        week: item.week ?? null,
+        month: item.month ?? null,
+        label: item.label,
       });
-      if (res.ok) {
+      notify(result, {
+        success: `Payment request sent · ${item.label}`,
+        successMessage: parentName,
+        error: `Couldn't send payment request · ${item.label}`,
+        retry: () => void handleSendToParent(item),
+      });
+      if (result.success) {
         setSentItems((prev) => new Set(prev).add(item.id));
       }
     } finally {
@@ -345,193 +448,28 @@ function ProgramChecklist({
   }
 
   return (
-    <div
-      className="rounded-xl overflow-hidden flex-1 min-w-0"
-      style={{
-        border: `1px solid ${colors.border}`,
-        backgroundColor: colors.softCloud,
-      }}
-    >
-      {/* Header */}
-      <div
-        className="px-4 py-3 border-b"
-        style={{
-          borderColor: colors.divider,
-          backgroundColor: colors.softCloud,
-        }}
-      >
-        <div
-          className="text-sm font-semibold"
-          style={{ color: colors.textPrimary }}
-        >
-          {title}
-        </div>
-        <div className="text-xs mt-0.5" style={{ color: colors.textTertiary }}>
-          {paidCount} / {total} paid
-        </div>
-      </div>
-
-      {/* Items */}
-      <div className="divide-y" style={{ borderColor: colors.divider }}>
-        {resolved.map(({ item, match }) => {
-          const isPaid = match !== null;
-          const isSent = sentItems.has(item.id);
-          const isLoading = loadingItems.has(item.id);
-          const dateStr = isPaid ? formatDate(match!.created_at) : null;
-
-          return (
-            <div
-              key={item.id}
-              onClick={() => isPaid && onSelectTx(match!)}
-              className="flex items-center gap-3 px-4 py-2.5 transition-colors group"
-              style={{
-                cursor: isPaid ? "pointer" : "default",
-                backgroundColor: isPaid
-                  ? "rgba(232, 240, 233, 0.4)"
-                  : isSent
-                  ? "rgba(249, 115, 22, 0.06)"
-                  : "transparent",
-              }}
-              onMouseEnter={(e) => {
-                if (isPaid)
-                  (e.currentTarget as HTMLDivElement).style.backgroundColor =
-                    colors.pastelSage;
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLDivElement).style.backgroundColor =
-                  isPaid
-                    ? "rgba(232, 240, 233, 0.4)"
-                    : isSent
-                    ? "rgba(249, 115, 22, 0.06)"
-                    : "transparent";
-              }}
-            >
-              {isPaid ? (
-                <CheckCircle2
-                  className="flex-shrink-0 w-4 h-4"
-                  style={{ color: colors.mistyForest }}
-                />
-              ) : isSent ? (
-                <div
-                  className="flex-shrink-0 w-4 h-4 rounded-full"
-                  style={{ backgroundColor: "#f97316" }}
-                />
-              ) : (
-                <Circle
-                  className="flex-shrink-0 w-4 h-4"
-                  style={{ color: colors.border }}
-                />
-              )}
-
-              <span
-                className="flex-1 text-sm"
-                style={{
-                  color: isPaid ? colors.mistyForest : colors.textSecondary,
-                  fontWeight: isPaid ? 600 : 400,
-                }}
-              >
-                {item.label}
-              </span>
-
-              {isPaid && dateStr && (
-                <span
-                  className="flex-shrink-0 text-xs px-2 py-0.5 rounded-full font-medium"
-                  style={{
-                    backgroundColor: colors.pastelSage,
-                    color: colors.mistyForest,
-                  }}
-                >
-                  {dateStr}
-                </span>
-              )}
-
-              {!isPaid && parentId && item.payment_type !== "summer_tuition" && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleSendToParent(item);
-                  }}
-                  disabled={isSent || isLoading}
-                  className="flex-shrink-0 flex items-center gap-1 text-xs px-2 py-0.5 rounded-full font-medium transition-all"
-                  style={{
-                    backgroundColor: isSent ? "#fff7ed" : "transparent",
-                    color: isSent ? "#f97316" : colors.textTertiary,
-                    border: `1px solid ${isSent ? "#f97316" : colors.border}`,
-                    cursor: isSent ? "default" : isLoading ? "wait" : "pointer",
-                    opacity: isLoading ? 0.6 : 1,
-                  }}
-                >
-                  {isSent ? (
-                    <>
-                      <CheckCircle2 className="w-3 h-3" />
-                      Sent
-                    </>
-                  ) : (
-                    <>
-                      <Send className="w-3 h-3" />
-                      {isLoading ? "Sending…" : "Send to Parent"}
-                    </>
-                  )}
-                </button>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function HomeschoolWeekRow({
-  week,
-  isPaid,
-  dayLabel,
-  dateStr,
-}: {
-  week: number;
-  isPaid: boolean;
-  dayLabel: string;
-  dateStr: string | null;
-}) {
-  return (
-    <div
-      className="flex items-center gap-3 px-4 py-2.5"
-      style={{
-        backgroundColor: isPaid ? "rgba(232, 240, 233, 0.4)" : "transparent",
-      }}
-    >
-      {isPaid ? (
-        <CheckCircle2
-          className="flex-shrink-0 w-4 h-4"
-          style={{ color: colors.mistyForest }}
-        />
-      ) : (
-        <Circle
-          className="flex-shrink-0 w-4 h-4"
-          style={{ color: colors.border }}
-        />
-      )}
-      <span
-        className="flex-1 text-sm"
-        style={{
-          color: isPaid ? colors.mistyForest : colors.textSecondary,
-          fontWeight: isPaid ? 600 : 400,
-        }}
-      >
-        Week {week}{isPaid && dayLabel ? `: ${dayLabel}` : ""}
-      </span>
-      {isPaid && dateStr && (
-        <span
-          className="flex-shrink-0 text-xs px-2 py-0.5 rounded-full font-medium"
-          style={{
-            backgroundColor: colors.pastelSage,
-            color: colors.mistyForest,
-          }}
-        >
-          {dateStr}
-        </span>
-      )}
-    </div>
+    <ChecklistCard title={title} subtitle={`${paidCount} / ${total} paid`} paid={paidCount} total={total}>
+      {resolved.map(({ item, match }) => {
+        const isPaid = match !== null;
+        const isSent = sentItems.has(item.id);
+        const isLoading = loadingItems.has(item.id);
+        return (
+          <ChecklistRow
+            key={item.id}
+            label={item.label}
+            isPaid={isPaid}
+            isSent={isSent}
+            dateStr={isPaid ? formatDate(match!.created_at) : null}
+            onOpen={isPaid ? () => onSelectTx(match!) : undefined}
+            action={
+              !isPaid && parentId && item.payment_type !== "summer_tuition" ? (
+                <SendToParentButton isSent={isSent} isLoading={isLoading} onClick={() => void handleSendToParent(item)} />
+              ) : null
+            }
+          />
+        );
+      })}
+    </ChecklistCard>
   );
 }
 
@@ -541,6 +479,7 @@ function HomeschoolChecklist({
   enrolledChild,
   onSelectTx,
   parentId,
+  parentName,
   studentId,
   pendingRequests,
 }: {
@@ -549,6 +488,7 @@ function HomeschoolChecklist({
   enrolledChild: EnrolledChild | undefined;
   onSelectTx: (tx: StripeTransaction) => void;
   parentId: string | null;
+  parentName: string;
   studentId: string | null;
   pendingRequests: PendingPaymentRequest[];
 }) {
@@ -566,25 +506,28 @@ function HomeschoolChecklist({
     pendingRequests.some((r) => r.payment_type === "registration_fee")
   );
   const [regLoading, setRegLoading] = useState(false);
+  const notify = useNotify();
 
   async function handleSendReg() {
     if (!parentId || regSent || regLoading) return;
     setRegLoading(true);
     try {
-      const res = await fetch("/api/admin/pending-payment-requests", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          parent_id: parentId,
-          student_id: studentId,
-          program: "homeschool_drop_in",
-          payment_type: "registration_fee",
-          week: null,
-          month: null,
-          label: "Registration Fee",
-        }),
+      const result = await postPaymentRequest({
+        parent_id: parentId,
+        student_id: studentId,
+        program: "homeschool_drop_in",
+        payment_type: "registration_fee",
+        week: null,
+        month: null,
+        label: "Registration Fee",
       });
-      if (res.ok) setRegSent(true);
+      notify(result, {
+        success: "Payment request sent · Registration Fee",
+        successMessage: parentName,
+        error: "Couldn't send payment request · Registration Fee",
+        retry: () => void handleSendReg(),
+      });
+      if (result.success) setRegSent(true);
     } finally {
       setRegLoading(false);
     }
@@ -610,196 +553,74 @@ function HomeschoolChecklist({
       ? `${summerPaidWeeks} / 12 weeks paid`
       : `${schoolYearPaidWeeks} weeks paid`;
 
+  const dayLabelOf = (days: string[]) => days.map((d) => d.charAt(0).toUpperCase() + d.slice(1)).join(", ");
+  const groupLabel = (text: string) => (
+    <li className="bg-[var(--sf-cream)]/60 px-4 py-2 text-xs font-extrabold uppercase tracking-wide text-[var(--sf-soft)]">{text}</li>
+  );
+
   return (
-    <div
-      className="rounded-xl overflow-hidden flex-1 min-w-0"
-      style={{
-        border: `1px solid ${colors.border}`,
-        backgroundColor: colors.softCloud,
-      }}
-    >
-      {/* Header */}
-      <div
-        className="px-4 py-3 border-b"
-        style={{
-          borderColor: colors.divider,
-          backgroundColor: colors.softCloud,
-        }}
-      >
-        <div
-          className="text-sm font-semibold"
-          style={{ color: colors.textPrimary }}
-        >
-          Homeschool Drop-In
-        </div>
-        <div className="text-xs mt-0.5" style={{ color: colors.textTertiary }}>
-          {subtitle}
-        </div>
-      </div>
+    <ChecklistCard title="Homeschool Drop-In" subtitle={subtitle}>
+      <ChecklistRow
+        label="Registration Fee"
+        isPaid={!!regMatch}
+        isSent={regSent}
+        dateStr={regMatch ? formatDate(regMatch.created_at) : null}
+        onOpen={regMatch ? () => onSelectTx(regMatch) : undefined}
+        action={
+          !regMatch && parentId ? (
+            <SendToParentButton isSent={regSent} isLoading={regLoading} onClick={() => void handleSendReg()} />
+          ) : null
+        }
+      />
 
-      <div className="divide-y" style={{ borderColor: colors.divider }}>
-        {/* Registration Fee row */}
-        <div
-          onClick={() => regMatch && onSelectTx(regMatch)}
-          className="flex items-center gap-3 px-4 py-2.5 transition-colors group"
-          style={{
-            cursor: regMatch ? "pointer" : "default",
-            backgroundColor: regMatch
-              ? "rgba(232, 240, 233, 0.4)"
-              : regSent
-              ? "rgba(249, 115, 22, 0.06)"
-              : "transparent",
-          }}
-          onMouseEnter={(e) => {
-            if (regMatch)
-              (e.currentTarget as HTMLDivElement).style.backgroundColor =
-                colors.pastelSage;
-          }}
-          onMouseLeave={(e) => {
-            (e.currentTarget as HTMLDivElement).style.backgroundColor = regMatch
-              ? "rgba(232, 240, 233, 0.4)"
-              : regSent
-              ? "rgba(249, 115, 22, 0.06)"
-              : "transparent";
-          }}
-        >
-          {regMatch ? (
-            <CheckCircle2
-              className="flex-shrink-0 w-4 h-4"
-              style={{ color: colors.mistyForest }}
-            />
-          ) : regSent ? (
-            <div
-              className="flex-shrink-0 w-4 h-4 rounded-full"
-              style={{ backgroundColor: "#f97316" }}
-            />
+      {showSummer && (
+        <>
+          {groupLabel("Summer 2026")}
+          {Array.from({ length: 12 }, (_, i) => i + 1).map((wk) => {
+            const days = summerWeekDays[wk] ?? [];
+            const isPaid = days.length > 0;
+            const dayLabel = dayLabelOf(days);
+            return (
+              <ChecklistRow
+                key={`summer-wk-${wk}`}
+                label={`Week ${wk}${isPaid && dayLabel ? `: ${dayLabel}` : ""}`}
+                isPaid={isPaid}
+                dateStr={isPaid && summerDateByWeek[wk] ? formatDate(summerDateByWeek[wk]) : null}
+              />
+            );
+          })}
+        </>
+      )}
+
+      {showSchoolYear && (
+        <>
+          {groupLabel("School Year 2026–2027")}
+          {schoolYearPaidWeeks === 0 ? (
+            <li className="px-4 py-3 text-xs font-semibold text-[var(--sf-soft)]">No weeks paid yet</li>
           ) : (
-            <Circle
-              className="flex-shrink-0 w-4 h-4"
-              style={{ color: colors.border }}
-            />
+            Object.keys(schoolYearWeekDays)
+              .map(Number)
+              .sort((a, b) => a - b)
+              .map((wk) => {
+                const dayLabel = dayLabelOf(schoolYearWeekDays[wk] ?? []);
+                return (
+                  <ChecklistRow
+                    key={`sy-wk-${wk}`}
+                    label={`Week ${wk}${dayLabel ? `: ${dayLabel}` : ""}`}
+                    isPaid={true}
+                    dateStr={schoolYearDateByWeek[wk] ? formatDate(schoolYearDateByWeek[wk]) : null}
+                  />
+                );
+              })
           )}
-          <span
-            className="flex-1 text-sm"
-            style={{
-              color: regMatch ? colors.mistyForest : colors.textSecondary,
-              fontWeight: regMatch ? 600 : 400,
-            }}
-          >
-            Registration Fee
-          </span>
-          {regMatch && (
-            <span
-              className="flex-shrink-0 text-xs px-2 py-0.5 rounded-full font-medium"
-              style={{
-                backgroundColor: colors.pastelSage,
-                color: colors.mistyForest,
-              }}
-            >
-              {formatDate(regMatch.created_at)}
-            </span>
-          )}
-          {!regMatch && parentId && (
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                handleSendReg();
-              }}
-              disabled={regSent || regLoading}
-              className="flex-shrink-0 flex items-center gap-1 text-xs px-2 py-0.5 rounded-full font-medium transition-all"
-              style={{
-                backgroundColor: regSent ? "#fff7ed" : "transparent",
-                color: regSent ? "#f97316" : colors.textTertiary,
-                border: `1px solid ${regSent ? "#f97316" : colors.border}`,
-                cursor: regSent ? "default" : regLoading ? "wait" : "pointer",
-                opacity: regLoading ? 0.6 : 1,
-              }}
-            >
-              {regSent ? (
-                <>
-                  <CheckCircle2 className="w-3 h-3" />
-                  Sent
-                </>
-              ) : (
-                <>
-                  <Send className="w-3 h-3" />
-                  {regLoading ? "Sending…" : "Send to Parent"}
-                </>
-              )}
-            </button>
-          )}
-        </div>
-
-        {/* Summer weeks */}
-        {showSummer && (
-          <div>
-            <div
-              className="px-4 py-2 text-xs font-semibold uppercase tracking-wide"
-              style={{ color: colors.textTertiary }}
-            >
-              Summer 2026
-            </div>
-            {Array.from({ length: 12 }, (_, i) => i + 1).map((wk) => {
-              const days = summerWeekDays[wk] ?? [];
-              const isPaid = days.length > 0;
-              const dayLabel = days
-                .map((d) => d.charAt(0).toUpperCase() + d.slice(1))
-                .join(", ");
-              return (
-                <HomeschoolWeekRow
-                  key={`summer-wk-${wk}`}
-                  week={wk}
-                  isPaid={isPaid}
-                  dayLabel={dayLabel}
-                  dateStr={isPaid && summerDateByWeek[wk] ? formatDate(summerDateByWeek[wk]) : null}
-                />
-              );
-            })}
-          </div>
-        )}
-
-        {/* School year weeks */}
-        {showSchoolYear && (
-          <div>
-            <div
-              className="px-4 py-2 text-xs font-semibold uppercase tracking-wide"
-              style={{ color: colors.textTertiary }}
-            >
-              School Year 2026–2027
-            </div>
-            {schoolYearPaidWeeks === 0 ? (
-              <div
-                className="px-4 py-3 text-xs"
-                style={{ color: colors.textTertiary }}
-              >
-                No weeks paid yet
-              </div>
-            ) : (
-              Object.keys(schoolYearWeekDays)
-                .map(Number)
-                .sort((a, b) => a - b)
-                .map((wk) => {
-                  const days = schoolYearWeekDays[wk] ?? [];
-                  const dayLabel = days
-                    .map((d) => d.charAt(0).toUpperCase() + d.slice(1))
-                    .join(", ");
-                  return (
-                    <HomeschoolWeekRow
-                      key={`sy-wk-${wk}`}
-                      week={wk}
-                      isPaid={true}
-                      dayLabel={dayLabel}
-                      dateStr={schoolYearDateByWeek[wk] ? formatDate(schoolYearDateByWeek[wk]) : null}
-                    />
-                  );
-                })
-            )}
-          </div>
-        )}
-      </div>
-    </div>
+        </>
+      )}
+    </ChecklistCard>
   );
 }
+
+const placeholderCls =
+  "flex min-h-[200px] items-center justify-center rounded-[24px] border-2 border-dashed border-[var(--sf-ink)]/10 px-6 py-12 text-center text-sm font-bold text-[var(--sf-soft)]";
 
 // --- Main component ---
 
@@ -931,422 +752,309 @@ export function TransactionsClient({
     enrolledProgram === "school_year_26_27" ||
     enrolledProgram === "both");
 
-  return (
-    // Full-height 3-column layout: parent list | checklist/transactions | billing history
-    <div
-      className="flex flex-col flex-1 min-h-0"
-      style={{
-        marginLeft: "-1.5rem",
-        marginRight: "-1.5rem",
-        marginTop: "-1px",
-      }}
+  const selectedName = selectedGroup ? (selectedGroup.name ?? selectedGroup.email ?? "Unknown") : "";
+  const childStudentId = effectiveChildKey !== "unknown" ? effectiveChildKey : null;
+  const childPending = pendingRequests.filter(
+    (r) => r.parent_id === selectedGroup?.key && r.student_id === childStudentId,
+  );
+  const childEnrolled = (enrolledChildrenMap[selectedGroup?.key ?? ""] ?? []).find(
+    (c) => c.studentId === effectiveChildKey,
+  );
+
+  const selectParent = (key: string) => {
+    setSelectedParentKey(key);
+    setSelectedChildKey(null);
+    // Phones swap the list for the checklist: start it at the top.
+    if (!window.matchMedia("(min-width: 1024px)").matches) {
+      document.querySelector("main")?.scrollTo({ top: 0 });
+    }
+  };
+
+  const payerName = (tx: StripeTransaction) =>
+    tx.payer_name ?? (tx.parent_id ? (parentNameMap[tx.parent_id] ?? null) : null);
+
+  const allColumns: DataColumn<StripeTransaction>[] = [
+    {
+      key: "type",
+      label: "Type",
+      width: "20%",
+      render: (tx) => (
+        <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <span className="font-extrabold">{formatPaymentType(tx.payment_type)}</span>
+          {tx.stripe_session_id?.startsWith("check_") && (
+            <StatusPill tint="butter" size="xs">Check</StatusPill>
+          )}
+          {stripeUrl(tx) && (
+            <a
+              href={stripeUrl(tx)!}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-row-stop
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--sf-sage-deep)] opacity-60 transition hover:bg-[var(--sf-mint)] hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)]"
+              title="View in Stripe"
+              aria-label={`View in Stripe · ${formatPaymentType(tx.payment_type)} (opens in a new tab)`}
+            >
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          )}
+        </span>
+      ),
+    },
+    { key: "status", label: "Status", width: "11%", render: (tx) => <TxStatusPill status={tx.status} /> },
+    {
+      key: "payer",
+      label: "Payer",
+      render: (tx) => (
+        <span className="block min-w-0">
+          {tx.payment_type !== "donation" && (
+            <span className="block truncate font-extrabold">{payerName(tx) ?? "—"}</span>
+          )}
+          {tx.payer_email && <span className="block truncate text-xs font-semibold text-[var(--sf-soft)]">{tx.payer_email}</span>}
+          {!tx.student_id && tx.parent_id && (enrolledChildrenMap[tx.parent_id] ?? []).length > 0 && (
+            <span className="block truncate text-xs font-semibold text-[var(--sf-soft)]/80">
+              {(enrolledChildrenMap[tx.parent_id] ?? []).map((c) => c.name).join(", ")}
+            </span>
+          )}
+        </span>
+      ),
+    },
+    { key: "amount", label: "Amount", width: "11%", render: (tx) => <span className="font-extrabold tabular-nums">{formatCents(tx.amount_cents, tx.currency)}</span> },
+    {
+      key: "net",
+      label: "Net Amount",
+      width: "11%",
+      render: (tx) => <span className="tabular-nums">{tx.cover_fees ? formatCents(tx.intended_amount_cents, tx.currency) : "—"}</span>,
+    },
+    {
+      key: "date",
+      label: "Date",
+      width: "13%",
+      render: (tx) => (
+        <span className="text-[13px] font-semibold text-[var(--sf-soft)]">
+          {new Date(tx.created_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}
+        </span>
+      ),
+    },
+  ];
+
+  const parentList = (
+    <MasterColumn title="Parents" labelledBy="tx-parents" className="lg:flex-1">
+      <ul>
+        {parentGroups.map((group) => {
+          const isActive = group.key === selectedParentKey;
+          const hasAwaiting = pendingRequests.some((r) => r.parent_id === group.key);
+          return (
+            <li key={group.key} className="border-b border-[var(--sf-ink)]/[0.06] last:border-b-0">
+              <button
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => selectParent(group.key)}
+                className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[var(--sf-sky)] cursor-pointer ${
+                  isActive ? "bg-[var(--sf-mint)]/50" : "hover:bg-[var(--sf-cream)]"
+                }`}
+              >
+                <PersonAvatar id={group.key} name={group.name ?? group.email} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-extrabold text-[var(--sf-ink)]">
+                    {group.name ?? group.email ?? "Unknown"}
+                  </span>
+                  {group.name && (
+                    <span className="block truncate text-xs font-semibold text-[var(--sf-soft)]">{group.email ?? ""}</span>
+                  )}
+                </span>
+                <StatusPill tint={hasAwaiting ? "butter" : "mint"} size="xs" className="shrink-0 whitespace-nowrap">
+                  {hasAwaiting ? "Awaiting" : "Up to date"}
+                </StatusPill>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </MasterColumn>
+  );
+
+  const checklist = !selectedGroup ? (
+    <div className={`${placeholderCls} lg:flex-1`}>
+      <p>Select a parent to view their payment checklist</p>
+    </div>
+  ) : (
+    <section
+      aria-labelledby="tx-checklist-name"
+      className="flex min-w-0 flex-col gap-4 rounded-[28px] bg-white p-4 shadow-[0_20px_50px_-30px_rgba(43,42,38,0.5)] ring-1 ring-[var(--sf-ink)]/[0.06] sm:p-5 lg:min-h-0 lg:flex-1 lg:overflow-y-auto [&>*]:shrink-0"
     >
-      {/* Unified header row — one shared border bottom across all columns */}
-      <div
-        className="flex-shrink-0 flex"
-        style={{ borderBottom: `1px solid ${colors.border}` }}
-      >
-        {/* Col 1 header: PARENTS */}
-        <div
-          className="flex-shrink-0 flex items-center px-4 py-3"
-          style={{ width: "260px", borderRight: `1px solid ${colors.border}` }}
-        >
-          <span className="text-xs font-semibold uppercase tracking-wide" style={{ color: colors.textTertiary }}>
-            Parents
-          </span>
+      <div className="flex min-w-0 items-center gap-3">
+        <PersonAvatar id={selectedGroup.key} name={selectedGroup.name ?? selectedGroup.email} size="md" />
+        <div className="min-w-0">
+          <h2 id="tx-checklist-name" className="sf-display truncate text-2xl leading-tight">{selectedName}</h2>
+          {selectedGroup.name && (
+            <p className="truncate text-sm font-semibold text-[var(--sf-soft)]">{selectedGroup.email}</p>
+          )}
         </div>
-        {/* Col 2 header: ALL TRANSACTIONS toggle */}
-        <div className="flex-1 flex items-center px-6 py-3">
-          <label className="flex items-center gap-2 cursor-pointer select-none">
-            <div
-              onClick={() => setShowAllTransactions((v) => !v)}
-              className="relative flex-shrink-0 w-8 h-4 rounded-full transition-colors"
-              style={{ backgroundColor: showAllTransactions ? colors.mistyForest : colors.border }}
-            >
-              <div
-                className="absolute top-0.5 w-3 h-3 rounded-full bg-white transition-transform"
-                style={{ transform: showAllTransactions ? "translateX(18px)" : "translateX(2px)" }}
-              />
-            </div>
-            <span
-              className="text-xs font-semibold uppercase tracking-wide"
-              style={{ color: showAllTransactions ? colors.mistyForest : colors.textTertiary }}
-            >
-              All Transactions
-            </span>
-          </label>
-        </div>
-        {/* Col 3 header: BILLING HISTORY (only when panel is visible) */}
-        {selectedGroup && (
-          <div
-            className="flex-shrink-0 flex items-center px-4 py-3"
-            style={{ width: "340px", borderLeft: `1px solid ${colors.border}` }}
-          >
-            <span className="text-xs font-semibold uppercase tracking-wide" style={{ color: colors.textTertiary }}>
-              Billing History
-            </span>
+      </div>
+
+      {childGroups.length > 0 && effectiveChildKey && (
+        <PillTabs
+          label="Children"
+          size="sm"
+          className="!mx-0 !px-0"
+          value={effectiveChildKey}
+          onChange={setSelectedChildKey}
+          options={childGroups.map((child) => ({ value: child.key, label: child.name }))}
+        />
+      )}
+
+      <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))]">
+        {hasSummer && (
+          <ProgramChecklist
+            key={`summer-${effectiveChildKey}`}
+            title="Summer 2026"
+            items={SUMMER_ITEMS}
+            txs={selectedChildGroup?.txs ?? []}
+            program="summer_26"
+            onSelectTx={setSelectedTransaction}
+            parentId={selectedGroup?.key ?? null}
+            parentName={selectedName}
+            studentId={childStudentId}
+            pendingRequests={childPending}
+            enrolledChild={childEnrolled}
+          />
+        )}
+        {hasSchoolYear && (
+          <ProgramChecklist
+            key={`school-${effectiveChildKey}`}
+            title="School Year 2026–2027"
+            items={SCHOOL_YEAR_ITEMS}
+            txs={selectedChildGroup?.txs ?? []}
+            program="school_year_26_27"
+            onSelectTx={setSelectedTransaction}
+            parentId={selectedGroup?.key ?? null}
+            parentName={selectedName}
+            studentId={childStudentId}
+            pendingRequests={childPending}
+            enrolledChild={childEnrolled}
+          />
+        )}
+        {hasHomeschool && (
+          <HomeschoolChecklist
+            key={`homeschool-${effectiveChildKey}`}
+            txs={selectedChildGroup?.txs ?? []}
+            paidData={effectiveChildKey && effectiveChildKey !== "unknown" ? paidHomeschoolByStudent[effectiveChildKey] : undefined}
+            enrolledChild={childEnrolled}
+            onSelectTx={setSelectedTransaction}
+            parentId={selectedGroup?.key ?? null}
+            parentName={selectedName}
+            studentId={childStudentId}
+            pendingRequests={childPending}
+          />
+        )}
+        {!hasSummer && !hasSchoolYear && !hasHomeschool && (
+          <div className={`${placeholderCls} col-span-full`}>
+            <p>No program transactions found</p>
           </div>
         )}
       </div>
+    </section>
+  );
 
-      {/* Body row — columns share full remaining height */}
-      <div className="flex flex-1 min-h-0">
-
-      {/* Column 1 — Parent list */}
-      <div
-        className="flex-shrink-0 flex flex-col"
-        style={{
-          width: "260px",
-          borderRight: `1px solid ${colors.border}`,
-          backgroundColor: colors.softCloud,
-        }}
-      >
-        {/* Scrollable list */}
-        <div className="flex-1 overflow-y-auto min-h-0">
-          {parentGroups.map((group) => {
-            const isActive = group.key === selectedParentKey;
-            return (
+  const billingHistory = selectedGroup ? (
+    <MasterColumn title="Billing History" labelledBy="tx-billing" className="lg:flex-1">
+      <p className="truncate border-b border-[var(--sf-ink)]/[0.06] px-4 py-3 text-sm font-extrabold text-[var(--sf-ink)]">
+        {selectedName}
+      </p>
+      {parentBillingTransactions.length === 0 ? (
+        <p className="px-4 py-16 text-center text-sm font-bold text-[var(--sf-soft)]">No transactions found</p>
+      ) : (
+        <ul>
+          {parentBillingTransactions.map((tx) => (
+            <li key={tx.id} className="border-b border-[var(--sf-ink)]/[0.06] last:border-b-0">
               <button
-                key={group.key}
-                onClick={() => {
-                  setSelectedParentKey(group.key);
-                  setSelectedChildKey(null);
-                }}
-                className="w-full text-left px-4 py-3 flex items-center gap-3 transition-colors"
-                style={{
-                  backgroundColor: isActive ? colors.pastelSage : "transparent",
-                  borderBottom: `1px solid ${colors.divider}`,
-                }}
+                type="button"
+                onClick={() => setSelectedTransaction(tx)}
+                className={`flex w-full flex-col gap-1 px-4 py-3 text-left transition-colors hover:bg-[var(--sf-cream)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[var(--sf-sky)] cursor-pointer ${
+                  selectedTransaction?.id === tx.id ? "bg-[var(--sf-mint)]/45" : ""
+                }`}
               >
-                {/* Avatar */}
-                <div
-                  className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold"
-                  style={{
-                    backgroundColor: getAvatarColor(group.key).bg,
-                    color: getAvatarColor(group.key).text,
-                  }}
-                >
-                  {getInitials(group.name, group.email)}
-                </div>
-                {/* Name + email */}
-                <div className="flex-1 min-w-0">
-                  <div
-                    className="text-sm font-medium truncate"
-                    style={{ color: colors.textPrimary }}
-                  >
-                    {group.name ?? group.email ?? "Unknown"}
-                  </div>
-                  {group.name && (
-                    <div
-                      className="text-xs truncate"
-                      style={{ color: colors.textTertiary }}
-                    >
-                      {group.email ?? ""}
-                    </div>
+                <span className="flex items-center justify-between gap-2">
+                  <span className="truncate text-sm font-extrabold text-[var(--sf-ink)]">{formatPaymentType(tx.payment_type)}</span>
+                  <span className="shrink-0 text-sm font-extrabold tabular-nums">{formatCents(tx.amount_cents, tx.currency)}</span>
+                </span>
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-[var(--sf-soft)]">
+                  <span>{new Date(tx.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
+                  {tx.student_id && studentMap[tx.student_id] && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="truncate">{studentMap[tx.student_id]}</span>
+                    </>
                   )}
-                </div>
-                {/* Payment status badge */}
-                {(() => {
-                  const hasAwaiting = pendingRequests.some(r => r.parent_id === group.key);
-                  return (
-                    <span
-                      className="flex-shrink-0 text-xs font-semibold px-2 py-0.5 rounded-full whitespace-nowrap"
-                      style={{
-                        backgroundColor: hasAwaiting ? colors.paleMarigold : "#d1fae5",
-                        color: hasAwaiting ? colors.warningText : "#065f46",
-                      }}
-                    >
-                      {hasAwaiting ? "Awaiting" : "Up to date"}
-                    </span>
-                  );
-                })()}
+                  <span aria-hidden="true">·</span>
+                  <TxStatusPill status={tx.status} />
+                </span>
               </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Column 2 — Main content: checklist or all-transactions */}
-      <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
-        {/* Scrollable content area */}
-        <div className="flex-1 overflow-y-auto px-6 py-6">
-          {/* All Transactions view */}
-          {showAllTransactions && (
-            <Table
-              headers={["Type", "Status", "Payer", "Amount", "Net Amount", "Date"]}
-            >
-              {localTransactions.map((tx, index) => (
-                <TableRow
-                  key={tx.id}
-                  index={index}
-                  onClick={() => setSelectedTransaction(tx)}
-                >
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      {formatPaymentType(tx.payment_type)}
-                      {tx.stripe_session_id?.startsWith('check_') && (
-                        <span
-                          className="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-semibold"
-                          style={{ backgroundColor: '#FEF3C7', color: '#92400E' }}
-                        >
-                          Check
-                        </span>
-                      )}
-                      {stripeUrl(tx) && (
-                        <a
-                          href={stripeUrl(tx)!}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={(e) => e.stopPropagation()}
-                          className="opacity-40 hover:opacity-100 transition-opacity"
-                          style={{ color: colors.mistyForest }}
-                          title="View in Stripe"
-                        >
-                          <ExternalLink className="w-3.5 h-3.5" />
-                        </a>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <StatusBadge status={tx.status} />
-                  </TableCell>
-                  <TableCell>
-                    <div>
-                      {tx.payment_type !== "donation" && (
-                        <div className="font-medium text-gray-800">
-                          {tx.payer_name ?? (tx.parent_id ? (parentNameMap[tx.parent_id] ?? null) : null) ?? "—"}
-                        </div>
-                      )}
-                      {tx.payer_email && (
-                        <div className="text-gray-500 text-xs">{tx.payer_email}</div>
-                      )}
-                      {!tx.student_id && tx.parent_id && (enrolledChildrenMap[tx.parent_id] ?? []).length > 0 && (
-                        <div className="text-gray-400 text-xs">
-                          {(enrolledChildrenMap[tx.parent_id] ?? []).map(c => c.name).join(", ")}
-                        </div>
-                      )}
-                    </div>
-                  </TableCell>
-                  <TableCell>{formatCents(tx.amount_cents, tx.currency)}</TableCell>
-                  <TableCell>
-                    {tx.cover_fees
-                      ? formatCents(tx.intended_amount_cents, tx.currency)
-                      : "—"}
-                  </TableCell>
-                  <TableCell>
-                    {new Date(tx.created_at).toLocaleDateString("en-US", {
-                      year: "numeric",
-                      month: "short",
-                      day: "numeric",
-                    })}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </Table>
-          )}
-
-          {/* Parent Tuition Checklist */}
-          {!showAllTransactions && (
-            <>
-              {!selectedGroup ? (
-                <div
-                  className="h-full flex items-center justify-center rounded-xl"
-                  style={{
-                    border: `1px dashed ${colors.border}`,
-                    color: colors.textTertiary,
-                    minHeight: "200px",
-                  }}
-                >
-                  <p className="text-sm">Select a parent to view their payment checklist</p>
-                </div>
-              ) : (
-                <div className="flex flex-col gap-4">
-                  {/* Parent name header */}
-                  <div>
-                    <div className="text-base font-semibold" style={{ color: colors.textPrimary }}>
-                      {selectedGroup.name ?? selectedGroup.email ?? "Unknown"}
-                    </div>
-                    {selectedGroup.name && (
-                      <div className="text-sm" style={{ color: colors.textSecondary }}>
-                        {selectedGroup.email}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Child tabs */}
-                  <div className="flex gap-2 flex-wrap">
-                    {childGroups.map((child) => {
-                      const isActive = child.key === effectiveChildKey;
-                      return (
-                        <button
-                          key={child.key}
-                          onClick={() => setSelectedChildKey(child.key)}
-                          className="px-4 py-1.5 rounded-full text-sm font-medium transition-colors"
-                          style={{
-                            backgroundColor: isActive ? colors.mistyForest : "transparent",
-                            color: isActive ? "#ffffff" : colors.textSecondary,
-                            border: `1px solid ${isActive ? colors.mistyForest : colors.border}`,
-                          }}
-                        >
-                          {child.name}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Checklist cards */}
-                  <div className="flex gap-4 items-start flex-wrap">
-                    {hasSummer && (
-                      <ProgramChecklist
-                        key={`summer-${effectiveChildKey}`}
-                        title="Summer 2026"
-                        items={SUMMER_ITEMS}
-                        txs={selectedChildGroup?.txs ?? []}
-                        program="summer_26"
-                        onSelectTx={setSelectedTransaction}
-                        parentId={selectedGroup?.key ?? null}
-                        studentId={effectiveChildKey !== "unknown" ? effectiveChildKey : null}
-                        pendingRequests={pendingRequests.filter(
-                          (r) =>
-                            r.parent_id === selectedGroup?.key &&
-                            r.student_id === (effectiveChildKey !== "unknown" ? effectiveChildKey : null)
-                        )}
-                        enrolledChild={(enrolledChildrenMap[selectedGroup?.key ?? ""] ?? []).find(
-                          (c) => c.studentId === effectiveChildKey
-                        )}
-                      />
-                    )}
-                    {hasSchoolYear && (
-                      <ProgramChecklist
-                        key={`school-${effectiveChildKey}`}
-                        title="School Year 2026–2027"
-                        items={SCHOOL_YEAR_ITEMS}
-                        txs={selectedChildGroup?.txs ?? []}
-                        program="school_year_26_27"
-                        onSelectTx={setSelectedTransaction}
-                        parentId={selectedGroup?.key ?? null}
-                        studentId={effectiveChildKey !== "unknown" ? effectiveChildKey : null}
-                        pendingRequests={pendingRequests.filter(
-                          (r) =>
-                            r.parent_id === selectedGroup?.key &&
-                            r.student_id === (effectiveChildKey !== "unknown" ? effectiveChildKey : null)
-                        )}
-                        enrolledChild={(enrolledChildrenMap[selectedGroup?.key ?? ""] ?? []).find(
-                          (c) => c.studentId === effectiveChildKey
-                        )}
-                      />
-                    )}
-                    {hasHomeschool && (
-                      <HomeschoolChecklist
-                        key={`homeschool-${effectiveChildKey}`}
-                        txs={selectedChildGroup?.txs ?? []}
-                        paidData={effectiveChildKey && effectiveChildKey !== "unknown" ? paidHomeschoolByStudent[effectiveChildKey] : undefined}
-                        enrolledChild={(enrolledChildrenMap[selectedGroup?.key ?? ""] ?? []).find(
-                          (c) => c.studentId === effectiveChildKey
-                        )}
-                        onSelectTx={setSelectedTransaction}
-                        parentId={selectedGroup?.key ?? null}
-                        studentId={effectiveChildKey !== "unknown" ? effectiveChildKey : null}
-                        pendingRequests={pendingRequests.filter(
-                          (r) =>
-                            r.parent_id === selectedGroup?.key &&
-                            r.student_id === (effectiveChildKey !== "unknown" ? effectiveChildKey : null)
-                        )}
-                      />
-                    )}
-                    {!hasSummer && !hasSchoolYear && !hasHomeschool && (
-                      <div
-                        className="flex-1 flex items-center justify-center rounded-xl py-12"
-                        style={{
-                          border: `1px dashed ${colors.border}`,
-                          color: colors.textTertiary,
-                        }}
-                      >
-                        <p className="text-sm">No program transactions found</p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Column 3 — Billing history (visible when a parent is selected) */}
-      {!showAllTransactions && selectedGroup && (
-        <div
-          className="flex-shrink-0 flex flex-col overflow-hidden"
-          style={{
-            width: "340px",
-            borderLeft: `1px solid ${colors.border}`,
-            backgroundColor: colors.softCloud,
-          }}
-        >
-          {/* Parent name sub-header */}
-          <div
-            className="px-4 py-3 flex-shrink-0"
-            style={{ borderBottom: `1px solid ${colors.border}` }}
-          >
-            <div className="text-sm font-semibold truncate" style={{ color: colors.textPrimary }}>
-              {selectedGroup.name ?? selectedGroup.email ?? "Unknown"}
-            </div>
-          </div>
-
-          {/* Transaction list */}
-          <div className="flex-1 overflow-y-auto">
-            {parentBillingTransactions.length === 0 ? (
-              <div
-                className="flex flex-col items-center justify-center py-16 gap-2"
-                style={{ color: colors.textTertiary }}
-              >
-                <p className="text-sm">No transactions found</p>
-              </div>
-            ) : (
-              <div>
-                {parentBillingTransactions.map((tx) => (
-                  <button
-                    key={tx.id}
-                    onClick={() => setSelectedTransaction(tx)}
-                    className="w-full text-left px-4 py-3 flex flex-col gap-1 transition-colors"
-                    style={{ borderBottom: `1px solid ${colors.divider}` }}
-                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = colors.pastelSage)}
-                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
-                  >
-                    {/* Top row: type + amount */}
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-medium truncate" style={{ color: colors.textPrimary }}>
-                        {formatPaymentType(tx.payment_type)}
-                      </span>
-                      <span className="text-sm font-semibold flex-shrink-0" style={{ color: colors.textPrimary }}>
-                        {formatCents(tx.amount_cents, tx.currency)}
-                      </span>
-                    </div>
-                    {/* Bottom row: date + student + status */}
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs" style={{ color: colors.textTertiary }}>
-                        {new Date(tx.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                      </span>
-                      {tx.student_id && studentMap[tx.student_id] && (
-                        <>
-                          <span style={{ color: colors.divider }}>·</span>
-                          <span className="text-xs truncate" style={{ color: colors.textTertiary }}>
-                            {studentMap[tx.student_id]}
-                          </span>
-                        </>
-                      )}
-                      <span style={{ color: colors.divider }}>·</span>
-                      <StatusBadge status={tx.status} />
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
+            </li>
+          ))}
+        </ul>
       )}
+    </MasterColumn>
+  ) : undefined;
 
-      </div>{/* end body row */}
+  return (
+    <div className="flex flex-col gap-5">
+      <AdminPageHeader
+        title="Transactions"
+        subtitle={`${parentGroups.length} parent${parentGroups.length === 1 ? "" : "s"} · ${localTransactions.length} transaction${localTransactions.length === 1 ? "" : "s"}`}
+        actions={
+          <ToggleSwitch checked={showAllTransactions} onChange={setShowAllTransactions} label="All Transactions" />
+        }
+      />
+
+      {showAllTransactions ? (
+        localTransactions.length === 0 ? (
+          <EmptyState emoji="💳" title="No transactions found" />
+        ) : (
+          <DataTable
+            caption="All transactions"
+            columns={allColumns}
+            rows={localTransactions}
+            rowKey={(tx) => tx.id}
+            rowLabel={(tx) => `Open ${formatPaymentType(tx.payment_type)} · ${payerName(tx) ?? tx.payer_email ?? formatCents(tx.amount_cents, tx.currency)}`}
+            onRowClick={setSelectedTransaction}
+            activeKey={selectedTransaction?.id ?? null}
+            renderCard={(tx) => (
+              <span className="flex min-w-0 flex-col gap-1.5">
+                <span className="flex min-w-0 items-start justify-between gap-3">
+                  <span className="min-w-0">
+                    <span className="block truncate text-[15px] font-extrabold">
+                      {tx.payment_type !== "donation" ? (payerName(tx) ?? tx.payer_email ?? "—") : (tx.payer_email ?? "—")}
+                    </span>
+                    {tx.payment_type !== "donation" && tx.payer_email && payerName(tx) && (
+                      <span className="block truncate text-sm font-semibold text-[var(--sf-soft)]">{tx.payer_email}</span>
+                    )}
+                  </span>
+                  <span className="shrink-0 text-[15px] font-extrabold tabular-nums">{formatCents(tx.amount_cents, tx.currency)}</span>
+                </span>
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold text-[var(--sf-soft)]">
+                  <TxStatusPill status={tx.status} />
+                  <span>{formatPaymentType(tx.payment_type)}</span>
+                  {tx.stripe_session_id?.startsWith("check_") && <StatusPill tint="butter" size="xs">Check</StatusPill>}
+                  <span aria-hidden="true">·</span>
+                  <span>{new Date(tx.created_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}</span>
+                </span>
+              </span>
+            )}
+          />
+        )
+      ) : (
+        <MasterDetail
+          list={parentList}
+          detail={checklist}
+          aside={billingHistory}
+          selected={!!selectedGroup}
+          onBack={() => setSelectedParentKey(null)}
+          backLabel="Parents"
+          mainLabel="Checklist"
+          asideLabel="Billing History"
+        />
+      )}
 
       <TransactionDetailSidebar
         transaction={selectedTransaction}

@@ -1,7 +1,10 @@
-import { createServerSupabaseClient, createAdminClient } from "@/app/lib/supabase-server";
+import { createServerSupabaseClient } from "@/app/lib/supabase-server";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { signOut } from "@/app/actions/auth";
-import { Sidebar } from "./components/Sidebar";
+import AdminSidebar from "./_garden/AdminSidebar";
+import { getPendingApplicationsCount } from "./_garden/pendingApplications";
+import { readSidebarPrefs } from "./_garden/sidebarPrefs";
 import { ThemeProvider } from "./components/ThemeProvider";
 import { cssColors as colors, radius, cssShadows as shadows } from "./design-system";
 
@@ -75,23 +78,24 @@ export default async function AdminLayout({
     );
   }
 
-  const { count: pendingApplications } = await createAdminClient()
-    .schema('parent_app')
-    .from('applications')
-    .select('id', { count: 'exact', head: true })
-    .eq('status', 'in_review')
+  const [pendingApplications, cookieStore] = await Promise.all([getPendingApplicationsCount(), cookies()]);
+  const sidebarPrefs = readSidebarPrefs((name) => cookieStore.get(name)?.value);
 
   return (
     <ThemeProvider>
       <div
-        className="h-screen flex overflow-hidden"
-        style={{ backgroundColor: colors.bg, fontFamily: "var(--font-poppins, Poppins, sans-serif)" }}
+        className="h-screen flex flex-col lg:flex-row overflow-hidden"
+        style={{ backgroundColor: colors.bg }}
       >
-        <Sidebar
-          pendingApplications={pendingApplications ?? 0}
+        <AdminSidebar
+          pendingApplications={pendingApplications}
           userEmail={user.email}
+          {...sidebarPrefs}
         />
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 w-full overflow-auto flex flex-col">
+        <main
+          className="flex-1 min-h-0 px-4 sm:px-6 lg:px-8 w-full overflow-auto flex flex-col"
+          style={{ fontFamily: "var(--font-poppins, Poppins, sans-serif)" }}
+        >
           {children}
         </main>
       </div>

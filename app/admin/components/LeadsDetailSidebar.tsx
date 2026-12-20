@@ -1,11 +1,8 @@
 'use client'
 
-import { DetailSidebar } from './DetailSidebar'
-import { StatusBadge } from './StatusBadge'
-import { StatusDropdown } from './StatusDropdown'
 import { EmailThread } from './EmailThread'
+import { InlineStatusEditor } from './InlineStatusEditor'
 import { LeadStatus } from '../../types/lead-status'
-import { updateWaitlistStatus, updateContactStatus } from '../../actions/updateLeadStatus'
 import { updateWaitlistLead, updateContactLead, updateCallNotes } from '../../actions/updateLeadFields'
 import { deleteWaitlistLead, deleteContactLead } from '../../actions/deleteLead'
 import { sendFacebookLeadEmail } from '../../actions/sendFacebookLeadEmail'
@@ -14,12 +11,17 @@ import { sendInfoSessionReminderEmail } from '../../actions/sendInfoSessionRemin
 import { sendSummerUrgencyEmail } from '../../actions/sendSummerUrgencyEmail'
 import { sendEnrollmentReminder3Email } from '../../actions/sendEnrollmentReminder3Email'
 import { TagEditor } from './TagEditor'
-import { useState } from 'react'
-import { motion } from 'framer-motion'
-import { useEditor, EditorContent } from '@tiptap/react'
+import { useState, type ReactNode } from 'react'
+import { useEditor, EditorContent, type Editor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Highlight from '@tiptap/extension-highlight'
 import { TextStyle } from '@tiptap/extension-text-style'
+import { Bold, Heading2, Heading3, Highlighter, Italic, List } from 'lucide-react'
+import { useToast } from '@/app/_garden/toast'
+import { TextArea, TextField } from '@/app/parent/_garden/fields'
+import { Spinner, btnSageSm } from '@/app/parent/_garden/ui'
+import AdminSheet, { AdminConfirm } from '../_garden/AdminSheet'
+import { SendButton, SheetSection } from '../_garden/sheetParts'
 
 type WaitlistLead = {
   id: string
@@ -59,26 +61,6 @@ interface LeadsDetailSidebarProps {
   onLeadFieldsUpdate?: (updatedLead: Lead) => void
   onLeadDeleted?: (leadId: string) => void
   onTagsUpdate?: (leadId: string, newTags: string[]) => void
-}
-
-const inputStyle = {
-  backgroundColor: '#F9FAFB',
-  border: '1px solid #E5E7EB',
-  borderRadius: '8px',
-  color: '#1F2937',
-  width: '100%',
-  padding: '6px 12px',
-  fontSize: '14px',
-  outline: 'none',
-  fontFamily: 'inherit',
-}
-
-const labelStyle = {
-  display: 'block' as const,
-  fontSize: '12px',
-  fontWeight: 600,
-  marginBottom: '4px',
-  color: '#6B7280',
 }
 
 function buildDraft(sub: Lead): Record<string, string> {
@@ -124,7 +106,6 @@ export function LeadsDetailSidebar({
   const [callNotesSaving, setCallNotesSaving] = useState(false)
   const [callNotesSaved, setCallNotesSaved] = useState(false)
   const [callNotesDirty, setCallNotesDirty] = useState(false)
-  const [callNotesOpen, setCallNotesOpen] = useState(true)
   const [showUnsavedWarning, setShowUnsavedWarning] = useState(false)
   const [fbEmailSending, setFbEmailSending] = useState(false)
   const [fbEmailSent, setFbEmailSent] = useState(false)
@@ -141,6 +122,7 @@ export function LeadsDetailSidebar({
   const [enrollReminder3Sending, setEnrollReminder3Sending] = useState(false)
   const [enrollReminder3Sent, setEnrollReminder3Sent] = useState(false)
   const [enrollReminder3Error, setEnrollReminder3Error] = useState<string | null>(null)
+  const toast = useToast()
 
   const callNotesEditor = useEditor({
     extensions: [StarterKit, Highlight, TextStyle],
@@ -148,7 +130,10 @@ export function LeadsDetailSidebar({
     content: submission?.call_notes ?? '',
     editorProps: {
       attributes: {
-        class: 'outline-none text-sm text-gray-700 leading-relaxed min-h-[400px] font-body [&::-webkit-scrollbar]:hidden',
+        class: 'outline-none text-[15px] font-semibold text-[var(--sf-ink)] leading-relaxed min-h-[320px] lg:min-h-[55vh]',
+        'aria-label': 'Call notes',
+        'aria-multiline': 'true',
+        role: 'textbox',
           'data-placeholder': 'Paste your call notes here…',
       },
     },
@@ -174,6 +159,13 @@ export function LeadsDetailSidebar({
 
   const isWaitlist = currentSubmission.type === 'waitlist'
   const isContact = currentSubmission.type === 'contact'
+  const leadName =
+    (isWaitlist ? (currentSubmission as WaitlistLead).parent_name : (currentSubmission as ContactLead).name) || 'this lead'
+
+  const emailToast = (label: string, error?: string) =>
+    error
+      ? toast.show({ tone: 'error', title: `Couldn't send · ${leadName}`, message: error })
+      : toast.show({ tone: 'success', title: `${label} sent · ${leadName}`, message: currentSubmission.email })
 
   const handleStatusUpdate = (newStatus: LeadStatus) => {
     setCurrentSubmission({ ...currentSubmission, status: newStatus })
@@ -251,8 +243,15 @@ export function LeadsDetailSidebar({
       setSaveSuccess(true)
       setTimeout(() => setSaveSuccess(false), 2000)
       if (onLeadFieldsUpdate) onLeadFieldsUpdate(updatedLead)
+      toast.show({ tone: 'success', title: `Changes saved · ${leadName}` })
     } else {
       setSaveError(result.error ?? 'Failed to save changes')
+      toast.show({
+        tone: 'error',
+        title: "Couldn't save changes",
+        message: result.error ?? 'Failed to save changes',
+        action: { label: 'Try again', onClick: () => void handleSave() },
+      })
     }
   }
 
@@ -269,6 +268,7 @@ export function LeadsDetailSidebar({
 
     if (result.success) {
       setShowDeleteConfirm(false)
+      toast.show({ tone: 'success', title: `Lead deleted · ${leadName}` })
       if (onLeadDeleted) onLeadDeleted(currentSubmission.id)
       onClose()
     } else {
@@ -289,6 +289,14 @@ export function LeadsDetailSidebar({
       setCallNotesDirty(false)
       setCallNotesSaved(true)
       setTimeout(() => setCallNotesSaved(false), 2000)
+      toast.show({ tone: 'success', title: `Call notes saved · ${leadName}` })
+    } else {
+      toast.show({
+        tone: 'error',
+        title: "Couldn't save call notes",
+        message: result.error ?? 'Please try again.',
+        action: { label: 'Try again', onClick: () => void handleCallNotesSave() },
+      })
     }
   }
 
@@ -301,9 +309,11 @@ export function LeadsDetailSidebar({
     setFbEmailSending(false)
     if (result.success) {
       setFbEmailSent(true)
+      emailToast('Facebook lead email')
       setTimeout(() => setFbEmailSent(false), 3000)
     } else {
       setFbEmailError(result.error ?? 'Failed to send email')
+      emailToast('Facebook lead email', result.error ?? 'Failed to send email')
     }
   }
 
@@ -316,9 +326,11 @@ export function LeadsDetailSidebar({
     setInfoEmailSending(false)
     if (result.success) {
       setInfoEmailSent(true)
+      emailToast('Info session invite')
       setTimeout(() => setInfoEmailSent(false), 3000)
     } else {
       setInfoEmailError(result.error ?? 'Failed to send email')
+      emailToast('Info session invite', result.error ?? 'Failed to send email')
     }
   }
 
@@ -331,9 +343,11 @@ export function LeadsDetailSidebar({
     setReminderSending(false)
     if (result.success) {
       setReminderSent(true)
+      emailToast('Info session reminder')
       setTimeout(() => setReminderSent(false), 3000)
     } else {
       setReminderError(result.error ?? 'Failed to send email')
+      emailToast('Info session reminder', result.error ?? 'Failed to send email')
     }
   }
 
@@ -351,9 +365,11 @@ export function LeadsDetailSidebar({
     setUrgencySending(false)
     if (result.success) {
       setUrgencySent(true)
+      emailToast('Summer urgency email')
       setTimeout(() => setUrgencySent(false), 3000)
     } else {
       setUrgencyError(result.error ?? 'Failed to send email')
+      emailToast('Summer urgency email', result.error ?? 'Failed to send email')
     }
   }
 
@@ -371,9 +387,11 @@ export function LeadsDetailSidebar({
     setEnrollReminder3Sending(false)
     if (result.success) {
       setEnrollReminder3Sent(true)
+      emailToast('Enrollment reminder 3')
       setTimeout(() => setEnrollReminder3Sent(false), 3000)
     } else {
       setEnrollReminder3Error(result.error ?? 'Failed to send email')
+      emailToast('Enrollment reminder 3', result.error ?? 'Failed to send email')
     }
   }
 
@@ -386,486 +404,283 @@ export function LeadsDetailSidebar({
   }
 
   const footer = (
-    <div className="flex items-center gap-3">
-      <button
-        onClick={() => setShowDeleteConfirm(true)}
-        className="px-3 py-1.5 text-sm font-semibold rounded-lg transition-colors hover:bg-red-50"
-        style={{
-          backgroundColor: 'transparent',
-          border: '1px solid #FECACA',
-          color: '#DC2626',
-          borderRadius: '8px',
-          cursor: 'pointer',
-        }}
-      >
-        Delete Lead
-      </button>
-      <div className="flex-1 text-sm">
-        {saveError && <span className="text-red-600">{saveError}</span>}
-        {saveSuccess && <span className="text-green-700">Changes saved</span>}
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center gap-2.5">
+        <button
+          type="button"
+          onClick={() => setShowDeleteConfirm(true)}
+          className="min-h-11 rounded-full px-4 text-sm font-extrabold text-[var(--sf-coral-deep)] transition hover:bg-[var(--sf-coral)]/15 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] cursor-pointer"
+        >
+          Delete Lead
+        </button>
+        <button
+          type="button"
+          disabled={!isDirty || isSaving}
+          onClick={handleSave}
+          aria-busy={isSaving || undefined}
+          className={`${btnSageSm} min-h-12 flex-1`}
+        >
+          {isSaving ? <Spinner /> : null}
+          {isSaving ? 'Saving...' : 'Save Changes'}
+        </button>
       </div>
-      <button
-        disabled={!isDirty || isSaving}
-        onClick={handleSave}
-        className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-40 disabled:cursor-not-allowed"
-        style={{
-          backgroundColor: '#2C5F2E',
-          borderRadius: '8px',
-          border: 'none',
-        }}
-      >
-        {isSaving ? 'Saving...' : 'Save Changes'}
-      </button>
+      <p className="min-h-4 text-center text-xs font-bold" aria-live="polite">
+        {saveError ? <span className="text-[var(--sf-coral-deep)]">{saveError}</span> : null}
+        {saveSuccess ? <span className="text-[var(--sf-sage-deep)]">Changes saved</span> : null}
+        {!saveError && !saveSuccess && isDirty ? <span className="text-[var(--sf-soft)]">Unsaved changes</span> : null}
+      </p>
+    </div>
+  )
+
+  const callNotes = (
+    <div className="flex flex-col overflow-hidden rounded-[24px] bg-white ring-1 ring-[var(--sf-ink)]/[0.06]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--sf-ink)]/[0.06] px-3 py-2">
+        <NotesToolbar editor={callNotesEditor} />
+        <div className="ml-auto flex items-center gap-2">
+          <span className="text-xs font-bold text-[var(--sf-soft)]" aria-live="polite">
+            {callNotesSaving ? 'Saving…' : callNotesSaved ? 'Saved' : callNotesDirty ? 'Unsaved' : ''}
+          </span>
+          <button
+            type="button"
+            onClick={handleCallNotesSave}
+            disabled={!callNotesDirty || callNotesSaving}
+            aria-busy={callNotesSaving || undefined}
+            className={btnSageSm}
+          >
+            {callNotesSaving ? <Spinner /> : null}
+            {callNotesSaving ? 'Saving...' : 'Save'}
+          </button>
+        </div>
+      </div>
+      <div className="px-5 py-4">
+        <style>{`
+          .call-notes-editor h2 { font-size: 1.25rem; font-weight: 800; margin-bottom: 0.5rem; }
+          .call-notes-editor h3 { font-size: 1.05rem; font-weight: 800; margin-bottom: 0.25rem; }
+          .call-notes-editor strong { font-weight: 800; }
+          .call-notes-editor em { font-style: italic; }
+          .call-notes-editor mark { background-color: var(--sf-butter); border-radius: 4px; padding: 0 2px; }
+          .call-notes-editor p { margin-bottom: 0.5rem; }
+          .call-notes-editor p:last-child { margin-bottom: 0; }
+          .call-notes-editor p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: color-mix(in srgb, var(--sf-soft) 55%, transparent); pointer-events: none; float: left; height: 0; }
+          .call-notes-editor ul { list-style-type: disc; padding-left: 1.25rem; margin-bottom: 0.5rem; }
+          .call-notes-editor ul li { margin-bottom: 0.125rem; }
+        `}</style>
+        <EditorContent editor={callNotesEditor} className="call-notes-editor" />
+      </div>
     </div>
   )
 
   return (
     <>
-    {/* Call Notes Panel — hidden on mobile, slides in left of the detail sidebar */}
-    <motion.div
-      initial={{ x: '100%' }}
-      animate={{ x: 0, width: callNotesOpen ? 520 : 48 }}
-      exit={{ x: '100%' }}
-      transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-      className="hidden sm:flex fixed z-50 flex-col bg-white overflow-hidden"
-      style={{
-        top: 0,
-        right: '500px',
-        height: '100dvh',
-        borderLeft: '1px solid #E5E7EB',
-        borderRight: '1px solid #E5E7EB',
-        boxShadow: '-4px 0 16px rgba(0,0,0,0.06)',
-      }}
-    >
-      {callNotesOpen ? (
-        <>
-          {/* Header — expanded */}
-          <div className="px-6 py-5 flex items-center justify-between border-b border-gray-100 flex-shrink-0">
-            <h2 className="text-lg font-bold font-body text-gray-800 whitespace-nowrap">Call Notes</h2>
-            <div className="flex items-center gap-2">
-              {callNotesSaving && <span className="text-xs text-gray-400">Saving…</span>}
-              {callNotesSaved && !callNotesSaving && <span className="text-xs text-green-600">Saved</span>}
-              <button
-                onClick={handleCallNotesSave}
-                disabled={!callNotesDirty || callNotesSaving}
-                className="px-2.5 py-1 text-xs font-semibold text-white rounded-md transition-colors hover:bg-[#234d25] disabled:opacity-40 disabled:cursor-not-allowed"
-                style={{ backgroundColor: '#2C5F2E', border: 'none' }}
-              >
-                {callNotesSaving ? 'Saving...' : 'Save'}
-              </button>
-              <button
-                onClick={() => setCallNotesOpen(false)}
-                className="p-1.5 rounded-full hover:bg-gray-100 transition-colors"
-                aria-label="Collapse call notes"
-              >
-                {/* Chevron right — collapses toward right */}
-                <svg className="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          {/* Toolbar */}
-          <div className="flex items-center gap-1 px-4 py-2 border-b border-gray-100 flex-shrink-0">
-            <button
-              type="button"
-              onMouseDown={(e) => { e.preventDefault(); callNotesEditor?.chain().focus().toggleBold().run() }}
-              className="inline-flex items-center justify-center w-7 h-7 rounded transition-colors text-xs font-bold"
-              style={{ backgroundColor: callNotesEditor?.isActive('bold') ? '#E8F0E9' : 'transparent', color: callNotesEditor?.isActive('bold') ? '#2C5F2E' : '#6B7280' }}
-              title="Bold"
-            >B</button>
-            <button
-              type="button"
-              onMouseDown={(e) => { e.preventDefault(); callNotesEditor?.chain().focus().toggleItalic().run() }}
-              className="inline-flex items-center justify-center w-7 h-7 rounded transition-colors text-xs italic"
-              style={{ backgroundColor: callNotesEditor?.isActive('italic') ? '#E8F0E9' : 'transparent', color: callNotesEditor?.isActive('italic') ? '#2C5F2E' : '#6B7280' }}
-              title="Italic"
-            >I</button>
-            <button
-              type="button"
-              onMouseDown={(e) => { e.preventDefault(); callNotesEditor?.chain().focus().toggleHighlight().run() }}
-              className="inline-flex items-center justify-center w-7 h-7 rounded transition-colors text-xs"
-              style={{ backgroundColor: callNotesEditor?.isActive('highlight') ? '#FEF08A' : 'transparent', color: callNotesEditor?.isActive('highlight') ? '#713F12' : '#6B7280' }}
-              title="Highlight"
-            >
-              <span style={{ background: 'linear-gradient(transparent 50%, #FEF08A 50%)', fontWeight: 600 }}>H</span>
-            </button>
-            <div className="w-px h-4 bg-gray-200 mx-1" />
-            <button
-              type="button"
-              onMouseDown={(e) => { e.preventDefault(); callNotesEditor?.chain().focus().toggleHeading({ level: 2 }).run() }}
-              className="inline-flex items-center justify-center w-7 h-7 rounded transition-colors text-xs font-semibold"
-              style={{ backgroundColor: callNotesEditor?.isActive('heading', { level: 2 }) ? '#E8F0E9' : 'transparent', color: callNotesEditor?.isActive('heading', { level: 2 }) ? '#2C5F2E' : '#6B7280' }}
-              title="Heading"
-            >H2</button>
-            <button
-              type="button"
-              onMouseDown={(e) => { e.preventDefault(); callNotesEditor?.chain().focus().toggleHeading({ level: 3 }).run() }}
-              className="inline-flex items-center justify-center w-7 h-7 rounded transition-colors text-xs font-semibold"
-              style={{ backgroundColor: callNotesEditor?.isActive('heading', { level: 3 }) ? '#E8F0E9' : 'transparent', color: callNotesEditor?.isActive('heading', { level: 3 }) ? '#2C5F2E' : '#6B7280' }}
-              title="Subheading"
-            >H3</button>
-            <div className="w-px h-4 bg-gray-200 mx-1" />
-            <button
-              type="button"
-              onMouseDown={(e) => { e.preventDefault(); callNotesEditor?.chain().focus().toggleBulletList().run() }}
-              className="inline-flex items-center justify-center w-7 h-7 rounded transition-colors"
-              style={{ backgroundColor: callNotesEditor?.isActive('bulletList') ? '#E8F0E9' : 'transparent', color: callNotesEditor?.isActive('bulletList') ? '#2C5F2E' : '#6B7280' }}
-              title="Bullet list"
-            >
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" />
-              </svg>
-            </button>
-          </div>
-
-          {/* Editor */}
-          <div className="flex-1 p-6 overflow-y-auto [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
-            <style>{`
-              .call-notes-editor h2 { font-size: 1.25rem; font-weight: 700; margin-bottom: 0.5rem; color: #1F2937; }
-              .call-notes-editor h3 { font-size: 1.05rem; font-weight: 600; margin-bottom: 0.25rem; color: #374151; }
-              .call-notes-editor strong { font-weight: 700; }
-              .call-notes-editor em { font-style: italic; }
-              .call-notes-editor mark { background-color: #FEF08A; border-radius: 2px; padding: 0 2px; }
-              .call-notes-editor p { margin-bottom: 0.5rem; }
-              .call-notes-editor p:last-child { margin-bottom: 0; }
-              .call-notes-editor p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: #D1D5DB; pointer-events: none; float: left; height: 0; }
-              .call-notes-editor ul { list-style-type: disc; padding-left: 1.25rem; margin-bottom: 0.5rem; }
-              .call-notes-editor ul li { margin-bottom: 0.125rem; }
-            `}</style>
-            <EditorContent editor={callNotesEditor} className="call-notes-editor h-full" />
-          </div>
-        </>
-      ) : (
-        /* Collapsed tab */
-        <button
-          onClick={() => setCallNotesOpen(true)}
-          className="flex flex-col items-center justify-between w-full h-full py-5 hover:bg-gray-50 transition-colors cursor-pointer"
-          aria-label="Expand call notes"
-        >
-          {/* Phone icon */}
-          <svg className="w-4 h-4 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
-          </svg>
-          {/* Rotated label */}
-          <span
-            className="text-xs font-semibold text-gray-400 font-body tracking-wide"
-            style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
-          >
-            Call Notes
-          </span>
-          {/* Chevron left — expand */}
-          <svg className="w-4 h-4 text-gray-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-          </svg>
-        </button>
-      )}
-    </motion.div>
-
-    {showDeleteConfirm && (
-      <div
-        className="fixed inset-0 flex items-center justify-center"
-        style={{ zIndex: 60, backgroundColor: 'rgba(0,0,0,0.4)' }}
-        onClick={() => setShowDeleteConfirm(false)}
+      <AdminSheet
+        isOpen={true}
+        onClose={handleClose}
+        title={isWaitlist ? 'Waitlist Submission Details' : 'Contact Submission Details'}
+        icon={isWaitlist ? '🌱' : '✉️'}
+        note={leadName}
+        footer={footer}
+        aside={{
+          label: 'Call Notes',
+          icon: '📞',
+          content: callNotes,
+          attention: callNotesDirty,
+          attentionLabel: 'unsaved changes',
+        }}
       >
-        <div
-          className="p-6 w-80"
-          style={{
-            backgroundColor: 'white',
-            borderRadius: '16px',
-            border: '1px solid #E5E7EB',
-          }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <h2 className="text-base font-semibold mb-2 text-gray-800">
-            Delete this lead?
-          </h2>
-          <p className="text-sm mb-5 text-gray-500">
-            This lead will be hidden from the admin panel. The record is preserved and can be recovered from the database if needed.
-          </p>
-          {deleteError && (
-            <p className="text-sm mb-3 text-red-600">{deleteError}</p>
-          )}
-          <div className="flex gap-3 justify-end">
-            <button
-              onClick={() => setShowDeleteConfirm(false)}
-              className="px-3 py-1.5 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors"
-              style={{
-                border: '1px solid #E5E7EB',
-                color: '#374151',
-                backgroundColor: 'transparent',
-                cursor: 'pointer',
-                borderRadius: '8px',
-              }}
-            >
-              Cancel
-            </button>
-            <button
-              onClick={handleDelete}
-              disabled={isDeleting}
-              className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-red-700 disabled:opacity-60 disabled:cursor-not-allowed"
-              style={{
-                backgroundColor: '#DC2626',
-                border: 'none',
-                borderRadius: '8px',
-              }}
-            >
-              {isDeleting ? 'Deleting...' : 'Confirm Delete'}
-            </button>
+        <SheetSection title="Current Status">
+          <div>
+            <InlineStatusEditor
+              status={currentSubmission.status}
+              leadId={currentSubmission.id}
+              leadType={currentSubmission.type}
+              onStatusChange={(_, newStatus) => handleStatusUpdate(newStatus)}
+              leadName={leadName}
+              size="lg"
+            />
           </div>
-        </div>
-      </div>
-    )}
-    {showUnsavedWarning && (
-      <div
-        className="fixed inset-0 flex items-center justify-center"
-        style={{ zIndex: 70, backgroundColor: 'rgba(0,0,0,0.4)' }}
-        onClick={() => setShowUnsavedWarning(false)}
-      >
-        <div
-          className="p-6 w-80"
-          style={{
-            backgroundColor: 'white',
-            borderRadius: '16px',
-            border: '1px solid #E5E7EB',
-          }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <h2 className="text-base font-semibold mb-2 text-gray-800">Unsaved call notes</h2>
-          <p className="text-sm mb-5 text-gray-500">
-            You have unsaved changes in your call notes. Close anyway and discard them?
-          </p>
-          <div className="flex gap-3 justify-end">
-            <button
-              onClick={() => setShowUnsavedWarning(false)}
-              className="px-3 py-1.5 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors"
-              style={{
-                border: '1px solid #E5E7EB',
-                color: '#374151',
-                backgroundColor: 'transparent',
-                cursor: 'pointer',
-                borderRadius: '8px',
-              }}
-            >
-              Keep Editing
-            </button>
-            <button
-              onClick={() => { setShowUnsavedWarning(false); onClose() }}
-              className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-red-700"
-              style={{
-                backgroundColor: '#DC2626',
-                border: 'none',
-                borderRadius: '8px',
-                cursor: 'pointer',
-              }}
-            >
-              Discard & Close
-            </button>
-          </div>
-        </div>
-      </div>
-    )}
-    <DetailSidebar
-      isOpen={true}
-      onClose={handleClose}
-      title={isWaitlist ? 'Waitlist Submission Details' : 'Contact Submission Details'}
-      footer={footer}
-    >
-      <div className="space-y-5">
-        {/* Status */}
-        <div className="mb-6">
-          <h3 className="text-xs font-semibold uppercase tracking-widest text-gray-400 font-body mb-3 border-b border-gray-100 pb-2">
-            Current Status
-          </h3>
-          <div className="mb-3">
-            <StatusBadge status={currentSubmission.status} />
-          </div>
-          <StatusDropdown
-            currentStatus={currentSubmission.status}
-            submissionId={currentSubmission.id}
-            onStatusChange={isWaitlist ? updateWaitlistStatus : updateContactStatus}
-            onUpdate={handleStatusUpdate}
-          />
-        </div>
+        </SheetSection>
 
-        {/* Tags */}
-        <div className="mb-6">
-          <h3 className="text-xs font-semibold uppercase tracking-widest text-gray-400 font-body mb-3 border-b border-gray-100 pb-2">
-            Tags
-          </h3>
+        <SheetSection title="Tags">
           <TagEditor
             tags={currentSubmission.tags ?? []}
             leadId={currentSubmission.id}
             leadType={currentSubmission.type}
+            leadName={leadName}
             onTagsChange={(leadId, newTags) => {
               setCurrentSubmission({ ...currentSubmission, tags: newTags })
               if (onTagsUpdate) onTagsUpdate(leadId, newTags)
             }}
           />
-        </div>
+        </SheetSection>
 
-        {/* Contact/Parent Information */}
-        <div className="mb-6">
-          <h3 className="text-xs font-semibold uppercase tracking-widest text-gray-400 font-body mb-3 border-b border-gray-100 pb-2">
-            {isWaitlist ? 'Parent Information' : 'Contact Information'}
-          </h3>
-          <div className="space-y-3">
-            <div>
-              <label style={labelStyle}>Name</label>
-              <input
-                style={inputStyle}
-                value={isWaitlist ? draft.parent_name : draft.name}
-                onChange={(e) =>
-                  updateDraft(isWaitlist ? 'parent_name' : 'name', e.target.value)
-                }
-              />
-            </div>
-            <div>
-              <label style={labelStyle}>Email</label>
-              <input
-                type="email"
-                style={inputStyle}
-                value={draft.email}
-                onChange={(e) => updateDraft('email', e.target.value)}
-              />
-            </div>
-            <div>
-              <label style={labelStyle}>Phone</label>
-              <input
-                type="tel"
-                style={inputStyle}
-                value={draft.phone}
-                onChange={(e) => updateDraft('phone', e.target.value)}
-              />
-            </div>
-          </div>
-        </div>
+        <SheetSection title={isWaitlist ? 'Parent Information' : 'Contact Information'}>
+          <TextField
+            label="Name"
+            value={isWaitlist ? draft.parent_name : draft.name}
+            onChange={(v) => updateDraft(isWaitlist ? 'parent_name' : 'name', v)}
+            autoComplete="off"
+          />
+          <TextField
+            label="Email"
+            type="email"
+            value={draft.email}
+            onChange={(v) => updateDraft('email', v)}
+            autoComplete="off"
+          />
+          <TextField label="Phone" type="tel" value={draft.phone} onChange={(v) => updateDraft('phone', v)} autoComplete="off" />
+        </SheetSection>
 
-        {/* Waitlist-specific: Child Information */}
         {isWaitlist && (
-          <div className="mb-6">
-            <h3 className="text-xs font-semibold uppercase tracking-widest text-gray-400 font-body mb-3 border-b border-gray-100 pb-2">
-              Child Information
-            </h3>
-            <div className="space-y-3">
-              <div>
-                <label style={labelStyle}>Child Name</label>
-                <input
-                  style={inputStyle}
-                  value={draft.child_name}
-                  onChange={(e) => updateDraft('child_name', e.target.value)}
-                />
-              </div>
-              <div>
-                <label style={labelStyle}>Age</label>
-                <input
-                  type="number"
-                  style={inputStyle}
-                  value={draft.child_age}
-                  onChange={(e) => updateDraft('child_age', e.target.value)}
-                />
-              </div>
-              <div>
-                <label style={labelStyle}>Special Interests</label>
-                <textarea
-                  style={{ ...inputStyle, resize: 'vertical', minHeight: '80px' }}
-                  value={draft.special_interests}
-                  onChange={(e) => updateDraft('special_interests', e.target.value)}
-                />
-              </div>
+          <SheetSection title="Child Information">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_7rem]">
+              <TextField label="Child Name" value={draft.child_name} onChange={(v) => updateDraft('child_name', v)} autoComplete="off" />
+              <TextField
+                label="Age"
+                type="number"
+                inputMode="numeric"
+                value={draft.child_age}
+                onChange={(v) => updateDraft('child_age', v)}
+              />
             </div>
-          </div>
-        )}
-
-        {/* Contact-specific: Message */}
-        {isContact && (
-          <div className="mb-6">
-            <h3 className="text-xs font-semibold uppercase tracking-widest text-gray-400 font-body mb-3 border-b border-gray-100 pb-2">
-              Message
-            </h3>
-            <textarea
-              style={{ ...inputStyle, resize: 'vertical', minHeight: '80px' }}
-              value={draft.message}
-              onChange={(e) => updateDraft('message', e.target.value)}
+            <TextArea
+              label="Special Interests"
+              value={draft.special_interests}
+              onChange={(v) => updateDraft('special_interests', v)}
             />
-          </div>
+          </SheetSection>
         )}
 
-        {/* Outreach */}
-        <div className="mb-6">
-          <h3 className="text-xs font-semibold uppercase tracking-widest text-gray-400 font-body mb-3 border-b border-gray-100 pb-2">
-            Outreach
-          </h3>
-          <div className="flex items-center gap-3">
-            <button
+        {isContact && (
+          <SheetSection title="Message">
+            <TextArea label={<span className="sr-only">Message</span>} rows={4} value={draft.message} onChange={(v) => updateDraft('message', v)} />
+          </SheetSection>
+        )}
+
+        <SheetSection title="Outreach">
+          <div className="grid grid-cols-1 gap-2">
+            <SendButton
+              label="Send Facebook Lead Email"
+              sending={fbEmailSending}
+              sent={fbEmailSent}
+              error={fbEmailError}
               onClick={handleSendFacebookLeadEmail}
-              disabled={fbEmailSending || fbEmailSent}
-              className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-              style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px', cursor: 'pointer' }}
-            >
-              {fbEmailSending ? 'Sending…' : fbEmailSent ? '✓ Sent!' : 'Send Facebook Lead Email'}
-            </button>
-            {fbEmailError && <span className="text-xs text-red-600">{fbEmailError}</span>}
-            <button
+            />
+            <SendButton
+              label="Send Info Session Invite"
+              sending={infoEmailSending}
+              sent={infoEmailSent}
+              error={infoEmailError}
               onClick={handleSendInfoSessionEmail}
-              disabled={infoEmailSending || infoEmailSent}
-              className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-              style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px', cursor: 'pointer' }}
-            >
-              {infoEmailSending ? 'Sending…' : infoEmailSent ? '✓ Sent!' : 'Send Info Session Invite'}
-            </button>
-            {infoEmailError && <span className="text-xs text-red-600">{infoEmailError}</span>}
-            <button
+            />
+            <SendButton
+              label="Send Info Session Reminder"
+              sending={reminderSending}
+              sent={reminderSent}
+              error={reminderError}
               onClick={handleSendReminderEmail}
-              disabled={reminderSending || reminderSent}
-              className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-              style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px', cursor: 'pointer' }}
-            >
-              {reminderSending ? 'Sending…' : reminderSent ? '✓ Sent!' : 'Send Info Session Reminder'}
-            </button>
-            {reminderError && <span className="text-xs text-red-600">{reminderError}</span>}
-            <button
+            />
+            <SendButton
+              label="Send Summer Urgency Email"
+              sending={urgencySending}
+              sent={urgencySent}
+              error={urgencyError}
               onClick={handleSendUrgencyEmail}
-              disabled={urgencySending || urgencySent}
-              className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-              style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px', cursor: 'pointer' }}
-            >
-              {urgencySending ? 'Sending…' : urgencySent ? '✓ Sent!' : 'Send Summer Urgency Email'}
-            </button>
-            {urgencyError && <span className="text-xs text-red-600">{urgencyError}</span>}
+            />
             {isWaitlist && (
-              <>
-                <button
-                  onClick={handleSendEnrollReminder3Email}
-                  disabled={enrollReminder3Sending || enrollReminder3Sent}
-                  className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                  style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px', cursor: 'pointer' }}
-                >
-                  {enrollReminder3Sending ? 'Sending…' : enrollReminder3Sent ? '✓ Sent!' : 'Send Enrollment Reminder 3'}
-                </button>
-                {enrollReminder3Error && <span className="text-xs text-red-600">{enrollReminder3Error}</span>}
-              </>
+              <SendButton
+                label="Send Enrollment Reminder 3"
+                sending={enrollReminder3Sending}
+                sent={enrollReminder3Sent}
+                error={enrollReminder3Error}
+                onClick={handleSendEnrollReminder3Email}
+              />
             )}
           </div>
-        </div>
+        </SheetSection>
 
-        {/* Email Thread Section */}
-        <div className="mb-6">
-          <h3 className="text-xs font-semibold uppercase tracking-widest text-gray-400 font-body mb-3 border-b border-gray-100 pb-2">
-            Email History
-          </h3>
+        <SheetSection title="Email History">
           <EmailThread emailAddress={currentSubmission.email} />
-        </div>
+        </SheetSection>
 
-        {/* Submission Date - Simple, No Card */}
-        <div className="pt-2 border-t border-gray-100">
-          <p className="text-xs text-gray-400 font-body">
-            Submitted on {formatDate(currentSubmission.created_at)}
-          </p>
-        </div>
-      </div>
-    </DetailSidebar>
+        <p className="px-1 pb-2 text-xs font-bold text-[var(--sf-soft)]">
+          Submitted on {formatDate(currentSubmission.created_at)}
+        </p>
+      </AdminSheet>
+
+      <AdminConfirm
+        open={showDeleteConfirm}
+        onClose={() => setShowDeleteConfirm(false)}
+        onConfirm={handleDelete}
+        title="Delete this lead?"
+        body={
+          <>
+            This lead will be hidden from the admin panel. The record is preserved and can be recovered from the database if needed.
+            {deleteError ? (
+              <span role="alert" className="mt-3 block font-bold text-[var(--sf-coral-deep)]">
+                {deleteError}
+              </span>
+            ) : null}
+          </>
+        }
+        confirmLabel="Confirm Delete"
+        busyLabel="Deleting..."
+        busy={isDeleting}
+      />
+
+      <AdminConfirm
+        open={showUnsavedWarning}
+        onClose={() => setShowUnsavedWarning(false)}
+        onConfirm={() => {
+          setShowUnsavedWarning(false)
+          onClose()
+        }}
+        title="Unsaved call notes"
+        body="You have unsaved changes in your call notes. Close anyway and discard them?"
+        confirmLabel="Discard & Close"
+        cancelLabel="Keep Editing"
+      />
     </>
+  )
+}
+
+/** Bold / Italic / Highlight · H2 / H3 · Bullet list for the call notes editor. */
+function NotesToolbar({ editor }: { editor: Editor | null }) {
+  const tool = (label: string, icon: ReactNode, active: boolean, run: () => void) => (
+    <button
+      key={label}
+      type="button"
+      title={label}
+      aria-label={label}
+      aria-pressed={active}
+      onMouseDown={(e) => {
+        e.preventDefault()
+        run()
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          run()
+        }
+      }}
+      className={`flex h-9 w-9 items-center justify-center rounded-full transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] cursor-pointer ${
+        active ? 'bg-[var(--sf-mint)] text-[var(--sf-sage-deep)]' : 'text-[var(--sf-soft)] hover:bg-[var(--sf-ink)]/[0.05] hover:text-[var(--sf-ink)]'
+      }`}
+    >
+      {icon}
+    </button>
+  )
+  const c = () => editor?.chain().focus()
+  const i = 'h-4 w-4'
+  return (
+    <div role="toolbar" aria-label="Formatting" className="flex items-center gap-0.5">
+      {tool('Bold', <Bold className={i} aria-hidden="true" />, !!editor?.isActive('bold'), () => c()?.toggleBold().run())}
+      {tool('Italic', <Italic className={i} aria-hidden="true" />, !!editor?.isActive('italic'), () => c()?.toggleItalic().run())}
+      {tool('Highlight', <Highlighter className={i} aria-hidden="true" />, !!editor?.isActive('highlight'), () => c()?.toggleHighlight().run())}
+      <span className="mx-1 h-4 w-px bg-[var(--sf-ink)]/10" aria-hidden="true" />
+      {tool('Heading', <Heading2 className={i} aria-hidden="true" />, !!editor?.isActive('heading', { level: 2 }), () => c()?.toggleHeading({ level: 2 }).run())}
+      {tool('Subheading', <Heading3 className={i} aria-hidden="true" />, !!editor?.isActive('heading', { level: 3 }), () => c()?.toggleHeading({ level: 3 }).run())}
+      <span className="mx-1 h-4 w-px bg-[var(--sf-ink)]/10" aria-hidden="true" />
+      {tool('Bullet list', <List className={i} aria-hidden="true" />, !!editor?.isActive('bulletList'), () => c()?.toggleBulletList().run())}
+    </div>
   )
 }

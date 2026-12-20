@@ -1,8 +1,8 @@
 'use client'
 
-import { useState, useTransition, useMemo } from 'react'
+import { useId, useState, useTransition, useMemo, type KeyboardEvent, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { Search, Check, ChevronDown, CheckCircle2, Loader2 } from 'lucide-react'
+import { Search, Check, ChevronDown, CheckCircle2 } from 'lucide-react'
 import { createManualPayment, createManualSchoolYearPayment } from '@/app/actions/createManualPayment'
 import {
   SCHOOL_YEAR_FUN_FRIDAY_MONTHS,
@@ -15,7 +15,12 @@ import {
   getGradeTier as sharedGetGradeTier,
   type HomeschoolTier,
 } from '@/shared/billing/school-year'
-import { cssColors as colors, radius, cssShadows as shadows } from '../design-system'
+import { StatusPill } from '../_garden/status'
+import { PersonAvatar } from '../_garden/avatar'
+import { useNotify } from '../_garden/feedback'
+import { SectionCard, TextField, inputCls } from '@/app/parent/_garden/fields'
+import { PillTabs, Segmented } from '@/app/parent/_garden/tabs'
+import { Spinner, btnSheetPrimary, cardBase } from '@/app/parent/_garden/ui'
 import type { EnrolledStudentOption, ExistingPayments, StudentProgram } from './page'
 
 type FunFridayMonth = {
@@ -226,41 +231,232 @@ function estimateFunFridayTotalCents(
   return monthTotal + fridayTotal
 }
 
-function getInitials(name: string): string {
-  return name.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()
-}
 
 // ── Sub-components ────────────────────────────────────────────────────────────
 
+const hintCls = 'text-xs font-bold text-[var(--sf-soft)]'
+
 function PaidChip() {
   return (
+    <StatusPill tint="mint" size="xs" className="shrink-0">
+      <span className="inline-flex items-center gap-1">
+        <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+        Paid
+      </span>
+    </StatusPill>
+  )
+}
+
+/** The square tick drawn inside a selectable row. */
+function CheckMark({ checked }: { checked: boolean }) {
+  return (
     <span
-      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold"
-      style={{ backgroundColor: colors.pastelSage, color: colors.mistyForest }}
+      aria-hidden="true"
+      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md ring-2 transition-colors ${
+        checked ? 'bg-[var(--sf-sage)] ring-[var(--sf-sage)]' : 'bg-white ring-[var(--sf-ink)]/20'
+      }`}
     >
-      <CheckCircle2 className="w-3 h-3" /> Paid
+      {checked && <Check className="h-3 w-3 text-white" strokeWidth={3} />}
     </span>
   )
 }
 
-function Checkbox({
-  checked, onChange, disabled,
-}: { checked: boolean; onChange: () => void; disabled?: boolean }) {
+/**
+ * One period that can be marked paid: the whole row is the checkbox.
+ * Paid periods show a tick and a Paid chip and can't be toggled.
+ */
+function PeriodRow({
+  label,
+  sub,
+  paid,
+  checked,
+  onToggle,
+  compact,
+}: {
+  label: ReactNode
+  sub?: ReactNode
+  paid: boolean
+  checked: boolean
+  onToggle: () => void
+  compact?: boolean
+}) {
+  const pad = compact ? 'min-h-11 px-3 py-2' : 'min-h-12 px-3.5 py-2.5'
+  if (paid) {
+    return (
+      <div className={`flex items-center gap-3 rounded-[14px] bg-[var(--sf-mint)]/45 ${pad}`}>
+        <CheckCircle2 className="h-5 w-5 shrink-0 text-[var(--sf-sage-deep)]" aria-hidden="true" />
+        <span className="min-w-0 flex-1">
+          <span className={`block font-bold text-[var(--sf-sage-deep)] ${compact ? 'text-xs' : 'text-sm'}`}>{label}</span>
+          {sub ? <span className="block text-xs font-semibold text-[var(--sf-soft)]">{sub}</span> : null}
+        </span>
+        {!compact && <PaidChip />}
+        {compact && <span className="sr-only">· paid</span>}
+      </div>
+    )
+  }
   return (
     <button
       type="button"
-      onClick={onChange}
-      disabled={disabled}
-      className="flex-shrink-0 w-5 h-5 rounded flex items-center justify-center transition-all"
-      style={{
-        border: `2px solid ${checked ? colors.mistyForest : colors.border}`,
-        backgroundColor: checked ? colors.mistyForest : 'transparent',
-        cursor: disabled ? 'not-allowed' : 'pointer',
-        opacity: disabled ? 0.5 : 1,
-      }}
+      role="checkbox"
+      aria-checked={checked}
+      onClick={onToggle}
+      className={`flex w-full items-center gap-3 rounded-[14px] text-left ring-2 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] cursor-pointer ${pad} ${
+        checked
+          ? 'bg-[var(--sf-butter)]/55 ring-[var(--sf-sage)]/50'
+          : 'bg-white ring-[var(--sf-ink)]/[0.08] hover:ring-[var(--sf-ink)]/20'
+      }`}
     >
-      {checked && <Check className="w-3 h-3 text-white" />}
+      <CheckMark checked={checked} />
+      <span className="min-w-0 flex-1">
+        <span className={`block font-bold text-[var(--sf-ink)] ${compact ? 'text-xs' : 'text-sm'}`}>{label}</span>
+        {sub ? <span className="block text-xs font-semibold text-[var(--sf-soft)]">{sub}</span> : null}
+      </span>
     </button>
+  )
+}
+
+/** A month (or season, tier) chip: pressed = the one being viewed / chosen. */
+function MonthChip({
+  label,
+  active,
+  paid,
+  selected,
+  onClick,
+}: {
+  label: string
+  active: boolean
+  paid?: boolean
+  selected?: boolean
+  onClick: () => void
+}) {
+  const tone = active
+    ? 'bg-[var(--sf-ink)] text-white ring-[var(--sf-ink)]'
+    : paid
+    ? 'bg-[var(--sf-mint)] text-[var(--sf-sage-deep)] ring-transparent'
+    : selected
+    ? 'bg-[var(--sf-butter)] text-[var(--sf-ink)] ring-[var(--sf-sage)]/40'
+    : 'bg-white text-[var(--sf-soft)] ring-[var(--sf-ink)]/10 hover:ring-[var(--sf-ink)]/25'
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-sm font-extrabold ring-2 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] cursor-pointer ${tone}`}
+    >
+      {label}
+      {paid && <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />}
+      {paid && <span className="sr-only">(paid)</span>}
+      {!paid && selected && !active && <span className="sr-only">(selected)</span>}
+    </button>
+  )
+}
+
+/** Small outline toggle, e.g. "Select all" / "Mark entire month". */
+function MiniToggle({ on, onClick, children }: { on?: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={on}
+      className={`inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full px-3 text-xs font-extrabold ring-2 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] cursor-pointer ${
+        on
+          ? 'bg-[var(--sf-mint)] text-[var(--sf-sage-deep)] ring-[var(--sf-sage)]/40'
+          : 'bg-white text-[var(--sf-sage-deep)] ring-[var(--sf-sage)]/40 hover:bg-[var(--sf-mint)]/40'
+      }`}
+    >
+      {children}
+    </button>
+  )
+}
+
+/** Weekday toggle (Mon–Thu) inside a homeschool week or month. */
+function DayToggle({
+  label,
+  paid,
+  selected,
+  onClick,
+}: {
+  label: string
+  paid: boolean
+  selected: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      disabled={paid}
+      aria-pressed={paid || selected}
+      onClick={onClick}
+      className={`min-h-10 flex-1 rounded-[12px] text-xs font-extrabold ring-2 transition-colors focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] ${
+        paid
+          ? 'cursor-not-allowed bg-[var(--sf-sage)]/80 text-white ring-transparent'
+          : selected
+          ? 'cursor-pointer bg-[var(--sf-ink)] text-white ring-[var(--sf-ink)]'
+          : 'cursor-pointer bg-white text-[var(--sf-soft)] ring-[var(--sf-ink)]/10 hover:ring-[var(--sf-ink)]/25'
+      }`}
+    >
+      {label}
+      {paid && <span className="sr-only"> (paid)</span>}
+    </button>
+  )
+}
+
+function MonthPanel({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-3 rounded-[20px] bg-[var(--sf-cream)] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-sm font-extrabold text-[var(--sf-ink)]">{title}</span>
+        {action}
+      </div>
+      {children}
+    </div>
+  )
+}
+
+function TotalBox({ children, hint }: { children: ReactNode; hint?: ReactNode }) {
+  return (
+    <div role="status" className="rounded-[18px] bg-[var(--sf-butter)]/60 px-4 py-3 text-sm">
+      <span className="font-extrabold text-[var(--sf-ink)]">{children}</span>
+      {hint ? <p className="mt-1 text-xs font-semibold text-[var(--sf-soft)]">{hint}</p> : null}
+    </div>
+  )
+}
+
+/** Dollar input with a "$" prefix. */
+function MoneyInput({
+  label,
+  value,
+  onChange,
+  placeholder,
+}: {
+  label: ReactNode
+  value: string
+  onChange: (v: string) => void
+  placeholder: string
+}) {
+  const id = useId()
+  return (
+    <div className="min-w-0">
+      <label htmlFor={id} className="mb-1.5 block text-sm font-extrabold text-[var(--sf-ink)]">
+        {label}
+      </label>
+      <div className="relative">
+        <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[15px] font-bold text-[var(--sf-soft)]" aria-hidden="true">
+          $
+        </span>
+        <input
+          id={id}
+          type="number"
+          inputMode="decimal"
+          min="0"
+          step="0.01"
+          placeholder={placeholder}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className={`${inputCls} !pl-8`}
+        />
+      </div>
+    </div>
   )
 }
 
@@ -288,49 +484,23 @@ function SummerPicker({
   }
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-xs font-medium" style={{ color: colors.textTertiary }}>
-          Select weeks to mark as paid
-        </span>
-        <button
-          type="button"
-          onClick={toggleAll}
-          className="text-xs px-2 py-1 rounded-lg transition-colors"
-          style={{
-            color: colors.mistyForest,
-            border: `1px solid ${colors.mistyForest}`,
-            backgroundColor: 'transparent',
-          }}
-        >
-          {allUnpaidSelected ? 'Deselect all' : 'Select all'}
-        </button>
+    <div className="flex flex-col gap-2">
+      <div className="mb-1 flex items-center justify-between gap-3">
+        <span className={hintCls}>Select weeks to mark as paid</span>
+        <MiniToggle onClick={toggleAll}>{allUnpaidSelected ? 'Deselect all' : 'Select all'}</MiniToggle>
       </div>
-      {SUMMER_WEEKS.map((w) => {
-        const isPaid = paidSet.has(w.week)
-        const isSelected = selectedWeeks.has(w.week)
-        return (
-          <div
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {SUMMER_WEEKS.map((w) => (
+          <PeriodRow
             key={w.week}
-            className="flex items-center gap-3 px-3 py-2.5 rounded-lg"
-            style={{
-              backgroundColor: isPaid ? colors.pastelSage : isSelected ? colors.accentLight : colors.elevated,
-              border: `1px solid ${isPaid ? colors.mistyForest + '40' : isSelected ? colors.accent + '40' : colors.border}`,
-            }}
-          >
-            {isPaid ? (
-              <CheckCircle2 className="flex-shrink-0 w-5 h-5" style={{ color: colors.mistyForest }} />
-            ) : (
-              <Checkbox checked={isSelected} onChange={() => onToggle(w.week)} />
-            )}
-            <span className="flex-1 text-sm font-medium" style={{ color: colors.textPrimary }}>
-              Week {w.week}
-            </span>
-            <span className="text-xs" style={{ color: colors.textTertiary }}>{w.dates}</span>
-            {isPaid && <PaidChip />}
-          </div>
-        )
-      })}
+            label={`Week ${w.week}`}
+            sub={w.dates}
+            paid={paidSet.has(w.week)}
+            checked={selectedWeeks.has(w.week)}
+            onToggle={() => onToggle(w.week)}
+          />
+        ))}
+      </div>
     </div>
   )
 }
@@ -358,93 +528,53 @@ function AftercarePicker({
   const activeMonth = AFTERCARE_MONTHS.find((m) => m.key === activeMonthKey)!
 
   return (
-    <div className="space-y-4">
-      {/* Month tabs */}
-      <div className="flex gap-2 flex-wrap">
-        {AFTERCARE_MONTHS.map((m) => {
-          const isPaid = paidMonthSet.has(m.key)
-          const isSelected = selectedMonths.has(m.key)
-          const isActive = m.key === activeMonthKey
-          return (
-            <button
-              key={m.key}
-              type="button"
-              onClick={() => setActiveMonthKey(m.key)}
-              className="px-3 py-1.5 rounded-full text-sm font-medium transition-colors flex items-center gap-1.5"
-              style={{
-                backgroundColor: isActive ? colors.mistyForest : isPaid ? colors.pastelSage : isSelected ? colors.accentLight : colors.elevated,
-                color: isActive ? '#fff' : isPaid ? colors.mistyForest : isSelected ? colors.accent : colors.textSecondary,
-                border: `1px solid ${isActive ? colors.mistyForest : isPaid ? colors.mistyForest + '40' : isSelected ? colors.accent + '40' : colors.border}`,
-              }}
-            >
-              {m.shortLabel}
-              {isPaid && <CheckCircle2 className="w-3 h-3" />}
-            </button>
-          )
-        })}
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Month">
+        {AFTERCARE_MONTHS.map((m) => (
+          <MonthChip
+            key={m.key}
+            label={m.shortLabel}
+            active={m.key === activeMonthKey}
+            paid={paidMonthSet.has(m.key)}
+            selected={selectedMonths.has(m.key)}
+            onClick={() => setActiveMonthKey(m.key)}
+          />
+        ))}
       </div>
 
-      {/* Active month details */}
-      <div
-        className="rounded-xl p-4 space-y-3"
-        style={{ border: `1px solid ${colors.border}`, backgroundColor: colors.softCloud }}
-      >
-        <div className="flex items-center justify-between">
-          <span className="text-sm font-semibold" style={{ color: colors.textPrimary }}>
-            {activeMonth.label}
-          </span>
-          {paidMonthSet.has(activeMonthKey) ? (
+      <MonthPanel
+        title={activeMonth.label}
+        action={
+          paidMonthSet.has(activeMonthKey) ? (
             <PaidChip />
           ) : (
-            <button
-              type="button"
-              onClick={() => onToggleMonth(activeMonthKey)}
-              className="text-xs px-2 py-1 rounded-lg transition-colors flex items-center gap-1"
-              style={{
-                color: selectedMonths.has(activeMonthKey) ? colors.mistyForest : colors.textTertiary,
-                border: `1px solid ${selectedMonths.has(activeMonthKey) ? colors.mistyForest : colors.border}`,
-                backgroundColor: selectedMonths.has(activeMonthKey) ? colors.pastelSage : 'transparent',
-              }}
-            >
-              {selectedMonths.has(activeMonthKey) ? <><Check className="w-3 h-3" /> Entire month selected</> : 'Mark entire month'}
-            </button>
-          )}
-        </div>
-
+            <MiniToggle on={selectedMonths.has(activeMonthKey)} onClick={() => onToggleMonth(activeMonthKey)}>
+              {selectedMonths.has(activeMonthKey) ? <><Check className="h-3 w-3" aria-hidden="true" /> Entire month selected</> : 'Mark entire month'}
+            </MiniToggle>
+          )
+        }
+      >
         {!paidMonthSet.has(activeMonthKey) && !selectedMonths.has(activeMonthKey) && (
-          <div className="grid grid-cols-2 gap-2">
-            {activeMonth.days.map((d) => {
-              const isPaidDay = paidDaySet.has(d.date)
-              const isSelected = selectedDays.has(d.date)
-              return (
-                <div
-                  key={d.date}
-                  className="flex items-center gap-2 px-2 py-1.5 rounded-lg"
-                  style={{
-                    backgroundColor: isPaidDay ? colors.pastelSage : isSelected ? colors.accentLight : 'transparent',
-                    border: `1px solid ${isPaidDay ? colors.mistyForest + '30' : isSelected ? colors.accent + '30' : colors.border}`,
-                  }}
-                >
-                  {isPaidDay ? (
-                    <CheckCircle2 className="w-4 h-4 flex-shrink-0" style={{ color: colors.mistyForest }} />
-                  ) : (
-                    <Checkbox checked={isSelected} onChange={() => onToggleDay(d.date)} />
-                  )}
-                  <span className="text-xs" style={{ color: isPaidDay ? colors.mistyForest : colors.textSecondary }}>
-                    {d.label}
-                  </span>
-                </div>
-              )
-            })}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {activeMonth.days.map((d) => (
+              <PeriodRow
+                key={d.date}
+                compact
+                label={d.label}
+                paid={paidDaySet.has(d.date)}
+                checked={selectedDays.has(d.date)}
+                onToggle={() => onToggleDay(d.date)}
+              />
+            ))}
           </div>
         )}
 
         {selectedMonths.has(activeMonthKey) && !paidMonthSet.has(activeMonthKey) && (
-          <p className="text-xs" style={{ color: colors.textTertiary }}>
+          <p className={hintCls}>
             All {activeMonth.days.length} days in {activeMonth.shortLabel} will be marked paid.
           </p>
         )}
-      </div>
+      </MonthPanel>
     </div>
   )
 }
@@ -490,128 +620,102 @@ function FunFridayPicker({
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex gap-2">
-        {(['summer', 'school_year'] as const).map((s) => (
-          <button
-            key={s}
-            type="button"
-            onClick={() => handleSeasonChange(s)}
-            className="px-3 py-1.5 rounded-full text-sm font-medium transition-colors"
-            style={{
-              backgroundColor: season === s ? colors.mistyForest : colors.elevated,
-              color: season === s ? '#fff' : colors.textSecondary,
-              border: `1px solid ${season === s ? colors.mistyForest : colors.border}`,
-            }}
-          >
-            {s === 'summer' ? 'Summer 2026' : 'School Year 26–27'}
-          </button>
+    <div className="flex flex-col gap-4">
+      <Segmented
+        label="Season"
+        value={season}
+        onChange={handleSeasonChange}
+        options={[
+          { value: 'summer', label: 'Summer 2026' },
+          { value: 'school_year', label: 'School Year 26–27' },
+        ]}
+        className="self-start"
+      />
+
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Month">
+        {months.map((m) => (
+          <MonthChip
+            key={m.key}
+            label={m.shortLabel}
+            active={m.key === activeMonthKey}
+            paid={paidMonthSet.has(m.key)}
+            selected={selectedMonths.has(m.key)}
+            onClick={() => setActiveMonthKey(m.key)}
+          />
         ))}
       </div>
 
-      <div className="flex gap-2 flex-wrap">
-        {months.map((m) => {
-          const isPaid = paidMonthSet.has(m.key)
-          const isSelected = selectedMonths.has(m.key)
-          const isActive = m.key === activeMonthKey
-          return (
-            <button
-              key={m.key}
-              type="button"
-              onClick={() => setActiveMonthKey(m.key)}
-              className="px-3 py-1.5 rounded-full text-sm font-medium transition-colors flex items-center gap-1.5"
-              style={{
-                backgroundColor: isActive ? colors.mistyForest : isPaid ? colors.pastelSage : isSelected ? colors.accentLight : colors.elevated,
-                color: isActive ? '#fff' : isPaid ? colors.mistyForest : isSelected ? colors.accent : colors.textSecondary,
-                border: `1px solid ${isActive ? colors.mistyForest : isPaid ? colors.mistyForest + '40' : isSelected ? colors.accent + '40' : colors.border}`,
-              }}
-            >
-              {m.shortLabel}
-              {isPaid && <CheckCircle2 className="w-3 h-3" />}
-            </button>
-          )
-        })}
-      </div>
-
-      <div
-        className="rounded-xl p-4 space-y-3"
-        style={{ border: `1px solid ${colors.border}`, backgroundColor: colors.softCloud }}
-      >
-        <div className="flex items-center justify-between">
-          <span className="text-sm font-semibold" style={{ color: colors.textPrimary }}>
-            {activeMonth.label}
-          </span>
-          {paidMonthSet.has(activeMonthKey) ? (
+      <MonthPanel
+        title={activeMonth.label}
+        action={
+          paidMonthSet.has(activeMonthKey) ? (
             <PaidChip />
           ) : activeMonth.fridays.length > 1 ? (
-            <button
-              type="button"
-              onClick={() => onToggleMonth(activeMonthKey)}
-              className="text-xs px-2 py-1 rounded-lg transition-colors flex items-center gap-1"
-              style={{
-                color: selectedMonths.has(activeMonthKey) ? colors.mistyForest : colors.textTertiary,
-                border: `1px solid ${selectedMonths.has(activeMonthKey) ? colors.mistyForest : colors.border}`,
-                backgroundColor: selectedMonths.has(activeMonthKey) ? colors.pastelSage : 'transparent',
-              }}
-            >
-              {selectedMonths.has(activeMonthKey) ? <><Check className="w-3 h-3" /> Entire month selected</> : 'Mark entire month'}
-            </button>
-          ) : null}
-        </div>
-
+            <MiniToggle on={selectedMonths.has(activeMonthKey)} onClick={() => onToggleMonth(activeMonthKey)}>
+              {selectedMonths.has(activeMonthKey) ? <><Check className="h-3 w-3" aria-hidden="true" /> Entire month selected</> : 'Mark entire month'}
+            </MiniToggle>
+          ) : null
+        }
+      >
         {!paidMonthSet.has(activeMonthKey) && !selectedMonths.has(activeMonthKey) && (
-          <div className="space-y-2">
-            {activeMonth.fridays.map((d) => {
-              const isPaidDay = paidFridaySet.has(d.date)
-              const isSelected = selectedFridays.has(d.date)
-              return (
-                <div
-                  key={d.date}
-                  className="flex items-center gap-2 px-2 py-1.5 rounded-lg"
-                  style={{
-                    backgroundColor: isPaidDay ? colors.pastelSage : isSelected ? colors.accentLight : 'transparent',
-                    border: `1px solid ${isPaidDay ? colors.mistyForest + '30' : isSelected ? colors.accent + '30' : colors.border}`,
-                  }}
-                >
-                  {isPaidDay ? (
-                    <CheckCircle2 className="w-4 h-4 flex-shrink-0" style={{ color: colors.mistyForest }} />
-                  ) : (
-                    <Checkbox checked={isSelected} onChange={() => onToggleFriday(d.date)} />
-                  )}
-                  <span className="text-xs" style={{ color: isPaidDay ? colors.mistyForest : colors.textSecondary }}>
-                    {d.label}
-                  </span>
-                </div>
-              )
-            })}
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {activeMonth.fridays.map((d) => (
+              <PeriodRow
+                key={d.date}
+                compact
+                label={d.label}
+                paid={paidFridaySet.has(d.date)}
+                checked={selectedFridays.has(d.date)}
+                onToggle={() => onToggleFriday(d.date)}
+              />
+            ))}
           </div>
         )}
 
         {selectedMonths.has(activeMonthKey) && !paidMonthSet.has(activeMonthKey) && (
-          <p className="text-xs" style={{ color: colors.textTertiary }}>
+          <p className={hintCls}>
             All {activeMonth.fridays.length} Friday{activeMonth.fridays.length !== 1 ? 's' : ''} in {activeMonth.shortLabel} will be marked paid.
           </p>
         )}
-      </div>
+      </MonthPanel>
 
       {estimatedTotal > 0 && (
-        <div
-          className="px-4 py-3 rounded-xl text-sm"
-          style={{ backgroundColor: colors.elevated, border: `1px solid ${colors.border}` }}
-        >
-          <span className="font-semibold" style={{ color: colors.textPrimary }}>
-            Estimated total: {formatCents(estimatedTotal)}
-          </span>
-          <p className="text-xs mt-1" style={{ color: colors.textTertiary }}>
-            Override with the optional Amount field below if needed.
-          </p>
-        </div>
+        <TotalBox hint="Override with the optional Amount field below if needed.">
+          Estimated total: {formatCents(estimatedTotal)}
+        </TotalBox>
       )}
     </div>
   )
 }
 
 // ── Homeschool Picker ─────────────────────────────────────────────────────────
+
+function DayGroup({
+  title,
+  sub,
+  allPaid,
+  children,
+}: {
+  title: string
+  sub?: string
+  allPaid: boolean
+  children: ReactNode
+}) {
+  return (
+    <div
+      role="group"
+      aria-label={sub ? `${title}, ${sub}` : title}
+      className={`rounded-[16px] px-3.5 py-3 ring-1 ${allPaid ? 'bg-[var(--sf-mint)]/45 ring-transparent' : 'bg-white ring-[var(--sf-ink)]/[0.08]'}`}
+    >
+      <div className="mb-2 flex items-center gap-3">
+        <span className="flex-1 text-sm font-extrabold text-[var(--sf-ink)]">{title}</span>
+        {sub ? <span className="text-xs font-semibold text-[var(--sf-soft)]">{sub}</span> : null}
+        {allPaid && <PaidChip />}
+      </div>
+      <div className="flex gap-2">{children}</div>
+    </div>
+  )
+}
 
 function HomeschoolPicker({
   paidWeekDays,
@@ -623,62 +727,28 @@ function HomeschoolPicker({
   onToggleDay: (week: number, day: string) => void
 }) {
   return (
-    <div className="space-y-2">
-      <p className="text-xs mb-3" style={{ color: colors.textTertiary }}>
-        Select which days each week to mark as paid.
-      </p>
-      {SUMMER_WEEKS.map((w) => {
-        const paidDays = new Set(paidWeekDays[w.week] ?? [])
-        const selectedDays = selectedWeekDays[w.week] ?? new Set()
-        const allPaid = WEEKDAYS.every((d) => paidDays.has(d.key))
-
-        return (
-          <div
-            key={w.week}
-            className="rounded-lg px-3 py-2.5"
-            style={{
-              border: `1px solid ${colors.border}`,
-              backgroundColor: allPaid ? colors.pastelSage : colors.elevated,
-            }}
-          >
-            <div className="flex items-center gap-3 mb-2">
-              <span className="text-sm font-medium flex-1" style={{ color: colors.textPrimary }}>
-                Week {w.week}
-              </span>
-              <span className="text-xs" style={{ color: colors.textTertiary }}>{w.dates}</span>
-              {allPaid && <PaidChip />}
-            </div>
-            <div className="flex gap-2">
-              {WEEKDAYS.map((d) => {
-                const isPaidDay = paidDays.has(d.key)
-                const isSelected = selectedDays.has(d.key)
-                return (
-                  <button
-                    key={d.key}
-                    type="button"
-                    disabled={isPaidDay}
-                    onClick={() => onToggleDay(w.week, d.key)}
-                    className="flex-1 py-1.5 rounded-lg text-xs font-medium transition-all"
-                    style={{
-                      backgroundColor: isPaidDay
-                        ? colors.mistyForest
-                        : isSelected
-                        ? colors.accent
-                        : colors.surface,
-                      color: isPaidDay || isSelected ? '#fff' : colors.textTertiary,
-                      border: `1px solid ${isPaidDay ? colors.mistyForest : isSelected ? colors.accent : colors.border}`,
-                      cursor: isPaidDay ? 'not-allowed' : 'pointer',
-                      opacity: isPaidDay ? 0.7 : 1,
-                    }}
-                  >
-                    {d.label}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        )
-      })}
+    <div className="flex flex-col gap-2">
+      <p className={`${hintCls} mb-1`}>Select which days each week to mark as paid.</p>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {SUMMER_WEEKS.map((w) => {
+          const paidDays = new Set(paidWeekDays[w.week] ?? [])
+          const selectedDays = selectedWeekDays[w.week] ?? new Set()
+          const allPaid = WEEKDAYS.every((d) => paidDays.has(d.key))
+          return (
+            <DayGroup key={w.week} title={`Week ${w.week}`} sub={w.dates} allPaid={allPaid}>
+              {WEEKDAYS.map((d) => (
+                <DayToggle
+                  key={d.key}
+                  label={d.label}
+                  paid={paidDays.has(d.key)}
+                  selected={selectedDays.has(d.key)}
+                  onClick={() => onToggleDay(w.week, d.key)}
+                />
+              ))}
+            </DayGroup>
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -699,84 +769,39 @@ function HomeschoolSchoolYearPicker({
   onTierChange: (tier: HomeschoolTier) => void
 }) {
   return (
-    <div className="space-y-3">
-      <p className="text-xs mb-1" style={{ color: colors.textTertiary }}>
-        Select which days each month to mark as paid.
-      </p>
+    <div className="flex flex-col gap-3">
+      <p className={hintCls}>Select which days each month to mark as paid.</p>
       <div>
-        <label className="block text-xs font-semibold mb-1.5" style={{ color: colors.textSecondary }}>
+        <span id="mp-tier-label" className="mb-1.5 block text-sm font-extrabold text-[var(--sf-ink)]">
           Schedule tier
-        </label>
-        <div className="flex gap-2 flex-wrap">
+        </span>
+        <div className="flex flex-wrap gap-2" role="group" aria-labelledby="mp-tier-label">
           {HOMESCHOOL_TIERS.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => onTierChange(t.key)}
-              className="px-3 py-1.5 rounded-full text-xs font-medium transition-colors"
-              style={{
-                backgroundColor: tier === t.key ? colors.mistyForest : colors.elevated,
-                color: tier === t.key ? '#fff' : colors.textSecondary,
-                border: `1px solid ${tier === t.key ? colors.mistyForest : colors.border}`,
-              }}
-            >
-              {t.label}
-            </button>
+            <MonthChip key={t.key} label={t.label} active={tier === t.key} onClick={() => onTierChange(t.key)} />
           ))}
         </div>
       </div>
-      {SCHOOL_YEAR_MONTHS.map((month) => {
-        const paidDays = new Set(paidMonthDays[month.index] ?? [])
-        const selectedDays = selectedMonthDays[month.index] ?? new Set()
-        const availableKeys = weekdayKeysInSchoolYearMonth(month.index)
-        const allPaid = availableKeys.length > 0 && availableKeys.every((d) => paidDays.has(d))
-
-        return (
-          <div
-            key={month.index}
-            className="rounded-lg px-3 py-2.5"
-            style={{
-              border: `1px solid ${colors.border}`,
-              backgroundColor: allPaid ? colors.pastelSage : colors.elevated,
-            }}
-          >
-            <div className="flex items-center gap-3 mb-2">
-              <span className="text-sm font-medium flex-1" style={{ color: colors.textPrimary }}>
-                {month.label}
-              </span>
-              {allPaid && <PaidChip />}
-            </div>
-            <div className="flex gap-2">
-              {WEEKDAYS.filter((d) => availableKeys.includes(d.key)).map((d) => {
-                const isPaidDay = paidDays.has(d.key)
-                const isSelected = selectedDays.has(d.key)
-                return (
-                  <button
-                    key={d.key}
-                    type="button"
-                    disabled={isPaidDay}
-                    onClick={() => onToggleDay(month.index, d.key)}
-                    className="flex-1 py-1.5 rounded-lg text-xs font-medium transition-all"
-                    style={{
-                      backgroundColor: isPaidDay
-                        ? colors.mistyForest
-                        : isSelected
-                        ? colors.accent
-                        : colors.surface,
-                      color: isPaidDay || isSelected ? '#fff' : colors.textTertiary,
-                      border: `1px solid ${isPaidDay ? colors.mistyForest : isSelected ? colors.accent : colors.border}`,
-                      cursor: isPaidDay ? 'not-allowed' : 'pointer',
-                      opacity: isPaidDay ? 0.7 : 1,
-                    }}
-                  >
-                    {d.label}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        )
-      })}
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {SCHOOL_YEAR_MONTHS.map((month) => {
+          const paidDays = new Set(paidMonthDays[month.index] ?? [])
+          const selectedDays = selectedMonthDays[month.index] ?? new Set()
+          const availableKeys = weekdayKeysInSchoolYearMonth(month.index)
+          const allPaid = availableKeys.length > 0 && availableKeys.every((d) => paidDays.has(d))
+          return (
+            <DayGroup key={month.index} title={month.label} allPaid={allPaid}>
+              {WEEKDAYS.filter((d) => availableKeys.includes(d.key)).map((d) => (
+                <DayToggle
+                  key={d.key}
+                  label={d.label}
+                  paid={paidDays.has(d.key)}
+                  selected={selectedDays.has(d.key)}
+                  onClick={() => onToggleDay(month.index, d.key)}
+                />
+              ))}
+            </DayGroup>
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -832,132 +857,193 @@ function SchoolYearPicker({
   const totalCents = supplyPart + tuitionPart
 
   return (
-    <div className="space-y-5">
+    <div className="flex flex-col gap-5">
       {/* Supply fee */}
       <div>
-        <span className="text-xs font-medium block mb-2" style={{ color: colors.textTertiary }}>
-          Supply Fee ({formatCents(SUPPLY_FEE_CENTS)})
-        </span>
-        <div
-          className="flex items-center gap-3 px-3 py-2.5 rounded-xl"
-          style={{
-            border: `1px solid ${colors.border}`,
-            backgroundColor: paidSupplyFee ? colors.pastelSage : colors.surface,
-            opacity: paidSupplyFee ? 0.8 : 1,
-          }}
-        >
-          {paidSupplyFee ? (
-            <>
-              <CheckCircle2 className="w-4 h-4 flex-shrink-0" style={{ color: colors.mistyForest }} />
-              <span className="text-sm" style={{ color: colors.mistyForest }}>Supply fee paid</span>
-              <PaidChip />
-            </>
-          ) : (
-            <>
-              <Checkbox checked={includeSupplyFee} onChange={onToggleSupplyFee} />
-              <span className="text-sm" style={{ color: colors.textPrimary }}>Mark supply fee as paid</span>
-            </>
-          )}
-        </div>
+        <span className={`${hintCls} mb-2 block`}>Supply Fee ({formatCents(SUPPLY_FEE_CENTS)})</span>
+        {paidSupplyFee ? (
+          <PeriodRow label="Supply fee paid" paid checked={false} onToggle={() => {}} />
+        ) : (
+          <PeriodRow label="Mark supply fee as paid" paid={false} checked={includeSupplyFee} onToggle={onToggleSupplyFee} />
+        )}
       </div>
 
       {/* Tuition months */}
       <div>
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-xs font-medium" style={{ color: colors.textTertiary }}>
-            Tuition months ({formatCents(tuitionRate)}/mo)
-          </span>
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <span className={hintCls}>Tuition months ({formatCents(tuitionRate)}/mo)</span>
           {unpaidMonths.length > 0 && (
-            <button
-              type="button"
-              onClick={toggleAllMonths}
-              className="text-xs px-2 py-1 rounded-lg transition-colors"
-              style={{ color: colors.accent, border: `1px solid ${colors.accent}40` }}
-            >
-              {allUnpaidSelected ? 'Deselect all' : 'Select all unpaid'}
-            </button>
+            <MiniToggle onClick={toggleAllMonths}>{allUnpaidSelected ? 'Deselect all' : 'Select all unpaid'}</MiniToggle>
           )}
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-          {SCHOOL_YEAR_MONTHS.map((m) => {
-            const isPaid = paidMonthSet.has(m.index)
-            const isSelected = selectedMonths.has(m.index)
-            return (
-              <div
-                key={m.index}
-                className="flex items-center gap-2 px-3 py-2 rounded-xl"
-                style={{
-                  border: `1px solid ${isPaid ? colors.mistyForest + '40' : isSelected ? colors.accent + '40' : colors.border}`,
-                  backgroundColor: isPaid ? colors.pastelSage : isSelected ? colors.accentLight : colors.surface,
-                  opacity: isPaid ? 0.8 : 1,
-                }}
-              >
-                {isPaid ? (
-                  <CheckCircle2 className="w-4 h-4 flex-shrink-0" style={{ color: colors.mistyForest }} />
-                ) : (
-                  <Checkbox checked={isSelected} onChange={() => onToggleMonth(m.index)} />
-                )}
-                <div className="flex-1 min-w-0">
-                  <span className="text-sm block" style={{ color: isPaid ? colors.mistyForest : colors.textPrimary }}>
-                    {m.short}
-                  </span>
-                  <span className="text-xs" style={{ color: colors.textTertiary }}>{m.label}</span>
-                </div>
-                {isPaid && <PaidChip />}
-              </div>
-            )
-          })}
+        <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 sm:grid-cols-3">
+          {SCHOOL_YEAR_MONTHS.map((m) => (
+            <PeriodRow
+              key={m.index}
+              label={m.short}
+              sub={m.label}
+              paid={paidMonthSet.has(m.index)}
+              checked={selectedMonths.has(m.index)}
+              onToggle={() => onToggleMonth(m.index)}
+            />
+          ))}
         </div>
       </div>
 
       {selectedMonths.size > 0 && (
-        <div className="space-y-2">
-          <div
-            className="flex items-center gap-3 px-3 py-2.5 rounded-xl"
-            style={{ border: `1px solid ${colors.border}`, backgroundColor: colors.surface }}
-          >
-            <Checkbox checked={useCustomTuitionAmount} onChange={onToggleCustomTuition} />
-            <span className="text-sm" style={{ color: colors.textPrimary }}>Use custom tuition amount</span>
-          </div>
+        <div className="flex flex-col gap-2">
+          <PeriodRow
+            label="Use custom tuition amount"
+            paid={false}
+            checked={useCustomTuitionAmount}
+            onToggle={onToggleCustomTuition}
+          />
           {useCustomTuitionAmount && (
-            <div
-              className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl"
-              style={{ border: `1px solid ${colors.border}`, backgroundColor: colors.elevated }}
-            >
-              <span className="text-sm" style={{ color: colors.textTertiary }}>$</span>
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                placeholder={(defaultTuitionPart / 100).toFixed(2)}
-                value={customTuitionDollars}
-                onChange={(e) => onCustomTuitionChange(e.target.value)}
-                className="flex-1 bg-transparent outline-none text-sm"
-                style={{ color: colors.textPrimary }}
-              />
-            </div>
+            <MoneyInput
+              label={<span className="sr-only">Custom tuition amount</span>}
+              value={customTuitionDollars}
+              onChange={onCustomTuitionChange}
+              placeholder={(defaultTuitionPart / 100).toFixed(2)}
+            />
           )}
         </div>
       )}
 
       {totalCents > 0 && (
-        <div
-          className="px-4 py-3 rounded-xl text-sm"
-          style={{ backgroundColor: colors.elevated, border: `1px solid ${colors.border}` }}
+        <TotalBox
+          hint={
+            <>
+              {includeSupplyFee && !paidSupplyFee && `Supply fee ${formatCents(SUPPLY_FEE_CENTS)}`}
+              {includeSupplyFee && !paidSupplyFee && selectedMonths.size > 0 && ' + '}
+              {selectedMonths.size > 0 && (
+                useCustomTuitionAmount && customTuitionDollars
+                  ? `Custom tuition ${formatCents(tuitionPart)}`
+                  : `${selectedMonths.size} month${selectedMonths.size > 1 ? 's' : ''} ${formatCents(tuitionPart)}`
+              )}
+            </>
+          }
         >
-          <span className="font-semibold" style={{ color: colors.textPrimary }}>
-            Total: {formatCents(totalCents)}
-          </span>
-          <div className="text-xs mt-1" style={{ color: colors.textTertiary }}>
-            {includeSupplyFee && !paidSupplyFee && `Supply fee ${formatCents(SUPPLY_FEE_CENTS)}`}
-            {includeSupplyFee && !paidSupplyFee && selectedMonths.size > 0 && ' + '}
-            {selectedMonths.size > 0 && (
-              useCustomTuitionAmount && customTuitionDollars
-                ? `Custom tuition ${formatCents(tuitionPart)}`
-                : `${selectedMonths.size} month${selectedMonths.size > 1 ? 's' : ''} ${formatCents(tuitionPart)}`
-            )}
-          </div>
-        </div>
+          Total: {formatCents(totalCents)}
+        </TotalBox>
+      )}
+    </div>
+  )
+}
+
+// ── Student search (combobox) ─────────────────────────────────────────────────
+
+function StudentCombobox({
+  search,
+  onSearchChange,
+  open,
+  setOpen,
+  students,
+  selectedStudentId,
+  onSelect,
+}: {
+  search: string
+  onSearchChange: (v: string) => void
+  open: boolean
+  setOpen: (v: boolean) => void
+  students: EnrolledStudentOption[]
+  selectedStudentId: string | null
+  onSelect: (s: EnrolledStudentOption) => void
+}) {
+  const id = useId()
+  const listId = `${id}-list`
+  const [activeIndex, setActiveIndex] = useState(-1)
+  const showList = open && students.length > 0
+  const optionId = (i: number) => `${id}-opt-${i}`
+
+  function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      setOpen(true)
+      setActiveIndex((i) => Math.min(students.length - 1, i + 1))
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      setActiveIndex((i) => Math.max(0, i - 1))
+    } else if (e.key === 'Enter' && showList && activeIndex >= 0 && students[activeIndex]) {
+      e.preventDefault()
+      onSelect(students[activeIndex])
+    } else if (e.key === 'Escape' && open) {
+      e.preventDefault()
+      setOpen(false)
+    }
+  }
+
+  return (
+    <div className="relative">
+      <label htmlFor={id} className="sr-only">
+        Student
+      </label>
+      <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--sf-soft)]" aria-hidden="true" />
+      <input
+        id={id}
+        type="text"
+        role="combobox"
+        aria-expanded={showList}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        aria-activedescendant={showList && activeIndex >= 0 ? optionId(activeIndex) : undefined}
+        autoComplete="off"
+        placeholder="Search student or parent name…"
+        value={search}
+        onChange={(e) => {
+          onSearchChange(e.target.value)
+          setActiveIndex(-1)
+        }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        onKeyDown={onKeyDown}
+        className={`${inputCls} !pl-11 !pr-11`}
+      />
+      {selectedStudentId ? (
+        <CheckCircle2 className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--sf-sage-deep)]" aria-hidden="true" />
+      ) : (
+        <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--sf-soft)]" aria-hidden="true" />
+      )}
+
+      {showList && (
+        <ul
+          id={listId}
+          role="listbox"
+          aria-label="Enrolled students"
+          className="absolute z-20 mt-2 max-h-[320px] w-full overflow-y-auto rounded-[20px] bg-white py-1.5 shadow-[0_24px_60px_-24px_rgba(43,42,38,0.45)] ring-1 ring-[var(--sf-ink)]/10"
+        >
+          {students.map((s, i) => {
+            const isSelected = s.studentId === selectedStudentId
+            return (
+              <li
+                key={s.studentId}
+                id={optionId(i)}
+                role="option"
+                aria-selected={isSelected}
+                onMouseDown={(e) => {
+                  e.preventDefault()
+                  onSelect(s)
+                }}
+                onMouseEnter={() => setActiveIndex(i)}
+                className={`flex cursor-pointer items-center gap-3 px-4 py-2.5 ${
+                  i === activeIndex ? 'bg-[var(--sf-cream)]' : isSelected ? 'bg-[var(--sf-mint)]/40' : ''
+                }`}
+              >
+                <PersonAvatar id={s.studentId} name={s.studentName} src={s.profileImageUrl} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-extrabold text-[var(--sf-ink)]">{s.studentName}</span>
+                  {s.parentName && <span className="block truncate text-xs font-semibold text-[var(--sf-soft)]">{s.parentName}</span>}
+                </span>
+                <span className="hidden shrink-0 flex-wrap justify-end gap-1 min-[420px]:flex">
+                  {s.programs.slice(0, 2).map((p) => (
+                    <StatusPill key={p.paymentType + p.dropInProgram} tint="mint" size="xs">
+                      {p.programLabel.split(' ')[0]}
+                    </StatusPill>
+                  ))}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
       )}
     </div>
   )
@@ -974,6 +1060,7 @@ type PaymentTypeKey = 'summer_tuition' | 'aftercare_tuition' | 'fun_friday_tuiti
 
 export function ManualPaymentClient({ enrolledStudents, existingPaymentsByStudent }: Props) {
   const router = useRouter()
+  const notify = useNotify()
   const [search, setSearch] = useState('')
   const [showDropdown, setShowDropdown] = useState(false)
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null)
@@ -1325,6 +1412,15 @@ export function ManualPaymentClient({ enrolledStudents, existingPaymentsByStuden
           customTuitionAmountCents,
         })
 
+        notify(result, {
+          success: `Payment recorded · ${selectedStudent.studentName}`,
+          successMessage:
+            result.createdCount && result.createdCount > 1
+              ? `${result.createdCount} payments recorded successfully.`
+              : 'Payment recorded successfully.',
+          error: `Couldn't record payment · ${selectedStudent.studentName}`,
+          retry: handleSubmit,
+        })
         if (result.success) {
           setSuccessMsg(
             result.createdCount && result.createdCount > 1
@@ -1365,6 +1461,12 @@ export function ManualPaymentClient({ enrolledStudents, existingPaymentsByStuden
         applicationId: program.applicationId || undefined,
       })
 
+      notify(result, {
+        success: `Payment recorded · ${selectedStudent.studentName}`,
+        successMessage: `${program.programLabel} · Payment recorded successfully.`,
+        error: `Couldn't record payment · ${selectedStudent.studentName}`,
+        retry: handleSubmit,
+      })
       if (result.success) {
         setSuccessMsg('Payment recorded successfully.')
         resetSelections()
@@ -1375,293 +1477,195 @@ export function ManualPaymentClient({ enrolledStudents, existingPaymentsByStuden
     })
   }
 
-  return (
-    <div className="max-w-2xl space-y-6">
-      {/* Student search */}
-      <div>
-        <label className="block text-sm font-semibold mb-2" style={{ color: colors.textPrimary }}>
-          Student
-        </label>
-        <div className="relative">
-          <div
-            className="flex items-center gap-2 px-3 py-2.5 rounded-xl"
-            style={{
-              border: `1px solid ${colors.border}`,
-              backgroundColor: colors.elevated,
-              boxShadow: shadows.soft,
-            }}
-          >
-            <Search className="w-4 h-4 flex-shrink-0" style={{ color: colors.textQuaternary }} />
-            <input
-              type="text"
-              placeholder="Search student or parent name…"
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value)
-                setShowDropdown(true)
-                if (!e.target.value) setSelectedStudentId(null)
-              }}
-              onFocus={() => setShowDropdown(true)}
-              className="flex-1 bg-transparent outline-none text-sm"
-              style={{ color: colors.textPrimary }}
-            />
-            {selectedStudentId && <CheckCircle2 className="w-4 h-4 flex-shrink-0" style={{ color: colors.mistyForest }} />}
-            {!selectedStudentId && <ChevronDown className="w-4 h-4 flex-shrink-0" style={{ color: colors.textQuaternary }} />}
-          </div>
+  const programTabKey = (p: StudentProgram) => p.paymentType + (p.dropInProgram ?? '')
+  const activeTabKey =
+    selectedStudent?.programs.find(
+      (p) =>
+        activeProgram === p.paymentType &&
+        (p.paymentType !== 'homeschool_dropin' || p.dropInProgram === activeDropInProgram),
+    ) ?? null
+  const canSubmit = !isPending && hasAnySelection()
 
-          {showDropdown && filteredStudents.length > 0 && (
-            <div
-              className="absolute z-20 w-full mt-1 rounded-xl overflow-hidden py-1"
-              style={{
-                border: `1px solid ${colors.border}`,
-                backgroundColor: colors.surface,
-                boxShadow: shadows.large,
-                maxHeight: '280px',
-                overflowY: 'auto',
+  return (
+    <div
+      className={`grid items-start gap-5 ${selectedStudent ? 'lg:grid-cols-[minmax(0,1fr)_320px]' : 'max-w-2xl'}`}
+    >
+      <div className="flex min-w-0 flex-col gap-5">
+        {/* Student search */}
+        <SectionCard emoji="🧒" title="Student" className="!overflow-visible !pb-5">
+          <div className="mt-3">
+            <StudentCombobox
+              search={search}
+              onSearchChange={(v) => {
+                setSearch(v)
+                setShowDropdown(true)
+                if (!v) setSelectedStudentId(null)
               }}
-            >
-              {filteredStudents.map((s) => (
-                <button
-                  key={s.studentId}
-                  type="button"
-                  onMouseDown={() => selectStudent(s)}
-                  className="w-full text-left px-4 py-2.5 flex items-center gap-3 transition-colors hover:bg-opacity-50"
-                  style={{ backgroundColor: s.studentId === selectedStudentId ? colors.accentLight : 'transparent' }}
-                  onMouseEnter={(e) => {
-                    if (s.studentId !== selectedStudentId)
-                      (e.currentTarget as HTMLButtonElement).style.backgroundColor = colors.elevated
-                  }}
-                  onMouseLeave={(e) => {
-                    (e.currentTarget as HTMLButtonElement).style.backgroundColor =
-                      s.studentId === selectedStudentId ? colors.accentLight : 'transparent'
-                  }}
-                >
-                  <div
-                    className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0"
-                    style={{ backgroundColor: colors.accentLight, color: colors.accent }}
-                  >
-                    {getInitials(s.studentName)}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium truncate" style={{ color: colors.textPrimary }}>
-                      {s.studentName}
-                    </div>
-                    {s.parentName && (
-                      <div className="text-xs truncate" style={{ color: colors.textTertiary }}>
-                        {s.parentName}
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex gap-1 flex-shrink-0 flex-wrap justify-end">
-                    {s.programs.slice(0, 2).map((p) => (
-                      <span
-                        key={p.paymentType + p.dropInProgram}
-                        className="text-xs px-2 py-0.5 rounded-full"
-                        style={{ backgroundColor: colors.pastelSage, color: colors.mistyForest }}
-                      >
-                        {p.programLabel.split(' ')[0]}
-                      </span>
-                    ))}
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+              open={showDropdown}
+              setOpen={setShowDropdown}
+              students={filteredStudents}
+              selectedStudentId={selectedStudentId}
+              onSelect={selectStudent}
+            />
+          </div>
+        </SectionCard>
+
+        {/* Selected student form */}
+        {selectedStudent && (
+          <>
+            {/* Program tabs */}
+            <SectionCard emoji="📚" title="Program" className="!pb-5">
+              <PillTabs
+                label="Program"
+                size="sm"
+                className="mt-3 !mx-0 !px-0"
+                value={activeTabKey ? programTabKey(activeTabKey) : ''}
+                onChange={(key) => {
+                  const p = selectedStudent.programs.find((x) => programTabKey(x) === key)
+                  if (!p) return
+                  setActiveProgram(p.paymentType)
+                  setActiveDropInProgram(
+                    p.paymentType === 'homeschool_dropin'
+                      ? (p.dropInProgram as DropInProgramKey | null) ?? 'summer_26'
+                      : null,
+                  )
+                  resetSelections()
+                  setSuccessMsg('')
+                  setErrorMsg('')
+                }}
+                options={selectedStudent.programs.map((p) => ({ value: programTabKey(p), label: p.programLabel }))}
+              />
+            </SectionCard>
+
+            {/* Period picker */}
+            <SectionCard emoji="🗓️" title={activeTabKey?.programLabel ?? 'Periods'} className="!pb-5">
+              <div className="mt-3">
+                {activeProgram === 'summer_tuition' && (
+                  <SummerPicker
+                    paidWeeks={existingPayments.paidWeeks}
+                    selectedWeeks={selectedWeeks}
+                    onToggle={toggleWeek}
+                  />
+                )}
+                {activeProgram === 'aftercare_tuition' && (
+                  <AftercarePicker
+                    paidMonths={existingPayments.paidAftercareMonths}
+                    paidDays={existingPayments.paidAftercareDays}
+                    selectedMonths={selectedAftercareMonths}
+                    selectedDays={selectedAftercareDays}
+                    onToggleMonth={toggleAftercareMonth}
+                    onToggleDay={toggleAftercareDay}
+                  />
+                )}
+                {activeProgram === 'fun_friday_tuition' && (
+                  <FunFridayPicker
+                    season={funFridaySeason}
+                    onSeasonChange={setFunFridaySeason}
+                    paidMonths={existingPayments.paidFunFridayMonths}
+                    paidFridays={existingPayments.paidFridays}
+                    selectedMonths={selectedFunFridayMonths}
+                    selectedFridays={selectedFridays}
+                    onToggleMonth={toggleFunFridayMonth}
+                    onToggleFriday={toggleFriday}
+                  />
+                )}
+                {activeProgram === 'homeschool_dropin' && activeDropInProgram === 'summer_26' && (
+                  <HomeschoolPicker
+                    paidWeekDays={existingPayments.paidHomeschoolSummerWeekDays}
+                    selectedWeekDays={selectedWeekDays}
+                    onToggleDay={toggleHomeschoolDay}
+                  />
+                )}
+                {activeProgram === 'homeschool_dropin' && activeDropInProgram === 'school_year_26_27' && (
+                  <HomeschoolSchoolYearPicker
+                    paidMonthDays={existingPayments.paidHomeschoolSchoolYearMonthDays}
+                    selectedMonthDays={selectedSchoolYearHomeschoolMonthDays}
+                    tier={schoolYearHomeschoolTier}
+                    onToggleDay={toggleSchoolYearHomeschoolDay}
+                    onTierChange={setSchoolYearHomeschoolTier}
+                  />
+                )}
+                {activeProgram === 'school_year' && (
+                  <SchoolYearPicker
+                    paidSupplyFee={existingPayments.paidSupplyFee}
+                    paidMonths={existingPayments.paidSchoolYearMonths}
+                    includeSupplyFee={includeSupplyFee}
+                    selectedMonths={selectedSchoolYearMonths}
+                    gradeTier={schoolYearGradeTier}
+                    useCustomTuitionAmount={useCustomTuitionAmount}
+                    customTuitionDollars={customTuitionDollars}
+                    onToggleSupplyFee={() => setIncludeSupplyFee((v) => !v)}
+                    onToggleMonth={toggleSchoolYearMonth}
+                    onToggleCustomTuition={() => setUseCustomTuitionAmount((v) => !v)}
+                    onCustomTuitionChange={setCustomTuitionDollars}
+                  />
+                )}
+              </div>
+            </SectionCard>
+
+            {/* Amount + notes */}
+            <SectionCard emoji="✍️" title="Details" className="!pb-5">
+              <div className={`mt-3 grid gap-4 ${activeProgram === 'school_year' ? '' : 'sm:grid-cols-2'}`}>
+                {activeProgram !== 'school_year' && (
+                  <MoneyInput label="Amount (optional)" value={amountDollars} onChange={setAmountDollars} placeholder="0.00" />
+                )}
+                <TextField label="Notes / Check #" placeholder="e.g. Check #1234" value={notes} onChange={setNotes} />
+              </div>
+            </SectionCard>
+          </>
+        )}
       </div>
 
-      {/* Selected student form */}
+      {/* Summary + submit: beside the form on desktop, after it on phones */}
       {selectedStudent && (
-        <>
-          {/* Program tabs */}
-          <div>
-            <label className="block text-sm font-semibold mb-2" style={{ color: colors.textPrimary }}>
-              Program
-            </label>
-            <div className="flex gap-2 flex-wrap">
-              {selectedStudent.programs.map((p) => {
-                const tabKey = p.paymentType + (p.dropInProgram ?? '')
-                const isCurrentTab =
-                  activeProgram === p.paymentType &&
-                  (p.paymentType !== 'homeschool_dropin' || p.dropInProgram === activeDropInProgram)
-                return (
-                  <button
-                    key={tabKey}
-                    type="button"
-                    onClick={() => {
-                      setActiveProgram(p.paymentType)
-                      setActiveDropInProgram(
-                        p.paymentType === 'homeschool_dropin'
-                          ? (p.dropInProgram as DropInProgramKey | null) ?? 'summer_26'
-                          : null,
-                      )
-                      resetSelections()
-                      setSuccessMsg('')
-                      setErrorMsg('')
-                    }}
-                    className="px-4 py-2 rounded-full text-sm font-medium transition-colors"
-                    style={{
-                      backgroundColor: isCurrentTab ? colors.mistyForest : colors.elevated,
-                      color: isCurrentTab ? '#fff' : colors.textSecondary,
-                      border: `1px solid ${isCurrentTab ? colors.mistyForest : colors.border}`,
-                    }}
-                  >
-                    {p.programLabel}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          {/* Period picker */}
-          <div
-            className="rounded-xl p-4"
-            style={{ border: `1px solid ${colors.border}`, backgroundColor: colors.softCloud }}
-          >
-            {activeProgram === 'summer_tuition' && (
-              <SummerPicker
-                paidWeeks={existingPayments.paidWeeks}
-                selectedWeeks={selectedWeeks}
-                onToggle={toggleWeek}
-              />
-            )}
-            {activeProgram === 'aftercare_tuition' && (
-              <AftercarePicker
-                paidMonths={existingPayments.paidAftercareMonths}
-                paidDays={existingPayments.paidAftercareDays}
-                selectedMonths={selectedAftercareMonths}
-                selectedDays={selectedAftercareDays}
-                onToggleMonth={toggleAftercareMonth}
-                onToggleDay={toggleAftercareDay}
-              />
-            )}
-            {activeProgram === 'fun_friday_tuition' && (
-              <FunFridayPicker
-                season={funFridaySeason}
-                onSeasonChange={setFunFridaySeason}
-                paidMonths={existingPayments.paidFunFridayMonths}
-                paidFridays={existingPayments.paidFridays}
-                selectedMonths={selectedFunFridayMonths}
-                selectedFridays={selectedFridays}
-                onToggleMonth={toggleFunFridayMonth}
-                onToggleFriday={toggleFriday}
-              />
-            )}
-            {activeProgram === 'homeschool_dropin' && activeDropInProgram === 'summer_26' && (
-              <HomeschoolPicker
-                paidWeekDays={existingPayments.paidHomeschoolSummerWeekDays}
-                selectedWeekDays={selectedWeekDays}
-                onToggleDay={toggleHomeschoolDay}
-              />
-            )}
-            {activeProgram === 'homeschool_dropin' && activeDropInProgram === 'school_year_26_27' && (
-              <HomeschoolSchoolYearPicker
-                paidMonthDays={existingPayments.paidHomeschoolSchoolYearMonthDays}
-                selectedMonthDays={selectedSchoolYearHomeschoolMonthDays}
-                tier={schoolYearHomeschoolTier}
-                onToggleDay={toggleSchoolYearHomeschoolDay}
-                onTierChange={setSchoolYearHomeschoolTier}
-              />
-            )}
-            {activeProgram === 'school_year' && (
-              <SchoolYearPicker
-                paidSupplyFee={existingPayments.paidSupplyFee}
-                paidMonths={existingPayments.paidSchoolYearMonths}
-                includeSupplyFee={includeSupplyFee}
-                selectedMonths={selectedSchoolYearMonths}
-                gradeTier={schoolYearGradeTier}
-                useCustomTuitionAmount={useCustomTuitionAmount}
-                customTuitionDollars={customTuitionDollars}
-                onToggleSupplyFee={() => setIncludeSupplyFee((v) => !v)}
-                onToggleMonth={toggleSchoolYearMonth}
-                onToggleCustomTuition={() => setUseCustomTuitionAmount((v) => !v)}
-                onCustomTuitionChange={setCustomTuitionDollars}
-              />
-            )}
-          </div>
-
-          {/* Amount + notes */}
-          <div className={activeProgram === 'school_year' ? 'space-y-4' : 'grid grid-cols-2 gap-4'}>
-            {activeProgram !== 'school_year' && (
-            <div>
-              <label className="block text-sm font-semibold mb-1.5" style={{ color: colors.textPrimary }}>
-                Amount (optional)
-              </label>
-              <div
-                className="flex items-center gap-1.5 px-3 py-2.5 rounded-xl"
-                style={{ border: `1px solid ${colors.border}`, backgroundColor: colors.elevated }}
-              >
-                <span className="text-sm" style={{ color: colors.textTertiary }}>$</span>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  placeholder="0.00"
-                  value={amountDollars}
-                  onChange={(e) => setAmountDollars(e.target.value)}
-                  className="flex-1 bg-transparent outline-none text-sm"
-                  style={{ color: colors.textPrimary }}
-                />
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
+          <section aria-label="Payment summary" className={`${cardBase} flex flex-col gap-4 p-5`}>
+            <div className="flex min-w-0 items-center gap-3">
+              <PersonAvatar id={selectedStudent.studentId} name={selectedStudent.studentName} src={selectedStudent.profileImageUrl} size="md" />
+              <div className="min-w-0">
+                <p className="truncate font-extrabold text-[var(--sf-ink)]">{selectedStudent.studentName}</p>
+                {(selectedStudent.parentName || selectedStudent.parentEmail) && (
+                  <p className="truncate text-xs font-semibold text-[var(--sf-soft)]">
+                    {selectedStudent.parentName ?? selectedStudent.parentEmail}
+                  </p>
+                )}
               </div>
             </div>
+            {activeTabKey && (
+              <StatusPill tint="sky" size="xs" className="self-start">
+                {activeTabKey.programLabel}
+              </StatusPill>
             )}
-            <div className={activeProgram === 'school_year' ? '' : ''}>
-              <label className="block text-sm font-semibold mb-1.5" style={{ color: colors.textPrimary }}>
-                Notes / Check #
-              </label>
-              <input
-                type="text"
-                placeholder="e.g. Check #1234"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl text-sm outline-none"
-                style={{
-                  border: `1px solid ${colors.border}`,
-                  backgroundColor: colors.elevated,
-                  color: colors.textPrimary,
-                }}
-              />
-            </div>
-          </div>
 
-          {/* Feedback messages */}
-          {successMsg && (
-            <div
-              className="flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium"
-              style={{ backgroundColor: colors.pastelSage, color: colors.mistyForest }}
-            >
-              <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
-              {successMsg}
-            </div>
-          )}
-          {errorMsg && (
-            <div
-              className="px-4 py-3 rounded-xl text-sm"
-              style={{ backgroundColor: colors.warningBg, color: colors.warning, border: `1px solid ${colors.warningBorder}` }}
-            >
-              {errorMsg}
-            </div>
-          )}
-
-          {/* Submit */}
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={isPending || !hasAnySelection()}
-            className="flex items-center justify-center gap-2 w-full py-3 rounded-xl text-sm font-semibold transition-all"
-            style={{
-              backgroundColor: isPending || !hasAnySelection() ? colors.border : colors.mistyForest,
-              color: isPending || !hasAnySelection() ? colors.textTertiary : '#fff',
-              cursor: isPending || !hasAnySelection() ? 'not-allowed' : 'pointer',
-            }}
-          >
-            {isPending ? (
-              <><Loader2 className="w-4 h-4 animate-spin" /> Recording payment…</>
-            ) : (
-              'Record Check Payment'
+            {/* Feedback messages */}
+            {successMsg && (
+              <div role="status" className="flex items-center gap-2 rounded-[16px] bg-[var(--sf-mint)]/60 px-4 py-3 text-sm font-bold text-[var(--sf-sage-deep)]">
+                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {successMsg}
+              </div>
             )}
-          </button>
-        </>
+            {errorMsg && (
+              <div role="alert" className="rounded-[16px] bg-[var(--sf-coral)]/15 px-4 py-3 text-sm font-bold text-[var(--sf-coral-deep)]">
+                {errorMsg}
+              </div>
+            )}
+
+            {/* Submit */}
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={!canSubmit}
+              aria-busy={isPending || undefined}
+              className={`${btnSheetPrimary} disabled:!translate-y-0 disabled:cursor-not-allowed disabled:!bg-[var(--sf-ink)]/10 disabled:!text-[var(--sf-soft)] disabled:!shadow-none`}
+            >
+              {isPending ? (
+                <><Spinner /> Recording payment…</>
+              ) : (
+                'Record Check Payment'
+              )}
+            </button>
+          </section>
+        </aside>
       )}
     </div>
   )

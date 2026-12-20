@@ -1,7 +1,11 @@
 "use client";
 import { useState, useEffect } from "react";
-import { DetailSidebar } from "./DetailSidebar";
-import { SidebarSection } from "../../components/SidebarPrimitives";
+import AdminSheet from "../_garden/AdminSheet";
+import { SheetSection } from "../_garden/sheetParts";
+import { PersonAvatar } from "../_garden/avatar";
+import { useNotify } from "../_garden/feedback";
+import { Skeleton } from "@/app/parent/_garden/states";
+import { CheckIcon, Spinner, btnGhostSm, btnSageSm } from "@/app/parent/_garden/ui";
 import {
   getStudentAssignments,
   getTeachersForAssignment,
@@ -26,29 +30,37 @@ const CLASSROOM_LABELS: Record<string, string> = {
   "2nd_4th": "2nd – 4th",
 };
 
-const colors = {
-  error: "#DC2626",
-  mistyForest: "#4B6A4F",
-  textTertiary: "#9CA3AF",
-};
-
-function SkeletonBlock({ className }: { className?: string }) {
+/** Single-choice pill (program / classroom). */
+function ChoicePill({
+  selected,
+  disabled,
+  onClick,
+  children,
+}: {
+  selected: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
   return (
-    <div
-      className={`bg-gray-100 rounded animate-pulse ${className ?? "h-4 w-full"}`}
-    />
+    <button
+      type="button"
+      aria-pressed={selected}
+      disabled={disabled}
+      onClick={onClick}
+      className={`inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-sm font-extrabold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer ${
+        selected
+          ? "bg-[var(--sf-mint)] text-[var(--sf-sage-deep)] ring-2 ring-[var(--sf-sage)]"
+          : "bg-white text-[var(--sf-ink)] ring-1 ring-[var(--sf-ink)]/10 hover:bg-[var(--sf-cream)]"
+      }`}
+    >
+      {selected ? <CheckIcon className="h-3.5 w-3.5" /> : null}
+      {children}
+    </button>
   );
 }
 
-function getInitials(name: string | null): string {
-  if (!name) return "?";
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0].toUpperCase())
-    .join("");
-}
+const groupLabel = "mb-2 text-xs font-extrabold text-[var(--sf-soft)]";
 
 interface TeacherAssignSidebarProps {
   student: { id: string; child_legal_name: string | null; child_grade: string | null } | null;
@@ -75,6 +87,9 @@ export function TeacherAssignSidebar({
   const [assignError, setAssignError] = useState<string | null>(null);
   const [editingAssignment, setEditingAssignment] =
     useState<TeacherAssignment | null>(null);
+  const [removingId, setRemovingId] = useState<string | null>(null);
+  const notify = useNotify();
+  const who = student?.child_legal_name ?? "this student";
 
   useEffect(() => {
     if (!student?.id) return
@@ -132,7 +147,17 @@ export function TeacherAssignSidebar({
     setAssignSaving(true);
     setAssignError(null);
     if (editingAssignment) {
-      await removeAssignment(editingAssignment.id);
+      const removed = await removeAssignment(editingAssignment.id);
+      if (removed.error) {
+        setAssignError(removed.error);
+        setAssignSaving(false);
+        notify({ error: removed.error }, {
+          success: "",
+          error: `Couldn't save teachers · ${who}`,
+          retry: () => void handleSaveAssignment(),
+        });
+        return;
+      }
       setEditingAssignment(null);
     }
     for (const teacherId of selectedTeacherIds) {
@@ -153,10 +178,16 @@ export function TeacherAssignSidebar({
       if (result.error) {
         setAssignError(result.error);
         setAssignSaving(false);
+        notify(result, {
+          success: "",
+          error: `Couldn't save teachers · ${who}`,
+          retry: () => void handleSaveAssignment(),
+        });
         return;
       }
     }
     setAssignSaving(false);
+    notify({ success: true }, { success: `Teachers saved · ${who}`, error: "" });
     setShowAssignForm(false);
     const updated = await getStudentAssignments(student.id);
     setAssignments(updated);
@@ -164,7 +195,16 @@ export function TeacherAssignSidebar({
   };
 
   const handleRemoveAssignment = async (assignmentId: string) => {
-    await removeAssignment(assignmentId);
+    const teacher = assignments.find((a) => a.id === assignmentId)?.teacher_name ?? "Teacher";
+    setRemovingId(assignmentId);
+    const result = await removeAssignment(assignmentId);
+    setRemovingId(null);
+    const ok = notify(result, {
+      success: `Removed ${teacher} · ${who}`,
+      error: `Couldn't remove ${teacher} · ${who}`,
+      retry: () => void handleRemoveAssignment(assignmentId),
+    });
+    if (!ok) return;
     setAssignments((prev) => prev.filter((a) => a.id !== assignmentId));
     onAssigned?.();
   };
@@ -188,469 +228,197 @@ export function TeacherAssignSidebar({
     ? `Assign Teachers — ${student.child_legal_name}`
     : "Assign Teachers";
 
+  const canSave =
+    !assignSaving &&
+    selectedTeacherIds.size > 0 &&
+    !!selectedProgram &&
+    !!selectedClassroom;
+
   return (
-    <DetailSidebar isOpen={!!student} onClose={onClose} title={title}>
-      <div className="space-y-4">
-        {student?.child_grade && (
-          <p style={{ fontSize: 12, color: "#9CA3AF", margin: "0 0 8px" }}>
-            Grade: {student.child_grade}
-          </p>
-        )}
-        <SidebarSection title="Teacher Assignments">
-          {assignmentsLoading ? (
-            <SkeletonBlock className="h-4 w-full" />
-          ) : assignments.length === 0 ? (
-            <p style={{ color: colors.textTertiary, fontSize: 13 }}>
-              No teachers assigned
-            </p>
-          ) : (
-            assignments.map((a) => (
-              <div
-                key={a.id}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 10,
-                  background: "#F9FAFB",
-                  border: "1px solid #E5E7EB",
-                  borderRadius: 10,
-                  padding: "10px 12px",
-                  marginBottom: 8,
-                }}
-              >
-                <div
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: "50%",
-                    background: colors.mistyForest,
-                    color: "white",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: 13,
-                    fontWeight: 700,
-                    flexShrink: 0,
-                  }}
-                >
-                  {getInitials(a.teacher_name)}
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div
-                    style={{
-                      fontSize: 13,
-                      fontWeight: 600,
-                      color: "#111827",
-                      whiteSpace: "nowrap",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                    }}
-                  >
-                    {a.teacher_name ?? "—"}
-                  </div>
-                  <div
-                    style={{
-                      fontSize: 11,
-                      color: colors.textTertiary,
-                      marginTop: 1,
-                    }}
-                  >
+    <AdminSheet
+      isOpen={!!student}
+      onClose={onClose}
+      title={title}
+      icon="🍎"
+      note={student?.child_grade ? `Grade: ${student.child_grade}` : undefined}
+    >
+      <SheetSection title="Teacher Assignments">
+        {assignmentsLoading ? (
+          <Skeleton className="h-14 w-full !rounded-[18px]" />
+        ) : assignments.length === 0 ? (
+          <p className="text-sm font-semibold text-[var(--sf-soft)]">No teachers assigned</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {assignments.map((a) => (
+              <li key={a.id} className="flex items-center gap-3 rounded-[18px] bg-[var(--sf-cream)] py-2.5 pl-3.5 pr-2">
+                <PersonAvatar id={a.teacher_id} name={a.teacher_name} size="md" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-extrabold">{a.teacher_name ?? "—"}</span>
+                  <span className="block truncate text-xs font-semibold text-[var(--sf-soft)]">
                     {PROGRAM_LABELS[a.program] ?? a.program} ·{" "}
                     {CLASSROOM_LABELS[a.classroom ?? ""] ?? a.classroom ?? "—"}
-                  </div>
-                </div>
-                <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+                  </span>
+                </span>
+                <span className="flex shrink-0 gap-1">
                   <button
+                    type="button"
                     onClick={() => handleShowAssignForm(a)}
-                    style={{
-                      fontSize: 12,
-                      color: colors.mistyForest,
-                      background: "none",
-                      border: "none",
-                      cursor: "pointer",
-                      padding: "2px 6px",
-                    }}
+                    aria-label={`Edit ${a.teacher_name ?? "assignment"}`}
+                    className="min-h-10 rounded-full px-3 text-sm font-extrabold text-[var(--sf-sage-deep)] transition hover:bg-[var(--sf-mint)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] cursor-pointer"
                   >
                     Edit
                   </button>
                   <button
+                    type="button"
                     onClick={() => handleRemoveAssignment(a.id)}
-                    style={{
-                      fontSize: 12,
-                      color: colors.error,
-                      background: "none",
-                      border: "none",
-                      cursor: "pointer",
-                      padding: "2px 6px",
-                    }}
+                    disabled={removingId === a.id}
+                    aria-label={`Remove ${a.teacher_name ?? "assignment"}`}
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-extrabold text-[var(--sf-coral-deep)] transition hover:bg-[var(--sf-coral)]/20 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] disabled:opacity-50 cursor-pointer"
                   >
+                    {removingId === a.id ? <Spinner /> : null}
                     Remove
                   </button>
-                </div>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {!showAssignForm && (
+          <button type="button" onClick={() => handleShowAssignForm()} className={`${btnGhostSm} self-start`}>
+            + Assign Teacher
+          </button>
+        )}
+        {showAssignForm && (
+          <div className="mt-1 flex flex-col gap-5 border-t border-[var(--sf-ink)]/[0.08] pt-4">
+            <p className="text-sm font-extrabold">
+              {editingAssignment ? "Edit Assignment" : "Assign Teacher"}
+            </p>
+            {teachersLoading ? (
+              <div className="grid grid-cols-2 gap-2" role="status">
+                <span className="sr-only">Loading teachers…</span>
+                {[0, 1, 2, 3].map((i) => (
+                  <Skeleton key={i} className="h-28 !rounded-[18px]" />
+                ))}
               </div>
-            ))
-          )}
-          {!showAssignForm && (
-            <button
-              onClick={() => handleShowAssignForm()}
-              style={{
-                marginTop: 8,
-                fontSize: 13,
-                color: colors.mistyForest,
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                padding: 0,
-              }}
-            >
-              + Assign Teacher
-            </button>
-          )}
-          {showAssignForm && (
-            <div
-              style={{
-                marginTop: 8,
-                display: "flex",
-                flexDirection: "column",
-                gap: 20,
-              }}
-            >
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: 13,
-                  fontWeight: 600,
-                  color: "#111827",
-                }}
-              >
-                {editingAssignment ? "Edit Assignment" : "Assign Teacher"}
-              </p>
-              {teachersLoading ? (
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "1fr 1fr",
-                    gap: 8,
-                  }}
-                >
-                  {[0, 1, 2, 3].map((i) => (
-                    <div
-                      key={i}
-                      style={{
-                        padding: 12,
-                        borderRadius: 12,
-                        border: "1px solid #E5E7EB",
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: 8,
+            ) : (
+              <div className="grid grid-cols-2 gap-2" role="group" aria-label="Teachers">
+                {teachers.map((t) => {
+                  const selected = selectedTeacherIds.has(t.id);
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => {
+                        const next = new Set(selectedTeacherIds);
+                        if (next.has(t.id)) next.delete(t.id);
+                        else next.add(t.id);
+                        setSelectedTeacherIds(next);
+                        if (selectedProgram) {
+                          const allTaken =
+                            next.size > 0 &&
+                            [...next].every((tid) =>
+                              assignments.some(
+                                (a) =>
+                                  a.teacher_id === tid &&
+                                  a.program === selectedProgram &&
+                                  a.id !== editingAssignment?.id,
+                              ),
+                            );
+                          if (allTaken) setSelectedProgram("");
+                        }
+                      }}
+                      className={`relative flex flex-col items-start gap-2 rounded-[18px] p-3 text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] cursor-pointer ${
+                        selected
+                          ? "bg-[var(--sf-mint)] ring-2 ring-[var(--sf-sage)]"
+                          : "bg-white ring-1 ring-[var(--sf-ink)]/10 hover:bg-[var(--sf-cream)]"
+                      }`}
+                    >
+                      <span className="relative">
+                        <PersonAvatar id={t.id} name={t.full_name} size="md" />
+                        {selected && (
+                          <span className="absolute -bottom-0.5 -right-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--sf-sage)] text-white ring-2 ring-white" aria-hidden="true">
+                            <CheckIcon className="h-3 w-3" />
+                          </span>
+                        )}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block break-words text-sm font-extrabold">{t.full_name ?? t.id}</span>
+                        <span className="block text-xs font-semibold text-[var(--sf-soft)]">
+                          {t.role === "super_admin" ? "Admin" : "Teacher"}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            <div role="group" aria-label="Program">
+              <p className={groupLabel}>Program</p>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { value: "summer_26", label: "Summer 2026" },
+                  { value: "school_year_26_27", label: "School Year 2026–2027" },
+                  { value: "homeschool_drop_in", label: "Homeschool Drop-In" },
+                ].map((opt) => {
+                  const isTaken = takenPrograms.has(opt.value);
+                  return (
+                    <ChoicePill
+                      key={opt.value}
+                      selected={selectedProgram === opt.value}
+                      disabled={isTaken}
+                      onClick={() => {
+                        if (!isTaken)
+                          setSelectedProgram((prev) => (prev === opt.value ? "" : opt.value));
                       }}
                     >
-                      <div
-                        className="bg-gray-100 rounded-full animate-pulse"
-                        style={{ width: 48, height: 48 }}
-                      />
-                      <div
-                        className="bg-gray-100 rounded animate-pulse"
-                        style={{ height: 12, width: "70%" }}
-                      />
-                      <div
-                        className="bg-gray-100 rounded animate-pulse"
-                        style={{ height: 10, width: "40%" }}
-                      />
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "1fr 1fr",
-                    gap: 8,
-                  }}
-                >
-                  {teachers.map((t) => {
-                    const selected = selectedTeacherIds.has(t.id);
-                    const initials = getInitials(t.full_name);
-                    return (
-                      <button
-                        key={t.id}
-                        onClick={() => {
-                          const next = new Set(selectedTeacherIds);
-                          if (next.has(t.id)) next.delete(t.id);
-                          else next.add(t.id);
-                          setSelectedTeacherIds(next);
-                          if (selectedProgram) {
-                            const allTaken =
-                              next.size > 0 &&
-                              [...next].every((tid) =>
-                                assignments.some(
-                                  (a) =>
-                                    a.teacher_id === tid &&
-                                    a.program === selectedProgram &&
-                                    a.id !== editingAssignment?.id,
-                                ),
-                              );
-                            if (allTaken) setSelectedProgram("");
-                          }
-                        }}
-                        style={{
-                          padding: 12,
-                          borderRadius: 12,
-                          border: selected
-                            ? "2px solid #4B6A4F"
-                            : "1px solid #E5E7EB",
-                          backgroundColor: selected ? "#EEF3EE" : "white",
-                          cursor: "pointer",
-                          display: "flex",
-                          flexDirection: "column",
-                          alignItems: "flex-start",
-                          gap: 8,
-                          textAlign: "left",
-                          position: "relative",
-                        }}
-                      >
-                        <div
-                          style={{
-                            position: "relative",
-                            width: 48,
-                            height: 48,
-                          }}
-                        >
-                          <div
-                            style={{
-                              width: 48,
-                              height: 48,
-                              borderRadius: "50%",
-                              backgroundColor: "#D1D9D2",
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              color: "white",
-                              fontSize: 16,
-                              fontWeight: 600,
-                            }}
-                          >
-                            {initials}
-                          </div>
-                          {selected && (
-                            <div
-                              style={{
-                                position: "absolute",
-                                bottom: 0,
-                                right: 0,
-                                width: 18,
-                                height: 18,
-                                borderRadius: "50%",
-                                backgroundColor: "#4B6A4F",
-                                display: "flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                color: "white",
-                                fontSize: 11,
-                                fontWeight: 700,
-                              }}
-                            >
-                              ✓
-                            </div>
-                          )}
-                        </div>
-                        <div>
-                          <p
-                            style={{
-                              margin: 0,
-                              fontSize: 13,
-                              fontWeight: 500,
-                              color: "#111827",
-                            }}
-                          >
-                            {t.full_name ?? t.id}
-                          </p>
-                          <p
-                            style={{
-                              margin: 0,
-                              fontSize: 11,
-                              color: "#9CA3AF",
-                            }}
-                          >
-                            {t.role === "super_admin" ? "Admin" : "Teacher"}
-                          </p>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-              <div>
-                <p
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 600,
-                    color: "#9CA3AF",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.05em",
-                    margin: "0 0 4px",
-                  }}
-                >
-                  Program
-                </p>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  {[
-                    { value: "summer_26", label: "Summer 2026" },
-                    {
-                      value: "school_year_26_27",
-                      label: "School Year 2026–2027",
-                    },
-                    {
-                      value: "homeschool_drop_in",
-                      label: "Homeschool Drop-In",
-                    },
-                  ].map((opt) => {
-                    const selected = selectedProgram === opt.value;
-                    const isTaken = takenPrograms.has(opt.value);
-                    return (
-                      <button
-                        key={opt.value}
-                        disabled={isTaken}
-                        onClick={() => {
-                          if (!isTaken)
-                            setSelectedProgram((prev) =>
-                              prev === opt.value ? "" : opt.value,
-                            );
-                        }}
-                        style={{
-                          padding: "5px 12px",
-                          borderRadius: 20,
-                          fontSize: 13,
-                          border: selected
-                            ? "2px solid #4B6A4F"
-                            : "1px solid #D1D5DB",
-                          backgroundColor: selected ? "#EEF3EE" : "white",
-                          color: isTaken
-                            ? "#9CA3AF"
-                            : selected
-                              ? "#4B6A4F"
-                              : "#374151",
-                          fontWeight: selected ? 600 : 400,
-                          cursor: isTaken ? "not-allowed" : "pointer",
-                          opacity: isTaken ? 0.5 : 1,
-                        }}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-              <div>
-                <p
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 600,
-                    color: "#9CA3AF",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.05em",
-                    margin: "0 0 4px",
-                  }}
-                >
-                  Classroom
-                </p>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  {[
-                    { value: "prek_1st", label: "Pre-K – 1st" },
-                    { value: "2nd_4th", label: "2nd – 4th" },
-                  ].map((opt) => {
-                    const selected = selectedClassroom === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        onClick={() =>
-                          setSelectedClassroom((prev) =>
-                            prev === opt.value ? "" : opt.value,
-                          )
-                        }
-                        style={{
-                          padding: "5px 12px",
-                          borderRadius: 20,
-                          fontSize: 13,
-                          border: selected
-                            ? "2px solid #4B6A4F"
-                            : "1px solid #D1D5DB",
-                          backgroundColor: selected ? "#EEF3EE" : "white",
-                          color: selected ? "#4B6A4F" : "#374151",
-                          fontWeight: selected ? 600 : 400,
-                          cursor: "pointer",
-                        }}
-                      >
-                        {opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-              {assignError && (
-                <p style={{ color: colors.error, fontSize: 12, margin: 0 }}>
-                  {assignError}
-                </p>
-              )}
-              <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
-                <button
-                  onClick={handleSaveAssignment}
-                  disabled={
-                    assignSaving ||
-                    selectedTeacherIds.size === 0 ||
-                    !selectedProgram ||
-                    !selectedClassroom
-                  }
-                  style={{
-                    flex: 1,
-                    padding: "12px 0",
-                    fontSize: 14,
-                    fontWeight: 600,
-                    borderRadius: 8,
-                    border: "none",
-                    backgroundColor: colors.mistyForest,
-                    color: "white",
-                    cursor:
-                      assignSaving ||
-                      selectedTeacherIds.size === 0 ||
-                      !selectedProgram ||
-                      !selectedClassroom
-                        ? "not-allowed"
-                        : "pointer",
-                    opacity:
-                      assignSaving ||
-                      selectedTeacherIds.size === 0 ||
-                      !selectedProgram ||
-                      !selectedClassroom
-                        ? 0.6
-                        : 1,
-                  }}
-                >
-                  {assignSaving ? "Saving…" : "Save"}
-                </button>
-                <button
-                  onClick={() => {
-                    setShowAssignForm(false);
-                    setEditingAssignment(null);
-                  }}
-                  style={{
-                    flex: 1,
-                    padding: "12px 0",
-                    fontSize: 14,
-                    borderRadius: 8,
-                    border: "1px solid #D1D5DB",
-                    background: "none",
-                    cursor: "pointer",
-                    color: "#374151",
-                  }}
-                >
-                  Cancel
-                </button>
+                      {opt.label}
+                    </ChoicePill>
+                  );
+                })}
               </div>
             </div>
-          )}
-        </SidebarSection>
-      </div>
-    </DetailSidebar>
+            <div role="group" aria-label="Classroom">
+              <p className={groupLabel}>Classroom</p>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { value: "prek_1st", label: "Pre-K – 1st" },
+                  { value: "2nd_4th", label: "2nd – 4th" },
+                ].map((opt) => (
+                  <ChoicePill
+                    key={opt.value}
+                    selected={selectedClassroom === opt.value}
+                    onClick={() => setSelectedClassroom((prev) => (prev === opt.value ? "" : opt.value))}
+                  >
+                    {opt.label}
+                  </ChoicePill>
+                ))}
+              </div>
+            </div>
+            {assignError && (
+              <p role="alert" className="text-sm font-bold text-[var(--sf-coral-deep)]">
+                {assignError}
+              </p>
+            )}
+            <div className="flex gap-2">
+              <button type="button" onClick={handleSaveAssignment} disabled={!canSave} className={`${btnSageSm} flex-1 justify-center`}>
+                {assignSaving ? <Spinner /> : null}
+                {assignSaving ? "Saving…" : "Save"}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAssignForm(false);
+                  setEditingAssignment(null);
+                }}
+                className={`${btnGhostSm} flex-1 justify-center`}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+      </SheetSection>
+    </AdminSheet>
   );
 }

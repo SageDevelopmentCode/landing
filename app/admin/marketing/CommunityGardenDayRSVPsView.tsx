@@ -1,20 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { cssColors as colors, radius, cssShadows as shadows } from '../design-system'
-import { Table, TableRow, TableCell } from '../components/Table'
+import { DataTable, type DataColumn } from '../_garden/table'
+import { MarketingEmpty, MarketingStats, RsvpStatusPill, formatDateTime, useLatched } from './marketingParts'
 import { CommunityGardenDayRsvpDetailSidebar } from './CommunityGardenDayRsvpDetailSidebar'
 import type { CommunityGardenDayRsvp } from './page'
 
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
-}
+const formatDate = formatDateTime
 
 function parseAttendeeCount(value: string): number {
   const match = value.trim().match(/\d+/)
@@ -55,144 +47,74 @@ export function CommunityGardenDayRSVPsView({
   )
   const totalPeople = totalAdults + totalChildren
 
+  const shown = useLatched(selectedRsvp)
+
   if (rsvps.length === 0) {
-    return (
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          minHeight: '240px',
-          backgroundColor: 'white',
-          borderRadius: radius.lg,
-          boxShadow: shadows.soft,
-          border: `1px solid ${colors.border}`,
-          padding: '32px',
-          textAlign: 'center',
-        }}
-      >
-        <p style={{ fontSize: '14px', color: colors.textSecondary }}>
-          No RSVPs yet.
-        </p>
-      </div>
-    )
+    return <MarketingEmpty>No RSVPs yet.</MarketingEmpty>
   }
 
+  const columns: DataColumn<CommunityGardenDayRsvp>[] = [
+    { key: 'submitted', label: 'Submitted', width: '11rem', render: (r) => <span className="whitespace-nowrap text-[var(--sf-soft)]">{formatDate(r.created_at)}</span> },
+    { key: 'parent', label: 'Parent', render: (r) => <span className="block max-w-[160px] truncate font-extrabold">{r.parent_name}</span> },
+    { key: 'email', label: 'Email', render: (r) => <span className="block max-w-[200px] truncate text-[var(--sf-soft)]">{r.email}</span> },
+    { key: 'phone', label: 'Phone', width: '8.5rem', render: (r) => <span className="whitespace-nowrap">{r.phone ?? '—'}</span> },
+    { key: 'adults', label: 'Adults', width: '5rem', render: (r) => <span className="block truncate">{r.adults_attending}</span> },
+    { key: 'children', label: 'Children', width: '5.5rem', render: (r) => <span className="block truncate">{r.children_attending}</span> },
+    { key: 'family', label: 'Sage Field?', width: '7rem', render: (r) => FAMILY_LABELS[r.is_sage_field_family] ?? r.is_sage_field_family },
+    {
+      key: 'heard',
+      label: 'How Heard',
+      render: (r) => (
+        <span className="block max-w-[150px] truncate text-[var(--sf-soft)]">
+          {r.hear_about_us ? (HEAR_LABELS[r.hear_about_us] ?? r.hear_about_us) : '—'}
+        </span>
+      ),
+    },
+    { key: 'status', label: 'Status', width: '6.5rem', render: (r) => <RsvpStatusPill status={r.status} /> },
+  ]
+
   return (
-    <div>
-      <div
-        style={{
-          display: 'flex',
-          gap: '16px',
-          marginBottom: '20px',
-          flexWrap: 'wrap',
-        }}
-      >
-        {[
+    <div className="flex flex-col gap-5">
+      <MarketingStats
+        label="Community Garden Day totals"
+        stats={[
           { label: 'RSVPs', value: rsvps.length },
-          { label: 'Adults', value: totalAdults },
-          { label: 'Children', value: totalChildren },
-          { label: 'Total Attendees', value: totalPeople },
-        ].map((stat) => (
-          <div
-            key={stat.label}
-            style={{
-              backgroundColor: 'white',
-              borderRadius: radius.md,
-              boxShadow: shadows.soft,
-              border: `1px solid ${colors.border}`,
-              padding: '12px 20px',
-              minWidth: '100px',
-            }}
-          >
-            <p
-              style={{
-                fontSize: '22px',
-                fontWeight: 700,
-                color: colors.mistyForest,
-                lineHeight: 1,
-                marginBottom: '4px',
-              }}
-            >
-              {stat.value}
-            </p>
-            <p style={{ fontSize: '12px', color: colors.textSecondary }}>
-              {stat.label}
-            </p>
-          </div>
-        ))}
-      </div>
-
-      <Table
-        headers={[
-          'Submitted',
-          'Parent',
-          'Email',
-          'Phone',
-          'Adults',
-          'Children',
-          'Sage Field?',
-          'How Heard',
-          'Status',
+          { label: 'Adults', value: totalAdults, tint: 'sky' },
+          { label: 'Children', value: totalChildren, tint: 'butter' },
+          { label: 'Total Attendees', value: totalPeople, tint: 'lav' },
         ]}
-      >
-        {rsvps.map((rsvp, i) => (
-          <TableRow
-            key={rsvp.id}
-            index={i}
-            onClick={() => setSelectedRsvp(rsvp)}
-            style={{ cursor: 'pointer' }}
-          >
-            <TableCell className="whitespace-nowrap text-gray-400 text-xs">
-              {formatDate(rsvp.created_at)}
-            </TableCell>
-            <TableCell className="font-medium max-w-[140px] truncate">
-              {rsvp.parent_name}
-            </TableCell>
-            <TableCell className="max-w-[180px] truncate text-gray-500 text-xs">
-              {rsvp.email}
-            </TableCell>
-            <TableCell className="whitespace-nowrap text-gray-400 text-xs">
-              {rsvp.phone ?? '—'}
-            </TableCell>
-            <TableCell className="max-w-[80px] truncate text-xs">
-              {rsvp.adults_attending}
-            </TableCell>
-            <TableCell className="max-w-[80px] truncate text-xs">
-              {rsvp.children_attending}
-            </TableCell>
-            <TableCell className="text-xs">
-              {FAMILY_LABELS[rsvp.is_sage_field_family] ?? rsvp.is_sage_field_family}
-            </TableCell>
-            <TableCell className="max-w-[120px] truncate text-xs text-gray-500">
-              {rsvp.hear_about_us
-                ? (HEAR_LABELS[rsvp.hear_about_us] ?? rsvp.hear_about_us)
-                : '—'}
-            </TableCell>
-            <TableCell>
-              <span
-                style={{
-                  display: 'inline-block',
-                  padding: '2px 10px',
-                  borderRadius: '999px',
-                  fontSize: '11px',
-                  fontWeight: 600,
-                  backgroundColor: rsvp.status === 'pending' ? '#fef9c3' : '#dcfce7',
-                  color: rsvp.status === 'pending' ? '#854d0e' : '#166534',
-                }}
-              >
-                {rsvp.status}
-              </span>
-            </TableCell>
-          </TableRow>
-        ))}
-      </Table>
+      />
 
-      {selectedRsvp && (
+      <DataTable
+        caption="Community Garden Day RSVPs"
+        columns={columns}
+        rows={rsvps}
+        rowKey={(r) => r.id}
+        rowLabel={(r) => `Open RSVP · ${r.parent_name}`}
+        onRowClick={setSelectedRsvp}
+        activeKey={selectedRsvp?.id ?? null}
+        cardsBelow="lg"
+        renderCard={(r) => (
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-start justify-between gap-2">
+              <p className="min-w-0 truncate text-[15px] font-extrabold">{r.parent_name}</p>
+              <RsvpStatusPill status={r.status} />
+            </div>
+            <p className="truncate text-sm text-[var(--sf-soft)]">{r.email}{r.phone ? ` · ${r.phone}` : ''}</p>
+            <p className="text-sm font-semibold">
+              Adults {r.adults_attending} · Children {r.children_attending}
+              <span className="font-normal text-[var(--sf-soft)]"> · Sage Field? {FAMILY_LABELS[r.is_sage_field_family] ?? r.is_sage_field_family}</span>
+            </p>
+            <p className="text-xs font-semibold text-[var(--sf-soft)]">{formatDate(r.created_at)}</p>
+          </div>
+        )}
+      />
+
+      {shown && (
         <CommunityGardenDayRsvpDetailSidebar
-          key={selectedRsvp.id}
-          rsvp={selectedRsvp}
+          key={shown.id}
+          rsvp={shown}
+          isOpen={!!selectedRsvp}
           onClose={() => setSelectedRsvp(null)}
         />
       )}

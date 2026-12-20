@@ -3216,13 +3216,21 @@ export async function buildSummerTuitionDueDateTodayReminderEmail(opts: {
 export async function buildAftercareTodayReminderEmail(opts: {
   g1FullName: string;
   childLegalName: string;
+  /** When set, the email names this Chicago date instead of "today". */
+  serviceDate?: Date;
 }): Promise<{ subject: string; content: string }> {
   const dateLabel = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/Chicago",
     weekday: "long",
     month: "long",
     day: "numeric",
-  }).format(new Date());
+  }).format(opts.serviceDate ?? new Date());
+  const forToday = !opts.serviceDate;
+  const pickupClause = forToday
+    ? `today, <strong>${dateLabel}</strong>, so today's aftercare is due`
+    : `on <strong>${dateLabel}</strong>, so that day's aftercare is due`;
+  const chooseDate = forToday ? "today's date" : `<strong>${dateLabel}</strong>`;
+  const alreadyPaidFor = forToday ? "today" : dateLabel;
   const amount = formatCents(AFTERCARE_DAILY_CENTS).replace(/\.00$/, "");
   const subject = `Aftercare for ${dateLabel} — ${amount} due for ${opts.childLegalName}`;
   const content = `
@@ -3233,22 +3241,22 @@ export async function buildAftercareTodayReminderEmail(opts: {
 
   <p style="margin-bottom: 24px;">Dear ${opts.g1FullName},</p>
 
-  <p style="margin-bottom: 16px;"><strong>${opts.childLegalName}</strong> was picked up after <strong>3:30pm</strong> today, <strong>${dateLabel}</strong>, so today's aftercare is due.</p>
+  <p style="margin-bottom: 16px;"><strong>${opts.childLegalName}</strong> was picked up after <strong>3:30pm</strong> ${pickupClause}.</p>
 
   <p style="margin-bottom: 16px;">Aftercare — <strong>Extended Learning (3:00–5:00pm)</strong> — is <strong>${amount}</strong> for the day.</p>
 
   <div style="background: #f7f4f0; border-left: 3px solid #a8c5a0; padding: 14px 18px; margin: 20px 0; border-radius: 4px; font-size: 14px;">
     <p style="margin: 0 0 8px 0;"><strong>Parent billing portal</strong></p>
-    <p style="margin: 0 0 12px 0;">Open <a href="https://www.sagefield.co/parent/billing" style="color: #5a7a5a;">sagefield.co/parent/billing</a>, go to Add-ons, choose <strong>Extended Learning</strong>, select the daily plan, and choose today's date.</p>
+    <p style="margin: 0 0 12px 0;">Open <a href="https://www.sagefield.co/parent/billing" style="color: #5a7a5a;">sagefield.co/parent/billing</a>, go to Add-ons, choose <strong>Extended Learning</strong>, select the daily plan, and choose ${chooseDate}.</p>
     <p style="margin: 0 0 8px 0;"><strong>Sage Field mobile app</strong></p>
-    <p style="margin: 0;">Open Billing, choose <strong>Extended Learning</strong>, select the daily plan, and choose today's date.</p>
+    <p style="margin: 0;">Open Billing, choose <strong>Extended Learning</strong>, select the daily plan, and choose ${chooseDate}.</p>
   </div>
 
   <div style="text-align: center; margin: 28px 0;">
     <a href="https://www.sagefield.co/parent/billing" style="background: #2C5F2E; color: #fff; padding: 12px 28px; border-radius: 8px; text-decoration: none; font-family: Georgia, serif; font-size: 15px; display: inline-block;">Pay Aftercare</a>
   </div>
 
-  <p style="margin-bottom: 24px; font-size: 14px; color: #555;">If you've already paid for today, you can ignore this note.</p>
+  <p style="margin-bottom: 24px; font-size: 14px; color: #555;">If you've already paid for ${alreadyPaidFor}, you can ignore this note.</p>
 
   <p style="margin-top: 32px; margin-bottom: 4px;">With warmth,</p>
   <p style="margin-top: 4px;"><strong>Sabrina &amp; the Sage Field Team</strong><br />Sage Field School<br /><a href="mailto:sabrina@sagefield.co" style="color: #5a7a5a;">sabrina@sagefield.co</a></p>
@@ -6018,6 +6026,119 @@ export async function buildSchoolYearWeekFifteenNewsletterEmail(opts: {
   </div>
 
   <p style="margin-bottom: 8px; font-size: 14px; color: #555;">Santa's Workshop Adventures Field Friday is Friday, December 11 — sign up on your Parent Portal. Then join us Thursday, December 17 for an outdoor screening of The Grinch. Thank you for being part of Sage Field.</p>
+
+  <p style="margin-top: 32px; margin-bottom: 4px;">Warmly,</p>
+  <p style="margin-top: 4px;"><strong>Sage Field School</strong></p>
+
+</body>
+</html>
+  `.trim();
+
+  return { subject, content };
+}
+
+export async function buildSchoolYearWeekSixteenNewsletterEmail(opts: {
+  g1FullName: string;
+  childLegalName: string;
+}): Promise<{ subject: string; content: string }> {
+  const firstName = opts.g1FullName.split(" ")[0];
+  const subject =
+    "Week 16 Newsletter — Grinch Movie Night December 17 + Gingerbread Man 🌿";
+  const content = `
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8" /></head>
+<body style="font-family: Georgia, serif; color: #2c2c2c; max-width: 600px; margin: 0 auto; padding: 32px 24px; line-height: 1.7;">
+
+  <p style="margin-bottom: 24px;">Hi ${firstName}!</p>
+
+  <p style="margin-bottom: 20px;">This past week (December 7 – 11) classrooms were full of stories, making, and a little holiday spirit. Wildflowers moved from shapes into creating their own with homemade Play-Doh and <em>The Gingerbread Man</em>. Fireflies counted mixed coins, wrote about Saudi Arabia, Japan, and Australia, and spent Field Friday as Santa's Workshop. Honey Bees kept building four-paragraph essays and made melted snowmen. Join us Thursday, December 17 for an outdoor screening of The Grinch (2018) — the gate opens at 5pm and the movie begins at 5:45pm. There is no Field Friday this week.</p>
+
+  <p style="margin-bottom: 20px; font-size: 14px; color: #444;">We've put together our school year newsletter — a closer look at the week through photos and classroom moments.</p>
+
+  <div style="background: #eef6ee; border: 1px solid #a8c5a0; border-radius: 8px; padding: 20px 24px; margin: 28px 0; text-align: center;">
+    <p style="margin: 0 0 6px 0; font-size: 15px; font-weight: bold; color: #2C5F2E;">📰 Week 16 Newsletter is Live!</p>
+    <p style="margin: 0 0 18px 0; font-size: 13px; color: #555;">Photos, classroom moments, and a deeper look into our week.</p>
+    <a href="https://sagefield.co/newsletter/a9976ec6-928b-443d-8a51-9b5fdfbe725c" style="background: #2C5F2E; color: #ffffff; padding: 12px 28px; border-radius: 8px; text-decoration: none; font-family: Georgia, serif; font-size: 15px; display: inline-block;">Read the Newsletter →</a>
+    <div style="margin-top: 14px;">
+      <span style="display: inline-block; background: #f7f4f0; border: 1px solid #a8c5a0; border-radius: 999px; padding: 5px 14px; font-size: 12px; color: #555;">🔑 Password: <strong>week16</strong></span>
+    </div>
+  </div>
+
+  <h2 style="font-size: 17px; color: #2C5F2E; margin-top: 32px; margin-bottom: 14px;">🌿 Classroom Highlights</h2>
+  <div style="background: #f7f4f0; border-left: 3px solid #a8c5a0; padding: 16px 20px; border-radius: 4px; margin-bottom: 24px;">
+    <div style="margin-bottom: 18px; padding-bottom: 18px; border-bottom: 1px solid #e0dbd5;">
+      <p style="margin: 0 0 6px 0; font-size: 14px; font-weight: bold; color: #2C5F2E;">Joy's Class (Pre-K–K)</p>
+      <p style="margin: 0; font-size: 14px; color: #2c2c2c;">Wildflowers moved from exploring shapes to creating them, starting with homemade Play-Doh and a reading of <em>The Gingerbread Man</em>. They talked about how stories are built, what characters might feel, and how community helpers in the story open a conversation about gratitude.</p>
+    </div>
+    <div style="margin-bottom: 18px; padding-bottom: 18px; border-bottom: 1px solid #e0dbd5;">
+      <p style="margin: 0 0 6px 0; font-size: 14px; font-weight: bold; color: #2C5F2E;">Zelinda's Class (1st–2nd)</p>
+      <p style="margin: 0; font-size: 14px; color: #2c2c2c;">Fireflies learned to count dimes, nickels, and pennies by sorting greatest to least and skip-counting to the total. They wrote about Saudi Arabia, Japan, and Australia, painted Japanese koi, tried a light-energy lab, cooked loaded baked potato soup, and spent Field Friday as Santa's Workshop.</p>
+    </div>
+    <div style="margin-bottom: 0;">
+      <p style="margin: 0 0 6px 0; font-size: 14px; font-weight: bold; color: #2C5F2E;">Sabrina's Class (3rd–4th)</p>
+      <p style="margin: 0; font-size: 14px; color: #2c2c2c;">Honey Bees practiced a body paragraph with a topic sentence, three supporting details, and a closing sentence, then started a new essay on where they would go in the world for Christmas. Word study covered -phon, -scope, non-, and over-, and they made melted snowmen, loaded baked potato soup, and holiday music with Mr. Craig.</p>
+    </div>
+    <p style="margin: 16px 0 0 0; font-size: 13px; color: #555;">Read the full classroom stories, photos, and details in the newsletter above.</p>
+  </div>
+
+  <h2 style="font-size: 17px; color: #2C5F2E; margin-top: 32px; margin-bottom: 14px;">📅 Upcoming Events</h2>
+  <div style="background: #f7f4f0; border-left: 3px solid #a8c5a0; padding: 16px 20px; border-radius: 4px; margin-bottom: 24px;">
+    <ul style="margin: 0; padding-left: 18px; line-height: 2.1; font-size: 14px; color: #2c2c2c;">
+      <li>🎬 <strong>Outdoor Holiday Movie Night — The Grinch (2018), Thursday, December 17, 5–8:30pm</strong> — gate opens at 5pm; movie begins at 5:45pm. Bring picnic blankets, pillows, pajamas, and stuffies. Popcorn and hot chocolate provided; families may bring their own snacks</li>
+    </ul>
+  </div>
+
+  <h2 style="font-size: 17px; color: #2C5F2E; margin-top: 32px; margin-bottom: 14px;">📣 Parent Reminders</h2>
+  <div style="background: #f7f4f0; border-left: 3px solid #a8c5a0; padding: 16px 20px; border-radius: 4px; margin-bottom: 24px;">
+    <ul style="margin: 0; padding-left: 18px; line-height: 2.1; font-size: 14px; color: #2c2c2c;">
+      <li>🌿 <strong>No Field Friday this week</strong></li>
+      <li>🎯 <strong>Activity Preferences</strong> — please set or update in the Parent Portal so your child can participate in planned experiences throughout the month</li>
+      <li>☀️ <strong>Sunscreen &amp; bug spray</strong> — spray sunscreen, spray bug spray, and facial sunscreen sticks only. Please do not send cream sunscreen or cream bug spray for the body</li>
+      <li>🏷️ <strong>Label belongings</strong> — please label all of your child's belongings with their name</li>
+      <li>🚗 <strong>Drop-off &amp; pick-up</strong> — please pull through the gate during drop-off and pick-up. Do not park in the front unless the gates are closed</li>
+    </ul>
+  </div>
+
+  <h2 style="font-size: 17px; color: #2C5F2E; margin-top: 32px; margin-bottom: 14px;">📱 The Sage Field App Is Now Available!</h2>
+  <p style="margin-bottom: 12px; font-size: 14px; color: #2c2c2c;">We're excited to share that the <strong>Sage Field app is officially live</strong> — download it today and have everything you need right in your pocket.</p>
+
+  <div style="text-align: center; margin: 24px 0;">
+    <a href="https://sagefield.co/download" style="background: #2C5F2E; color: #fff; padding: 12px 28px; border-radius: 8px; text-decoration: none; font-family: Georgia, serif; font-size: 15px; display: inline-block;">Download the App</a>
+  </div>
+
+  <p style="margin-bottom: 8px; font-size: 14px; color: #555;">With the app you can:</p>
+  <ul style="margin: 0 0 16px 0; padding-left: 20px; font-size: 14px; color: #555; line-height: 2;">
+    <li>💳 Pay tuition directly</li>
+    <li>📸 View the school feed</li>
+    <li>💬 Message staff</li>
+    <li>🌿 Join the community channel</li>
+    <li>👧 Check your children's profiles</li>
+    <li>📅 Schedule parent-teacher conferences</li>
+  </ul>
+
+  <div style="background: #f7f4f0; border-left: 3px solid #a8c5a0; padding: 14px 18px; margin: 20px 0 24px 0; border-radius: 4px; font-size: 14px;">
+    <p style="margin: 0;"><strong>Android users:</strong> When you tap the Google Play button on the download page, it will prompt you with an email address — we'll use that to send you a direct install link right away.</p>
+  </div>
+
+  <h2 style="font-size: 17px; color: #2C5F2E; margin-top: 32px; margin-bottom: 14px;">🎁 Referral Program</h2>
+  <div style="background: #eef6ee; border: 1px solid #a8c5a0; border-radius: 8px; padding: 20px 24px; margin-bottom: 24px; font-size: 14px; color: #2c2c2c;">
+    <p style="margin: 0 0 12px 0;">We're excited to share our <strong>referral program</strong> — and we'd love your help spreading the word about Sage Field!</p>
+    <p style="margin: 0 0 12px 0;">When a family you refer <strong>enrolls in our current school program and pays their registration fee</strong>, you'll receive a <strong>$500 gift card of your choice</strong>. 🎉</p>
+    <p style="margin: 0 0 16px 0;">Simply share your unique referral link — you can find it on your home dashboard. If sharing the link isn't convenient, you can also just let the family know to <strong>mention your name when they apply</strong> and it will still count toward your referral.</p>
+    <p style="margin: 0; color: #888; font-size: 13px;">⏳ This offer is available through the end of our school year.</p>
+  </div>
+
+  <h2 style="font-size: 17px; color: #b45309; margin-top: 32px; margin-bottom: 14px;">🌟 Share Your Story</h2>
+  <div style="background: #fffbeb; border: 1px solid #fcd34d; border-radius: 8px; padding: 20px 24px; margin-bottom: 24px; font-size: 14px; color: #2c2c2c;">
+    <p style="margin: 0 0 12px 0;">Has Sage Field made a difference for your family? We'd love to hear about it — and so would other families looking for the right fit for their child.</p>
+    <p style="margin: 0 0 12px 0;">As a thank-you for sharing your experience, we'll send you a <strong>$15 Starbucks gift card ☕</strong>. It only takes a few minutes and means the world to us.</p>
+    <div style="text-align: center; margin-top: 16px;">
+      <a href="https://sagefield.co/testimonial" style="background: #d97706; color: #ffffff; padding: 12px 28px; border-radius: 8px; text-decoration: none; font-family: Georgia, serif; font-size: 15px; display: inline-block;">Share a Testimonial →</a>
+    </div>
+  </div>
+
+  <p style="margin-bottom: 8px; font-size: 14px; color: #555;">There is no Field Friday this week. Join us Thursday, December 17 for an outdoor screening of The Grinch — gate opens at 5pm, movie at 5:45pm. Thank you for being part of Sage Field.</p>
 
   <p style="margin-top: 32px; margin-bottom: 4px;">Warmly,</p>
   <p style="margin-top: 4px;"><strong>Sage Field School</strong></p>

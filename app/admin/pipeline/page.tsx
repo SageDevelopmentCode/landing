@@ -1,8 +1,6 @@
 import { createAdminClient } from '@/app/lib/supabase-server'
-import { Poppins } from 'next/font/google'
 import { PipelineClient } from './PipelineClient'
-
-const poppins = Poppins({ weight: ['300', '400', '700', '900'], subsets: ['latin'] })
+import { AdminPage, AdminPageHeader } from '../_garden/AdminPage'
 
 export default async function PipelinePage() {
   const client = createAdminClient()
@@ -23,8 +21,9 @@ export default async function PipelinePage() {
   ])
 
   return (
-    <div className={poppins.className}>
+    <AdminPage width="wide">
+      <AdminPageHeader title="Pipeline" subtitle="Payment → email flow for every transaction" />
       <PipelineClient transactions={transactions ?? []} emailLogs={emailLogs ?? []} />
-    </div>
+    </AdminPage>
   )
 }

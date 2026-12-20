@@ -2,8 +2,10 @@
 
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ChevronRight, Search, Users } from 'lucide-react'
-import { cssColors as colors, cssShadows as shadows } from '../design-system'
+import { ChevronRight } from 'lucide-react'
+import { EmptyState } from '@/app/parent/_garden/states'
+import { SearchField } from '../_garden/filters'
+import { PersonAvatar } from '../_garden/avatar'
 import type { EnrolledFamilyRow } from './loadFamilyPreferenceData'
 
 export function FamilyPickerClient({ families }: { families: EnrolledFamilyRow[] }) {
@@ -23,79 +25,50 @@ export function FamilyPickerClient({ families }: { families: EnrolledFamilyRow[]
   }, [families, search])
 
   return (
-    <div className="space-y-5">
-      <div className="relative">
-        <Search
-          className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4"
-          style={{ color: colors.textTertiary }}
-        />
-        <input
-          type="text"
-          placeholder="Search parent, email, or child name..."
+    <div className="flex flex-col gap-5">
+      <div className="md:max-w-sm">
+        <SearchField
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full text-sm outline-none rounded-xl pl-10 pr-3 py-2.5"
-          style={{
-            backgroundColor: colors.elevated,
-            border: `1px solid ${colors.border}`,
-            color: colors.textPrimary,
-          }}
+          onChange={setSearch}
+          placeholder="Search parent, email, or child name..."
+          label="Search families"
         />
       </div>
 
-      <div
-        className="rounded-xl overflow-hidden"
-        style={{ border: `1px solid ${colors.border}`, boxShadow: shadows.soft }}
-      >
-        {filtered.length === 0 ? (
-          <div className="px-6 py-12 text-center">
-            <Users className="w-8 h-8 mx-auto mb-3" style={{ color: colors.textQuaternary }} />
-            <p className="text-sm" style={{ color: colors.textTertiary }}>
-              No families match your search
-            </p>
-          </div>
-        ) : (
-          <ul>
-            {filtered.map((family, i) => (
-              <li
-                key={family.id}
-                style={{
-                  borderBottom:
-                    i < filtered.length - 1 ? `1px solid ${colors.border}` : 'none',
-                }}
+      {filtered.length === 0 ? (
+        <EmptyState emoji="👪" title="No families match your search" />
+      ) : (
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3" aria-label="Enrolled families">
+          {filtered.map((family) => (
+            <li key={family.id} className="min-w-0">
+              <button
+                type="button"
+                onClick={() => router.push(`/admin/preferences?parentId=${family.id}`)}
+                className="group flex h-full w-full items-center gap-3.5 rounded-[22px] bg-white p-4 text-left shadow-[0_3px_0_0_rgba(43,42,38,0.06)] ring-1 ring-[var(--sf-ink)]/[0.06] transition hover:-translate-y-0.5 hover:ring-[var(--sf-ink)]/15 focus-visible:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] active:translate-y-0.5 cursor-pointer"
               >
-                <button
-                  type="button"
-                  onClick={() => router.push(`/admin/preferences?parentId=${family.id}`)}
-                  className="w-full flex items-center gap-4 px-4 py-4 text-left transition-colors hover:bg-black/[0.02]"
-                  style={{ backgroundColor: colors.surface }}
-                >
-                  <div
-                    className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-sm font-semibold"
-                    style={{ backgroundColor: colors.accentLight, color: colors.accent }}
-                  >
-                    {(family.full_name ?? family.email ?? '?').charAt(0).toUpperCase()}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium truncate" style={{ color: colors.textPrimary }}>
-                      {family.full_name ?? 'Unnamed parent'}
-                    </p>
-                    {family.email && (
-                      <p className="text-xs truncate mt-0.5" style={{ color: colors.textTertiary }}>
-                        {family.email}
-                      </p>
-                    )}
-                    <p className="text-xs mt-1" style={{ color: colors.textSecondary }}>
-                      {family.children.map((c) => c.name).join(' · ')}
-                    </p>
-                  </div>
-                  <ChevronRight className="w-4 h-4 shrink-0" style={{ color: colors.textQuaternary }} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+                <PersonAvatar id={family.id} name={family.full_name ?? family.email} size="md" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-extrabold text-[var(--sf-ink)]">
+                    {family.full_name ?? 'Unnamed parent'}
+                  </span>
+                  {family.email && (
+                    <span className="mt-0.5 block truncate text-xs font-semibold text-[var(--sf-soft)]">
+                      {family.email}
+                    </span>
+                  )}
+                  <span className="mt-1 block text-xs font-bold text-[var(--sf-sage-deep)]">
+                    {family.children.map((c) => c.name).join(' · ')}
+                  </span>
+                </span>
+                <ChevronRight
+                  className="h-4 w-4 shrink-0 text-[var(--sf-soft)] transition-transform group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }

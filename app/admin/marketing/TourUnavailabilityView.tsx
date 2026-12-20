@@ -1,13 +1,7 @@
 'use client'
 
-import { useState, useTransition } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { Poppins } from 'next/font/google'
+import { useRef, useState, useTransition } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { cssColors as colors, radius, cssShadows as shadows } from '../design-system'
-import { DetailSidebar } from '../components/DetailSidebar'
-import { Tooltip } from '../components/Tooltip'
-import { Table, TableRow, TableCell } from '../components/Table'
 import {
   addTourUnavailability,
   deleteTourUnavailability,
@@ -26,8 +20,15 @@ import {
   getPartialDateKeysForMonth,
   normalizeTourDateKey,
 } from '@/app/lib/tour-availability'
-
-const merriweather = Poppins({ weight: ['300', '400', '700', '900'], subsets: ['latin'] })
+import AdminSheet, { AdminConfirm } from '../_garden/AdminSheet'
+import { DataTable, type DataColumn } from '../_garden/table'
+import { StatusPill, TOUR_STATUS_TINT, type Tint } from '../_garden/status'
+import { SheetField, SheetFieldGrid, SheetSection, SendButton } from '../_garden/sheetParts'
+import { useNotify } from '../_garden/feedback'
+import { IconButton, SelectField, TextArea, TextField } from '@/app/parent/_garden/fields'
+import { Segmented } from '@/app/parent/_garden/tabs'
+import { btnGhostSm, btnInkSm, btnSageSm } from '@/app/parent/_garden/ui'
+import { MarketingEmpty, MarketingHeader, MarketingStats, useLatched } from './marketingParts'
 
 const TIME_SLOTS = [
   '9:00 AM', '9:30 AM', '10:00 AM', '10:30 AM', '11:00 AM', '11:30 AM',
@@ -53,25 +54,6 @@ const MONTHS = [
 ]
 
 const DAY_HEADERS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-
-const inputStyle = {
-  backgroundColor: colors.softCloud,
-  border: `1px solid ${colors.border}`,
-  borderRadius: radius.md,
-  color: colors.textPrimary,
-  width: '100%',
-  padding: '10px 12px',
-  fontSize: '14px',
-  outline: 'none',
-}
-
-const labelStyle: React.CSSProperties = {
-  display: 'block',
-  fontSize: '12px',
-  fontWeight: 600,
-  marginBottom: '6px',
-  color: '#6B7280',
-}
 
 function formatDateKey(year: number, month: number, day: number): string {
   return formatTourDateKey(year, month, day)
@@ -102,6 +84,42 @@ const defaultForm = {
   is_recurring: false,
 }
 
+/** Keeps a fresh form per opening: bumps when `isOpen` goes false → true. */
+function useOpenGeneration(isOpen: boolean) {
+  const [gen, setGen] = useState(0)
+  const [wasOpen, setWasOpen] = useState(isOpen)
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen)
+    if (isOpen) setGen((g) => g + 1)
+  }
+  return gen
+}
+
+function SheetFooterButtons({
+  formId,
+  onCancel,
+  busy,
+  submitLabel,
+}: {
+  formId: string
+  onCancel: () => void
+  busy: boolean
+  submitLabel: string
+}) {
+  return (
+    <div className="flex gap-3">
+      <button type="button" onClick={onCancel} disabled={busy} className={`${btnGhostSm} min-h-[52px] flex-1`}>
+        Cancel
+      </button>
+      <button type="submit" form={formId} disabled={busy} className={`${btnSageSm} min-h-[52px] flex-1`}>
+        {submitLabel}
+      </button>
+    </div>
+  )
+}
+
+const formCard = 'flex flex-col gap-4 rounded-[24px] bg-white p-4 ring-1 ring-[var(--sf-ink)]/[0.06] sm:p-5'
+
 // ─── AddBlockSidebar ──────────────────────────────────────────────────────────
 
 interface AddBlockSidebarProps {
@@ -117,7 +135,8 @@ function AddBlockForm({
   onAdded,
   prefillDate,
   prefillTime,
-}: Omit<AddBlockSidebarProps, 'isOpen'>) {
+  onPendingChange,
+}: Omit<AddBlockSidebarProps, 'isOpen'> & { onPendingChange: (p: boolean) => void }) {
   const [form, setForm] = useState(() => ({
     ...defaultForm,
     unavailable_date: prefillDate ?? '',
@@ -125,7 +144,8 @@ function AddBlockForm({
   }))
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [serverError, setServerError] = useState('')
-  const [isPending, startTransition] = useTransition()
+  const [, startTransition] = useTransition()
+  const notify = useNotify()
 
   const validate = () => {
     const newErrors: Record<string, string> = {}
@@ -142,6 +162,7 @@ function AddBlockForm({
     }
     setErrors({})
     setServerError('')
+    onPendingChange(true)
 
     startTransition(async () => {
       const result = await addTourUnavailability({
@@ -150,125 +171,92 @@ function AddBlockForm({
         reason: form.reason || null,
         is_recurring: form.is_recurring,
       })
+      onPendingChange(false)
 
+      const what = `${formatDateKeyDisplay(form.unavailable_date)}${form.unavailable_time ? `, ${form.unavailable_time}` : ''}`
       if (!result.success || !result.record) {
         setServerError(result.message)
+        notify({ error: result.message }, { success: '', error: `Couldn't block · ${what}` })
         return
       }
 
+      notify({}, { success: `Blocked · ${what}`, error: '' })
       onAdded(result.record)
       onClose()
     })
   }
 
   return (
-    <DetailSidebar isOpen onClose={onClose} title="Block Date / Time">
-      <form onSubmit={handleSubmit} className="space-y-5">
-        <div>
-          <label style={labelStyle}>Date *</label>
-          <input
-            type="date"
-            value={form.unavailable_date}
-            onChange={e => setForm(f => ({ ...f, unavailable_date: e.target.value }))}
-            style={inputStyle}
-          />
-          {errors.unavailable_date && (
-            <p style={{ color: colors.errorText, fontSize: '12px', marginTop: '4px' }}>
-              {errors.unavailable_date}
-            </p>
-          )}
-        </div>
+    <form id="tour-add-block" onSubmit={handleSubmit} noValidate className={formCard}>
+      <TextField
+        label="Date *"
+        type="date"
+        value={form.unavailable_date}
+        onChange={v => setForm(f => ({ ...f, unavailable_date: v }))}
+        error={errors.unavailable_date}
+      />
 
-        <div>
-          <label style={labelStyle}>Time Slot (leave blank to block entire day)</label>
-          <select
-            value={form.unavailable_time}
-            onChange={e => setForm(f => ({ ...f, unavailable_time: e.target.value }))}
-            style={inputStyle}
-          >
-            <option value="">— Entire day —</option>
-            {TIME_SLOTS.map(t => (
-              <option key={t} value={t}>{t}</option>
-            ))}
-          </select>
-        </div>
+      <SelectField
+        label="Time Slot (leave blank to block entire day)"
+        value={form.unavailable_time}
+        onChange={v => setForm(f => ({ ...f, unavailable_time: v }))}
+        placeholder="— Entire day —"
+        options={TIME_SLOTS.map(t => ({ value: t, label: t }))}
+      />
 
-        <div>
-          <label style={labelStyle}>Reason (internal note)</label>
-          <input
-            type="text"
-            value={form.reason}
-            onChange={e => setForm(f => ({ ...f, reason: e.target.value }))}
-            style={inputStyle}
-            placeholder="e.g. Staff meeting, Holiday..."
-          />
-        </div>
+      <TextField
+        label="Reason (internal note)"
+        value={form.reason}
+        onChange={v => setForm(f => ({ ...f, reason: v }))}
+        placeholder="e.g. Staff meeting, Holiday..."
+        autoComplete="off"
+      />
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <input
-            id="is_recurring"
-            type="checkbox"
-            checked={form.is_recurring}
-            onChange={e => setForm(f => ({ ...f, is_recurring: e.target.checked }))}
-            style={{ width: '16px', height: '16px', cursor: 'pointer' }}
-          />
-          <label htmlFor="is_recurring" style={{ ...labelStyle, marginBottom: 0, cursor: 'pointer' }}>
-            Recurring weekly
-          </label>
-        </div>
+      <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-extrabold">
+        <input
+          type="checkbox"
+          checked={form.is_recurring}
+          onChange={e => setForm(f => ({ ...f, is_recurring: e.target.checked }))}
+          className="h-5 w-5 cursor-pointer accent-[var(--sf-sage-deep)]"
+        />
+        Recurring weekly
+      </label>
 
-        {serverError && (
-          <p style={{ color: colors.errorText, fontSize: '13px' }}>{serverError}</p>
-        )}
-
-        <div className="flex gap-3 pt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isPending}
-            className="flex-1 py-3 text-sm font-medium"
-            style={{
-              backgroundColor: colors.softCloud,
-              border: `1px solid ${colors.border}`,
-              borderRadius: radius.md,
-              color: colors.textSecondary,
-              cursor: 'pointer',
-            }}
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            disabled={isPending}
-            className="flex-1 py-3 text-sm font-medium text-white hover:opacity-90 active:scale-95 transition-all"
-            style={{
-              backgroundColor: colors.mistyForest,
-              borderRadius: radius.md,
-              boxShadow: shadows.soft,
-              border: 'none',
-              cursor: isPending ? 'not-allowed' : 'pointer',
-              opacity: isPending ? 0.7 : 1,
-            }}
-          >
-            {isPending ? 'Saving...' : 'Save Block'}
-          </button>
-        </div>
-      </form>
-    </DetailSidebar>
+      {serverError && (
+        <p role="alert" className="text-sm font-bold text-[var(--sf-coral-deep)]">{serverError}</p>
+      )}
+    </form>
   )
 }
 
 function AddBlockSidebar({ isOpen, onClose, onAdded, prefillDate, prefillTime }: AddBlockSidebarProps) {
-  if (!isOpen) return null
+  const gen = useOpenGeneration(isOpen)
+  const [pending, setPending] = useState(false)
 
   return (
-    <AddBlockForm
-      key={`${prefillDate ?? ''}-${prefillTime ?? ''}`}
+    <AdminSheet
+      isOpen={isOpen}
       onClose={onClose}
-      onAdded={onAdded}
-      prefillDate={prefillDate}
-      prefillTime={prefillTime}
-    />
+      title="Block Date / Time"
+      icon="⛔"
+      footer={
+        <SheetFooterButtons
+          formId="tour-add-block"
+          onCancel={onClose}
+          busy={pending}
+          submitLabel={pending ? 'Saving...' : 'Save Block'}
+        />
+      }
+    >
+      <AddBlockForm
+        key={gen}
+        onClose={onClose}
+        onAdded={onAdded}
+        prefillDate={prefillDate}
+        prefillTime={prefillTime}
+        onPendingChange={setPending}
+      />
+    </AdminSheet>
   )
 }
 
@@ -308,11 +296,16 @@ interface AddTourSidebarProps {
   onAdded: (booking: TourBooking) => void
 }
 
-function AddTourForm({ onClose, onAdded }: Omit<AddTourSidebarProps, 'isOpen'>) {
+function AddTourForm({
+  onClose,
+  onAdded,
+  onPendingChange,
+}: Omit<AddTourSidebarProps, 'isOpen'> & { onPendingChange: (p: boolean) => void }) {
   const [form, setForm] = useState(defaultTourForm)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [serverError, setServerError] = useState('')
-  const [isPending, startTransition] = useTransition()
+  const [, startTransition] = useTransition()
+  const notify = useNotify()
 
   const validate = () => {
     const newErrors: Record<string, string> = {}
@@ -339,6 +332,7 @@ function AddTourForm({ onClose, onAdded }: Omit<AddTourSidebarProps, 'isOpen'>) 
     }
     setErrors({})
     setServerError('')
+    onPendingChange(true)
 
     startTransition(async () => {
       const result = await addAdminTour({
@@ -354,145 +348,111 @@ function AddTourForm({ onClose, onAdded }: Omit<AddTourSidebarProps, 'isOpen'>) 
         how_did_you_hear: form.how_did_you_hear as Parameters<typeof addAdminTour>[0]['how_did_you_hear'],
         accommodations: form.accommodations || undefined,
       })
+      onPendingChange(false)
 
+      const who = `${form.first_name.trim()} ${form.last_name.trim()}`
       if (!result.success || !result.booking) {
         setServerError(result.message)
+        notify({ error: result.message }, { success: '', error: `Couldn't add tour · ${who}` })
         return
       }
 
+      notify({}, { success: `Tour added · ${who}`, error: '' })
       onAdded(result.booking)
       onClose()
     })
   }
 
-  const field = (id: string, label: string, element: React.ReactNode) => (
-    <div>
-      <label htmlFor={id} style={labelStyle}>{label}</label>
-      {element}
-      {errors[id] && (
-        <p style={{ color: colors.errorText, fontSize: '12px', marginTop: '4px' }}>{errors[id]}</p>
-      )}
-    </div>
-  )
+  const set = (key: keyof typeof defaultTourForm) => (v: string) => setForm(f => ({ ...f, [key]: v }))
 
   return (
-    <DetailSidebar isOpen onClose={onClose} title="Add Tour Booking">
-      <form onSubmit={handleSubmit} className="space-y-5">
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-          {field('first_name', 'First Name *', (
-            <input id="first_name" type="text" value={form.first_name}
-              onChange={e => setForm(f => ({ ...f, first_name: e.target.value }))}
-              style={inputStyle} placeholder="Jane" />
-          ))}
-          {field('last_name', 'Last Name *', (
-            <input id="last_name" type="text" value={form.last_name}
-              onChange={e => setForm(f => ({ ...f, last_name: e.target.value }))}
-              style={inputStyle} placeholder="Smith" />
-          ))}
-        </div>
+    <form id="tour-add-tour" onSubmit={handleSubmit} noValidate className={formCard}>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <TextField label="First Name *" value={form.first_name} onChange={set('first_name')} error={errors.first_name} placeholder="Jane" autoComplete="off" />
+        <TextField label="Last Name *" value={form.last_name} onChange={set('last_name')} error={errors.last_name} placeholder="Smith" autoComplete="off" />
+      </div>
 
-        {field('email', 'Email *', (
-          <input id="email" type="email" value={form.email}
-            onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
-            style={inputStyle} placeholder="jane@example.com" />
-        ))}
+      <TextField label="Email *" type="email" value={form.email} onChange={set('email')} error={errors.email} placeholder="jane@example.com" autoComplete="off" />
+      <TextField label="Phone" type="tel" value={form.phone} onChange={set('phone')} placeholder="(555) 000-0000" autoComplete="off" />
+      <TextField label="Child Name *" value={form.child_name} onChange={set('child_name')} error={errors.child_name} placeholder="Alex Smith" autoComplete="off" />
 
-        {field('phone', 'Phone', (
-          <input id="phone" type="tel" value={form.phone}
-            onChange={e => setForm(f => ({ ...f, phone: e.target.value }))}
-            style={inputStyle} placeholder="(555) 000-0000" />
-        ))}
+      <SelectField
+        label="Child Grade *"
+        value={form.child_grade}
+        onChange={set('child_grade')}
+        error={errors.child_grade}
+        placeholder="— Select grade —"
+        options={GRADES.map(g => ({ value: g, label: g }))}
+      />
 
-        {field('child_name', 'Child Name *', (
-          <input id="child_name" type="text" value={form.child_name}
-            onChange={e => setForm(f => ({ ...f, child_name: e.target.value }))}
-            style={inputStyle} placeholder="Alex Smith" />
-        ))}
+      <TextField
+        label="Number of Children *"
+        type="number"
+        min={1}
+        max={5}
+        inputMode="numeric"
+        value={form.num_children}
+        onChange={set('num_children')}
+        error={errors.num_children}
+      />
 
-        {field('child_grade', 'Child Grade *', (
-          <select id="child_grade" value={form.child_grade}
-            onChange={e => setForm(f => ({ ...f, child_grade: e.target.value }))}
-            style={inputStyle}>
-            <option value="">— Select grade —</option>
-            {GRADES.map(g => <option key={g} value={g}>{g}</option>)}
-          </select>
-        ))}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <TextField label="Tour Date *" type="date" value={form.tour_date} onChange={set('tour_date')} error={errors.tour_date} />
+        <SelectField
+          label="Tour Time *"
+          value={form.tour_time}
+          onChange={set('tour_time')}
+          error={errors.tour_time}
+          placeholder="— Select time —"
+          options={TIME_SLOTS.map(t => ({ value: t, label: t }))}
+        />
+      </div>
 
-        {field('num_children', 'Number of Children *', (
-          <input id="num_children" type="number" min={1} max={5} value={form.num_children}
-            onChange={e => setForm(f => ({ ...f, num_children: e.target.value }))}
-            style={inputStyle} />
-        ))}
+      <SelectField
+        label="How Did They Hear? *"
+        value={form.how_did_you_hear}
+        onChange={set('how_did_you_hear')}
+        error={errors.how_did_you_hear}
+        placeholder="— Select option —"
+        options={HOW_OPTIONS}
+      />
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-          {field('tour_date', 'Tour Date *', (
-            <input id="tour_date" type="date" value={form.tour_date}
-              onChange={e => setForm(f => ({ ...f, tour_date: e.target.value }))}
-              style={inputStyle} />
-          ))}
-          {field('tour_time', 'Tour Time *', (
-            <select id="tour_time" value={form.tour_time}
-              onChange={e => setForm(f => ({ ...f, tour_time: e.target.value }))}
-              style={inputStyle}>
-              <option value="">— Select time —</option>
-              {TIME_SLOTS.map(t => <option key={t} value={t}>{t}</option>)}
-            </select>
-          ))}
-        </div>
+      <TextArea
+        label="Accommodations / Notes"
+        value={form.accommodations}
+        onChange={set('accommodations')}
+        placeholder="Any accessibility needs or notes..."
+      />
 
-        {field('how_did_you_hear', 'How Did They Hear? *', (
-          <select id="how_did_you_hear" value={form.how_did_you_hear}
-            onChange={e => setForm(f => ({ ...f, how_did_you_hear: e.target.value }))}
-            style={inputStyle}>
-            <option value="">— Select option —</option>
-            {HOW_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
-        ))}
-
-        {field('accommodations', 'Accommodations / Notes', (
-          <textarea id="accommodations" value={form.accommodations}
-            onChange={e => setForm(f => ({ ...f, accommodations: e.target.value }))}
-            style={{ ...inputStyle, resize: 'vertical', minHeight: '72px' }}
-            placeholder="Any accessibility needs or notes..." />
-        ))}
-
-        {serverError && (
-          <p style={{ color: colors.errorText, fontSize: '13px' }}>{serverError}</p>
-        )}
-
-        <div className="flex gap-3 pt-2">
-          <button type="button" onClick={onClose} disabled={isPending}
-            className="flex-1 py-3 text-sm font-medium"
-            style={{
-              backgroundColor: colors.softCloud,
-              border: `1px solid ${colors.border}`,
-              borderRadius: radius.md,
-              color: colors.textSecondary,
-              cursor: 'pointer',
-            }}>
-            Cancel
-          </button>
-          <button type="submit" disabled={isPending}
-            className="flex-1 py-3 text-sm font-medium text-white hover:opacity-90 active:scale-95 transition-all"
-            style={{
-              backgroundColor: colors.mistyForest,
-              borderRadius: radius.md,
-              boxShadow: shadows.soft,
-              border: 'none',
-              cursor: isPending ? 'not-allowed' : 'pointer',
-              opacity: isPending ? 0.7 : 1,
-            }}>
-            {isPending ? 'Adding...' : 'Add Tour'}
-          </button>
-        </div>
-      </form>
-    </DetailSidebar>
+      {serverError && (
+        <p role="alert" className="text-sm font-bold text-[var(--sf-coral-deep)]">{serverError}</p>
+      )}
+    </form>
   )
 }
 
 function AddTourSidebar({ isOpen, onClose, onAdded }: AddTourSidebarProps) {
-  if (!isOpen) return null
-  return <AddTourForm onClose={onClose} onAdded={onAdded} />
+  const gen = useOpenGeneration(isOpen)
+  const [pending, setPending] = useState(false)
+
+  return (
+    <AdminSheet
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Add Tour Booking"
+      icon="🧭"
+      footer={
+        <SheetFooterButtons
+          formId="tour-add-tour"
+          onCancel={onClose}
+          busy={pending}
+          submitLabel={pending ? 'Adding...' : 'Add Tour'}
+        />
+      }
+    >
+      <AddTourForm key={gen} onClose={onClose} onAdded={onAdded} onPendingChange={setPending} />
+    </AdminSheet>
+  )
 }
 
 // ─── AdminCalendarGrid ────────────────────────────────────────────────────────
@@ -507,6 +467,12 @@ interface AdminCalendarGridProps {
   blockedDates: Set<string>
   partialDates: Set<string>
 }
+
+const LEGEND: { label: string; swatch: string }[] = [
+  { label: 'Available', swatch: 'bg-white ring-1 ring-[var(--sf-ink)]/15' },
+  { label: 'Partial', swatch: 'bg-[var(--sf-butter)]' },
+  { label: 'Blocked', swatch: 'bg-[var(--sf-coral)]/40' },
+]
 
 function AdminCalendarGrid({
   selectedDate,
@@ -524,93 +490,41 @@ function AdminCalendarGrid({
   const paddedCells = Math.ceil(totalCells / 7) * 7
 
   return (
-    <div
-      style={{
-        backgroundColor: 'white',
-        borderRadius: radius.lg,
-        boxShadow: shadows.soft,
-        border: `1px solid ${colors.border}`,
-        padding: '20px',
-      }}
-    >
+    <section aria-label="Tour calendar" className="rounded-[28px] bg-white p-4 ring-1 ring-[var(--sf-ink)]/[0.06] sm:p-5">
       {/* Month navigation */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
-        <button
-          onClick={onPrevMonth}
-          style={{
-            padding: '6px',
-            borderRadius: radius.sm,
-            border: `1px solid ${colors.border}`,
-            backgroundColor: colors.softCloud,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            color: colors.textSecondary,
-          }}
-        >
-          <ChevronLeft size={16} />
-        </button>
-        <span
-          className={merriweather.className}
-          style={{ fontSize: '15px', fontWeight: 700, color: colors.textPrimary }}
-        >
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <IconButton label="Previous month" onClick={onPrevMonth}>
+          <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+        </IconButton>
+        <h2 className="sf-display text-xl leading-none sm:text-2xl" aria-live="polite">
           {MONTHS[calendarMonth]} {calendarYear}
-        </span>
-        <button
-          onClick={onNextMonth}
-          style={{
-            padding: '6px',
-            borderRadius: radius.sm,
-            border: `1px solid ${colors.border}`,
-            backgroundColor: colors.softCloud,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            color: colors.textSecondary,
-          }}
-        >
-          <ChevronRight size={16} />
-        </button>
+        </h2>
+        <IconButton label="Next month" onClick={onNextMonth}>
+          <ChevronRight className="h-5 w-5" aria-hidden="true" />
+        </IconButton>
       </div>
 
       {/* Legend */}
-      <div style={{ display: 'flex', gap: '12px', marginBottom: '14px', flexWrap: 'wrap' }}>
-        {[
-          { color: 'white', border: colors.border, label: 'Available' },
-          { color: colors.warning, border: colors.warningText, label: 'Partial' },
-          { color: colors.error, border: colors.errorText, label: 'Blocked' },
-        ].map(({ color, border, label }) => (
-          <div key={label} style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-            <div style={{
-              width: '12px', height: '12px', borderRadius: '3px',
-              backgroundColor: color, border: `1px solid ${border}`,
-            }} />
-            <span style={{ fontSize: '11px', color: colors.textTertiary }}>{label}</span>
-          </div>
+      <div className="mb-3 flex flex-wrap gap-3">
+        {LEGEND.map(({ label, swatch }) => (
+          <span key={label} className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--sf-soft)]">
+            <span aria-hidden="true" className={`h-3 w-3 rounded-[4px] ${swatch}`} />
+            {label}
+          </span>
         ))}
       </div>
 
       {/* Day headers */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '4px', marginBottom: '6px' }}>
+      <div className="mb-1.5 grid grid-cols-7 gap-1" aria-hidden="true">
         {DAY_HEADERS.map(d => (
-          <div
-            key={d}
-            style={{
-              fontSize: '11px',
-              fontWeight: 600,
-              color: colors.textTertiary,
-              textAlign: 'center',
-              textTransform: 'uppercase',
-              padding: '4px 0',
-            }}
-          >
+          <div key={d} className="py-1 text-center text-[11px] font-extrabold uppercase tracking-wide text-[var(--sf-soft)]">
             {d}
           </div>
         ))}
       </div>
 
       {/* Day cells */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '4px' }}>
+      <div className="grid grid-cols-7 gap-1">
         {Array.from({ length: paddedCells }).map((_, idx) => {
           const dayNum = idx - startOffset + 1
           if (dayNum < 1 || dayNum > daysInMonth) {
@@ -622,49 +536,30 @@ function AdminCalendarGrid({
           const isFullyBlocked = blockedDates.has(dateKey)
           const isPartial = !isFullyBlocked && partialDates.has(dateKey)
 
-          let bg = 'white'
-          let textColor: string = colors.textPrimary
-          let border = `1px solid ${colors.border}`
-
-          if (isSelected) {
-            bg = colors.mistyForest
-            textColor = 'white'
-            border = `1px solid ${colors.mistyForest}`
-          } else if (isFullyBlocked) {
-            bg = colors.error
-            textColor = colors.errorText
-            border = `1px solid ${colors.errorText}30`
-          } else if (isPartial) {
-            bg = colors.warning
-            textColor = colors.warningText
-            border = `1px solid ${colors.warningText}30`
-          }
+          const tone = isSelected
+            ? 'bg-[var(--sf-ink)] text-white font-extrabold'
+            : isFullyBlocked
+              ? 'bg-[var(--sf-coral)]/40 text-[var(--sf-coral-deep)] font-bold'
+              : isPartial
+                ? 'bg-[var(--sf-butter)] text-[#7a5b00] font-bold'
+                : 'bg-white text-[var(--sf-ink)] ring-1 ring-[var(--sf-ink)]/10 hover:ring-[var(--sf-ink)]/30'
+          const state = isFullyBlocked ? ', blocked' : isPartial ? ', partly blocked' : ''
 
           return (
             <button
               key={idx}
+              type="button"
               onClick={() => onSelectDate(dateKey)}
-              style={{
-                aspectRatio: '1',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: radius.sm,
-                fontSize: '13px',
-                fontWeight: isSelected ? 700 : 400,
-                backgroundColor: bg,
-                color: textColor,
-                border,
-                cursor: 'pointer',
-                transition: 'all 150ms ease',
-              }}
+              aria-pressed={isSelected}
+              aria-label={`${MONTHS[calendarMonth]} ${dayNum}${state}`}
+              className={`flex aspect-square min-h-10 cursor-pointer items-center justify-center rounded-[12px] text-sm tabular-nums transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] ${tone}`}
             >
               {dayNum}
             </button>
           )
         })}
       </div>
-    </div>
+    </section>
   )
 }
 
@@ -677,16 +572,28 @@ interface BlockDetailSidebarProps {
   onDeleted: (id: string) => void
 }
 
-function BlockDetailSidebar({ record, booking, onClose, onDeleted }: BlockDetailSidebarProps) {
+function BlockDetailSidebar({ record: openRecord, booking: openBooking, onClose, onDeleted }: BlockDetailSidebarProps) {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [isPending, startTransition] = useTransition()
+  const notify = useNotify()
+  const record = useLatched(openRecord)
+  const [booking, setBooking] = useState(openBooking)
+  if (openRecord && openBooking !== booking) setBooking(openBooking)
 
   const handleDelete = () => {
     if (!record) return
+    const target = record
+    const what = `${formatDateKeyDisplay(target.unavailable_date)}${target.unavailable_time ? `, ${target.unavailable_time}` : ''}`
     startTransition(async () => {
-      const result = await deleteTourUnavailability(record.id)
-      if (result.success) {
-        onDeleted(record.id)
+      const result = await deleteTourUnavailability(target.id).catch(() => null)
+      notify(result?.success ? {} : { error: result?.message ?? 'Failed to delete block.' }, {
+        success: `Block removed · ${what}`,
+        error: `Couldn't remove block · ${what}`,
+        retry: handleDelete,
+      })
+      if (result?.success) {
+        setConfirmOpen(false)
+        onDeleted(target.id)
         onClose()
       }
     })
@@ -695,141 +602,82 @@ function BlockDetailSidebar({ record, booking, onClose, onDeleted }: BlockDetail
   const isBooked = !!record?.booking_id
   const isFullDay = record?.unavailable_time === null
 
-  const footer = confirmOpen ? (
-    <div>
-      <p style={{ fontSize: '13px', color: colors.textPrimary, marginBottom: '12px', fontWeight: 500 }}>
-        Are you sure you want to remove this block? This cannot be undone.
-      </p>
-      <div style={{ display: 'flex', gap: '8px' }}>
-        <button
-          onClick={() => setConfirmOpen(false)}
-          disabled={isPending}
-          style={{
-            flex: 1,
-            padding: '10px',
-            borderRadius: radius.md,
-            border: `1px solid ${colors.border}`,
-            backgroundColor: colors.softCloud,
-            color: colors.textSecondary,
-            fontSize: '13px',
-            fontWeight: 600,
-            cursor: 'pointer',
-          }}
-        >
-          Cancel
-        </button>
-        <button
-          onClick={handleDelete}
-          disabled={isPending}
-          style={{
-            flex: 1,
-            padding: '10px',
-            borderRadius: radius.md,
-            border: 'none',
-            backgroundColor: colors.errorText,
-            color: 'white',
-            fontSize: '13px',
-            fontWeight: 600,
-            cursor: isPending ? 'not-allowed' : 'pointer',
-            opacity: isPending ? 0.7 : 1,
-          }}
-        >
-          {isPending ? 'Removing…' : 'Yes, Remove'}
-        </button>
-      </div>
-    </div>
-  ) : (
-    <button
-      onClick={() => setConfirmOpen(true)}
-      style={{
-        width: '100%',
-        padding: '11px',
-        borderRadius: radius.md,
-        border: `1px solid ${colors.errorText}50`,
-        backgroundColor: colors.error,
-        color: colors.errorText,
-        fontSize: '13px',
-        fontWeight: 600,
-        cursor: 'pointer',
-      }}
-    >
+  const footer = (
+    <button type="button" onClick={() => setConfirmOpen(true)} className={`${btnGhostSm} min-h-[52px] w-full !text-[var(--sf-coral-deep)]`}>
       Remove Block
     </button>
   )
 
   return (
-    <DetailSidebar
-      isOpen={!!record}
-      onClose={onClose}
-      title={isBooked ? 'Booked Slot' : 'Manual Block'}
-      footer={footer}
-    >
-      {record && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0' }}>
-          {/* Type badge */}
-          <div style={{ marginBottom: '20px' }}>
-            <span style={{
-              display: 'inline-block',
-              padding: '3px 10px',
-              borderRadius: radius.full,
-              fontSize: '11px',
-              fontWeight: 700,
-              backgroundColor: isBooked ? colors.info : colors.warning,
-              color: isBooked ? colors.infoText : colors.warningText,
-            }}>
-              {isBooked ? 'Booked by a family' : 'Manually blocked'}
-            </span>
-          </div>
+    <>
+      <AdminSheet
+        isOpen={!!openRecord}
+        onClose={onClose}
+        title={isBooked ? 'Booked Slot' : 'Manual Block'}
+        icon={isBooked ? '📅' : '⛔'}
+        note={record ? formatDateKeyDisplay(record.unavailable_date) : undefined}
+        footer={footer}
+      >
+        {record && (
+          <>
+            <SheetSection
+              title="Block"
+              action={
+                <StatusPill tint={isBooked ? 'sky' : 'butter'} size="xs">
+                  {isBooked ? 'Booked by a family' : 'Manually blocked'}
+                </StatusPill>
+              }
+            >
+              <SheetFieldGrid>
+                <SheetField label="Date" value={formatDateKeyDisplay(record.unavailable_date)} />
+                <SheetField label="Time" value={isFullDay ? 'Entire day' : record.unavailable_time!} />
+                <SheetField label="Recurring Weekly" value={record.is_recurring ? 'Yes' : 'No'} />
+                <SheetField
+                  label="Created"
+                  value={new Date(record.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })}
+                />
+              </SheetFieldGrid>
+              {record.reason ? <SheetField label="Reason" value={record.reason} /> : null}
+            </SheetSection>
 
-          {/* Block details */}
-          {[
-            { label: 'Date', value: formatDateKeyDisplay(record.unavailable_date) },
-            { label: 'Time', value: isFullDay ? 'Entire day' : record.unavailable_time! },
-            ...(record.reason ? [{ label: 'Reason', value: record.reason }] : []),
-            { label: 'Recurring Weekly', value: record.is_recurring ? 'Yes' : 'No' },
-            { label: 'Created', value: new Date(record.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) },
-          ].map(({ label, value }) => (
-            <div key={label} style={{ borderBottom: `1px solid ${colors.divider}`, paddingBottom: '14px', marginBottom: '14px' }}>
-              <p style={{ fontSize: '11px', color: colors.textTertiary, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '4px' }}>{label}</p>
-              <p style={{ fontSize: '14px', color: colors.textPrimary }}>{value}</p>
-            </div>
-          ))}
+            {/* Booking details if linked */}
+            {isBooked && booking && (
+              <SheetSection title="Booking Details">
+                <SheetFieldGrid>
+                  <SheetField label="Parent Name" value={`${booking.first_name} ${booking.last_name}`} />
+                  <SheetField label="Email" value={booking.email} />
+                  <SheetField label="Phone" value={booking.phone ?? '—'} />
+                  <SheetField label="Child Name" value={booking.child_name} />
+                  <SheetField label="Child Grade" value={booking.child_grade} />
+                  <SheetField label="Children Attending" value={String(booking.num_children)} />
+                  <SheetField
+                    label="How They Heard"
+                    value={({ google: 'Google', social_media: 'Social Media', friend_family: 'Friend / Family', flyer: 'Flyer / Poster', other: 'Other' } as Record<string, string>)[booking.how_did_you_hear] ?? booking.how_did_you_hear}
+                  />
+                  <SheetField
+                    label="Booking Status"
+                    value={booking.status.charAt(0).toUpperCase() + booking.status.slice(1).replace('_', ' ')}
+                  />
+                </SheetFieldGrid>
+                {booking.accommodations ? <SheetField label="Accommodations" value={booking.accommodations} /> : null}
+              </SheetSection>
+            )}
+          </>
+        )}
+      </AdminSheet>
 
-          {/* Booking details if linked */}
-          {isBooked && booking && (
-            <>
-              <p style={{
-                fontSize: '11px',
-                fontWeight: 700,
-                color: colors.textTertiary,
-                textTransform: 'uppercase',
-                letterSpacing: '0.08em',
-                marginBottom: '14px',
-                marginTop: '4px',
-              }}>
-                Booking Details
-              </p>
-              {[
-                { label: 'Parent Name', value: `${booking.first_name} ${booking.last_name}` },
-                { label: 'Email', value: booking.email },
-                { label: 'Phone', value: booking.phone ?? '—' },
-                { label: 'Child Name', value: booking.child_name },
-                { label: 'Child Grade', value: booking.child_grade },
-                { label: 'Children Attending', value: String(booking.num_children) },
-                { label: 'How They Heard', value: { google: 'Google', social_media: 'Social Media', friend_family: 'Friend / Family', flyer: 'Flyer / Poster', other: 'Other' }[booking.how_did_you_hear] ?? booking.how_did_you_hear },
-                ...(booking.accommodations ? [{ label: 'Accommodations', value: booking.accommodations }] : []),
-                { label: 'Booking Status', value: booking.status.charAt(0).toUpperCase() + booking.status.slice(1).replace('_', ' ') },
-              ].map(({ label, value }) => (
-                <div key={label} style={{ borderBottom: `1px solid ${colors.divider}`, paddingBottom: '14px', marginBottom: '14px' }}>
-                  <p style={{ fontSize: '11px', color: colors.textTertiary, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '4px' }}>{label}</p>
-                  <p style={{ fontSize: '14px', color: colors.textPrimary }}>{value}</p>
-                </div>
-              ))}
-            </>
-          )}
-        </div>
-      )}
-    </DetailSidebar>
+      <AdminConfirm
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        onConfirm={handleDelete}
+        title="Remove Block"
+        body="Are you sure you want to remove this block? This cannot be undone."
+        confirmLabel="Yes, Remove"
+        busyLabel="Removing…"
+        busy={isPending}
+        tone="danger"
+      />
+    </>
   )
 }
 
@@ -849,12 +697,13 @@ interface AdminTimeSlotPanelProps {
   onViewFullDay: () => void
 }
 
+const SLOT_FILTER_LABEL: Record<SlotFilter, string> = { all: 'All', available: 'Available', blocked: 'Blocked' }
+
 function AdminTimeSlotPanel({
   selectedDate,
   blockedTimesForDate,
   blockedRecordsForDate,
   isFullDayBlocked,
-  fullDayRecord,
   filter,
   onFilterChange,
   onSlotClick,
@@ -870,27 +719,11 @@ function AdminTimeSlotPanel({
   })
 
   return (
-    <div
-      style={{
-        backgroundColor: 'white',
-        borderRadius: radius.lg,
-        boxShadow: shadows.soft,
-        border: `1px solid ${colors.border}`,
-        padding: '20px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '16px',
-      }}
-    >
+    <section aria-label="Time slots" className="flex flex-col gap-4 rounded-[28px] bg-white p-4 ring-1 ring-[var(--sf-ink)]/[0.06] sm:p-5">
       {!selectedDate ? (
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          minHeight: '200px',
-          textAlign: 'center',
-        }}>
-          <p style={{ fontSize: '13px', color: colors.textTertiary, fontStyle: 'italic' }}>
+        <div className="flex min-h-[200px] flex-col items-center justify-center gap-2 text-center">
+          <span className="text-3xl" aria-hidden="true">🗓️</span>
+          <p className="text-sm font-semibold text-[var(--sf-soft)]">
             Click any day on the calendar<br />to see time slots.
           </p>
         </div>
@@ -898,85 +731,41 @@ function AdminTimeSlotPanel({
         <>
           {/* Date header */}
           <div>
-            <p style={{ fontSize: '12px', color: colors.textTertiary, marginBottom: '2px' }}>Selected</p>
-            <p style={{ fontSize: '14px', fontWeight: 600, color: colors.textPrimary }}>
-              {formatDateKeyDisplay(selectedDate)}
-            </p>
+            <p className="text-xs font-bold text-[var(--sf-soft)]">Selected</p>
+            <p className="text-[17px] font-extrabold leading-snug">{formatDateKeyDisplay(selectedDate)}</p>
           </div>
 
           {/* Full-day block button */}
           {isFullDayBlocked ? (
             <button
+              type="button"
               onClick={onViewFullDay}
-              style={{
-                width: '100%',
-                padding: '10px 14px',
-                borderRadius: radius.md,
-                border: `1px solid ${colors.errorText}50`,
-                backgroundColor: colors.error,
-                color: colors.errorText,
-                fontSize: '13px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                transition: 'opacity 150ms',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              }}
+              className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-[16px] bg-[var(--sf-coral)]/30 px-4 text-sm font-extrabold text-[var(--sf-coral-deep)] transition hover:bg-[var(--sf-coral)]/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)]"
             >
               <span>Full day blocked</span>
-              <span style={{ fontSize: '11px', fontWeight: 400, opacity: 0.7 }}>click to view</span>
+              <span className="text-xs font-semibold opacity-80">click to view</span>
             </button>
           ) : (
-            <button
-              onClick={() => onSlotClick('', false)}
-              style={{
-                width: '100%',
-                padding: '10px 14px',
-                borderRadius: radius.md,
-                border: `1px solid ${colors.border}`,
-                backgroundColor: colors.softCloud,
-                color: colors.textSecondary,
-                fontSize: '13px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                transition: 'background-color 150ms',
-              }}
-            >
+            <button type="button" onClick={() => onSlotClick('', false)} className={`${btnGhostSm} w-full`}>
               + Block entire day
             </button>
           )}
 
           {/* Filter pills */}
-          <div style={{ display: 'flex', gap: '6px' }}>
-            {filters.map(f => (
-              <button
-                key={f}
-                onClick={() => onFilterChange(f)}
-                style={{
-                  padding: '4px 12px',
-                  borderRadius: radius.full,
-                  fontSize: '11px',
-                  fontWeight: 600,
-                  border: `1px solid ${filter === f ? colors.mistyForest : colors.border}`,
-                  backgroundColor: filter === f ? colors.pastelSage : colors.softCloud,
-                  color: filter === f ? colors.mistyForest : colors.textTertiary,
-                  cursor: 'pointer',
-                  textTransform: 'capitalize',
-                  transition: 'all 150ms',
-                }}
-              >
-                {f}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            label="Show time slots"
+            fullWidth
+            value={filter}
+            onChange={onFilterChange}
+            options={filters.map(f => ({ value: f, label: SLOT_FILTER_LABEL[f] }))}
+          />
 
           {/* Time slots */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', overflowY: 'auto', maxHeight: '400px' }}>
+          <ul className="grid max-h-[400px] grid-cols-2 gap-1.5 overflow-y-auto pr-0.5 sm:grid-cols-3 md:grid-cols-1">
             {visibleSlots.length === 0 ? (
-              <p style={{ fontSize: '13px', color: colors.textTertiary, fontStyle: 'italic', textAlign: 'center', padding: '16px 0' }}>
+              <li className="col-span-full py-4 text-center text-sm font-semibold text-[var(--sf-soft)]">
                 No {filter === 'all' ? '' : filter} slots to show.
-              </p>
+              </li>
             ) : (
               visibleSlots.map(slot => {
                 const isBlocked = blockedTimesForDate.has(slot)
@@ -984,62 +773,53 @@ function AdminTimeSlotPanel({
                   ? blockedRecordsForDate.find(r => r.unavailable_time === slot)
                   : undefined
 
-                const btn = (
-                  <button
-                    key={slot}
-                    onClick={() => onSlotClick(slot, isBlocked)}
-                    style={{
-                      width: '100%',
-                      padding: '9px 12px',
-                      borderRadius: radius.md,
-                      border: `1px solid ${isBlocked ? colors.errorBorder : colors.successBorder}`,
-                      backgroundColor: isBlocked ? colors.errorBg : colors.successBg,
-                      color: isBlocked ? colors.error : colors.success,
-                      fontSize: '13px',
-                      fontWeight: 500,
-                      textAlign: 'left',
-                      cursor: 'pointer',
-                      transition: 'opacity 150ms',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                    }}
-                  >
-                    <span>{slot}</span>
-                    {isBlocked && (
-                      <span style={{ fontSize: '11px', fontWeight: 400, opacity: 0.7 }}>
-                        click to view
-                      </span>
-                    )}
-                  </button>
+                return (
+                  <li key={slot}>
+                    <button
+                      type="button"
+                      onClick={() => onSlotClick(slot, isBlocked)}
+                      title={record?.reason ?? undefined}
+                      aria-label={isBlocked ? `${slot}, blocked${record?.reason ? ` (${record.reason})` : ''}. View block` : `${slot}, available. Block this time`}
+                      className={`flex min-h-11 w-full cursor-pointer flex-col items-start justify-center rounded-[14px] px-3 py-1.5 text-left text-sm font-extrabold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] md:flex-row md:items-center md:justify-between md:gap-3 ${
+                        isBlocked
+                          ? 'bg-[var(--sf-coral)]/25 text-[var(--sf-coral-deep)] hover:bg-[var(--sf-coral)]/35'
+                          : 'bg-[var(--sf-mint)]/70 text-[var(--sf-sage-deep)] hover:bg-[var(--sf-mint)]'
+                      }`}
+                    >
+                      <span className="tabular-nums">{slot}</span>
+                      {isBlocked && (
+                        <span className="max-w-full truncate text-[11px] font-semibold opacity-80">
+                          {record?.reason ? record.reason : 'click to view'}
+                        </span>
+                      )}
+                    </button>
+                  </li>
                 )
-
-                if (isBlocked && record?.reason) {
-                  return (
-                    <Tooltip key={slot} content={record.reason} side="left">
-                      {btn}
-                    </Tooltip>
-                  )
-                }
-
-                return btn
               })
             )}
-          </div>
+          </ul>
         </>
       )}
-    </div>
+    </section>
   )
 }
 
 // ─── TourBookingsTable ────────────────────────────────────────────────────────
 
-const STATUS_STYLES: Record<TourBooking['status'], { bg: string; text: string; label: string }> = {
-  pending:   { bg: colors.warning,  text: colors.warningText,  label: 'Pending' },
-  confirmed: { bg: colors.success,  text: colors.successText,  label: 'Confirmed' },
-  cancelled: { bg: colors.error,    text: colors.errorText,    label: 'Cancelled' },
-  completed: { bg: colors.info,     text: colors.infoText,     label: 'Completed' },
-  no_show:   { bg: colors.error,    text: colors.errorText,    label: 'No Show' },
+const STATUS_STYLES: Record<TourBooking['status'], { label: string }> = {
+  pending:   { label: 'Pending' },
+  confirmed: { label: 'Confirmed' },
+  cancelled: { label: 'Cancelled' },
+  completed: { label: 'Completed' },
+  no_show:   { label: 'No Show' },
+}
+
+function TourStatusPill({ status }: { status: TourBooking['status'] }) {
+  return (
+    <StatusPill tint={(TOUR_STATUS_TINT[status] ?? 'sky') as Tint} size="xs">
+      {STATUS_STYLES[status].label}
+    </StatusPill>
+  )
 }
 
 const HOW_LABELS: Record<string, string> = {
@@ -1070,6 +850,8 @@ function formatCreatedAt(iso: string): string {
   })
 }
 
+const parentName = (b: TourBooking) => `${b.first_name} ${b.last_name}`
+
 function TourBookingsTable({ bookings, onBookingUpdated }: { bookings: TourBooking[]; onBookingUpdated: (b: TourBooking) => void }) {
   const [selected, setSelected] = useState<TourBooking | null>(null)
   const [sending, setSending] = useState(false)
@@ -1081,30 +863,44 @@ function TourBookingsTable({ bookings, onBookingUpdated }: { bookings: TourBooki
   const [editTime, setEditTime] = useState('')
   const [editError, setEditError] = useState('')
   const [isSaving, startSaveTransition] = useTransition()
+  const notify = useNotify()
+  const shown = useLatched(selected)
   const today = new Date().toISOString().split('T')[0]
 
   async function handleSendReminder() {
     if (!selected) return
+    const b = selected
     setSending(true)
     const res = await sendTourReminderEmail({
-      firstName: selected.first_name,
-      email: selected.email,
-      tourDate: formatBookingDate(selected.tour_date),
-      tourTime: selected.tour_time,
-    })
+      firstName: b.first_name,
+      email: b.email,
+      tourDate: formatBookingDate(b.tour_date),
+      tourTime: b.tour_time,
+    }).catch(() => null)
     setSending(false)
-    if (res.success) setReminderSent(true)
+    if (res?.success) setReminderSent(true)
+    notify(res?.success ? {} : { error: res?.error ?? 'Failed to send email' }, {
+      success: `Tour reminder sent · ${parentName(b)}`,
+      error: `Couldn't send tour reminder · ${parentName(b)}`,
+      retry: handleSendReminder,
+    })
   }
 
   async function handleSendThankYou() {
     if (!selected) return
+    const b = selected
     setThankYouSending(true)
     const res = await sendTourThankYouEmail({
-      firstName: selected.first_name,
-      email: selected.email,
-    })
+      firstName: b.first_name,
+      email: b.email,
+    }).catch(() => null)
     setThankYouSending(false)
-    if (res.success) setThankYouSent(true)
+    if (res?.success) setThankYouSent(true)
+    notify(res?.success ? {} : { error: res?.error ?? 'Failed to send email' }, {
+      success: `Thank-you email sent · ${parentName(b)}`,
+      error: `Couldn't send thank-you email · ${parentName(b)}`,
+      retry: handleSendThankYou,
+    })
   }
 
   function closePanel() {
@@ -1130,13 +926,20 @@ function TourBookingsTable({ bookings, onBookingUpdated }: { bookings: TourBooki
 
   function handleSaveEdit() {
     if (!selected) return
+    const b = selected
     setEditError('')
     startSaveTransition(async () => {
-      const result = await updateTourBooking({ id: selected.id, tour_date: editDate, tour_time: editTime })
+      const result = await updateTourBooking({ id: b.id, tour_date: editDate, tour_time: editTime })
       if (!result.success || !result.booking) {
         setEditError(result.message)
+        notify({ error: result.message }, { success: '', error: `Couldn't update tour · ${parentName(b)}` })
         return
       }
+      notify({}, {
+        success: `Tour moved · ${parentName(b)}`,
+        successMessage: `${formatBookingDate(result.booking.tour_date)}, ${result.booking.tour_time}`,
+        error: '',
+      })
       setSelected(result.booking)
       onBookingUpdated(result.booking)
       setIsEditing(false)
@@ -1146,270 +949,152 @@ function TourBookingsTable({ bookings, onBookingUpdated }: { bookings: TourBooki
   const upcoming = bookings.filter(b => b.tour_date >= today && b.status !== 'cancelled')
   const pendingCount = bookings.filter(b => b.status === 'pending').length
 
+  const columns: DataColumn<TourBooking>[] = [
+    { key: 'date', label: 'Date', width: '9.5rem', render: (b) => <span className="whitespace-nowrap font-extrabold">{formatBookingDate(b.tour_date)}</span> },
+    { key: 'time', label: 'Time', width: '6rem', render: (b) => <span className="whitespace-nowrap">{b.tour_time}</span> },
+    { key: 'parent', label: 'Parent', render: (b) => <span className="font-bold">{parentName(b)}</span> },
+    { key: 'child', label: 'Child', render: (b) => b.child_name },
+    { key: 'grade', label: 'Grade', width: '7.5rem', render: (b) => b.child_grade },
+    { key: 'status', label: 'Status', width: '7rem', render: (b) => <TourStatusPill status={b.status} /> },
+    { key: 'booked', label: 'Booked At', width: '11rem', render: (b) => <span className="whitespace-nowrap text-[var(--sf-soft)]">{formatCreatedAt(b.created_at)}</span> },
+  ]
+
   return (
-    <div style={{ marginTop: '32px' }}>
+    <section aria-labelledby="scheduled-tours" className="mt-4 flex flex-col gap-5">
       {/* Section header */}
-      <div style={{ marginBottom: '16px' }}>
-        <h2
-          className={merriweather.className}
-          style={{ fontSize: '17px', fontWeight: 700, color: colors.textPrimary, marginBottom: '4px' }}
-        >
-          Scheduled Tours
-        </h2>
-        <p style={{ fontSize: '13px', color: colors.textSecondary }}>
-          All tour bookings submitted by families.
-        </p>
+      <div>
+        <h2 id="scheduled-tours" className="sf-display text-[1.7rem] leading-none sm:text-[2rem]">Scheduled Tours</h2>
+        <p className="mt-1.5 text-[15px] font-semibold text-[var(--sf-soft)]">All tour bookings submitted by families.</p>
       </div>
 
       {/* Stats */}
-      <div style={{ display: 'flex', gap: '12px', marginBottom: '20px', flexWrap: 'wrap' }}>
-        {[
+      <MarketingStats
+        label="Tour booking totals"
+        stats={[
           { label: 'Total Bookings', value: bookings.length },
-          { label: 'Upcoming', value: upcoming.length },
-          { label: 'Pending', value: pendingCount },
-        ].map(stat => (
-          <div
-            key={stat.label}
-            style={{
-              backgroundColor: 'white',
-              borderRadius: radius.md,
-              boxShadow: shadows.soft,
-              border: `1px solid ${colors.border}`,
-              padding: '12px 20px',
-              minWidth: '100px',
-            }}
-          >
-            <p style={{ fontSize: '22px', fontWeight: 700, color: colors.mistyForest, lineHeight: 1, marginBottom: '4px' }}>
-              {stat.value}
-            </p>
-            <p style={{ fontSize: '12px', color: colors.textSecondary }}>{stat.label}</p>
-          </div>
-        ))}
-      </div>
+          { label: 'Upcoming', value: upcoming.length, tint: 'sky' },
+          { label: 'Pending', value: pendingCount, tint: 'butter' },
+        ]}
+      />
 
       {bookings.length === 0 ? (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            minHeight: '160px',
-            backgroundColor: 'white',
-            borderRadius: radius.lg,
-            boxShadow: shadows.soft,
-            border: `1px solid ${colors.border}`,
-          }}
-        >
-          <p style={{ fontSize: '13px', color: colors.textTertiary, fontStyle: 'italic' }}>No tour bookings yet.</p>
-        </div>
+        <MarketingEmpty>No tour bookings yet.</MarketingEmpty>
       ) : (
-        <Table headers={['Date', 'Time', 'Parent', 'Child', 'Grade', 'Status', 'Booked At']}>
-          {bookings.map((b, i) => {
-            const s = STATUS_STYLES[b.status]
-            return (
-              <TableRow key={b.id} index={i} onClick={() => setSelected(b)} style={{ cursor: 'pointer' }}>
-                <TableCell>
-                  <span style={{ whiteSpace: 'nowrap', fontWeight: 500, color: colors.textPrimary }}>
-                    {formatBookingDate(b.tour_date)}
-                  </span>
-                </TableCell>
-                <TableCell>
-                  <span style={{ whiteSpace: 'nowrap' }}>{b.tour_time}</span>
-                </TableCell>
-                <TableCell>
-                  <span style={{ fontWeight: 500, color: colors.textPrimary }}>
-                    {b.first_name} {b.last_name}
-                  </span>
-                </TableCell>
-                <TableCell>{b.child_name}</TableCell>
-                <TableCell>{b.child_grade}</TableCell>
-                <TableCell>
-                  <span style={{
-                    display: 'inline-block',
-                    padding: '2px 8px',
-                    borderRadius: radius.full,
-                    fontSize: '11px',
-                    fontWeight: 600,
-                    backgroundColor: s.bg,
-                    color: s.text,
-                  }}>
-                    {s.label}
-                  </span>
-                </TableCell>
-                <TableCell>
-                  <span style={{ color: colors.textSecondary, whiteSpace: 'nowrap' }}>
-                    {formatCreatedAt(b.created_at)}
-                  </span>
-                </TableCell>
-              </TableRow>
-            )
-          })}
-        </Table>
+        <DataTable
+          caption="Scheduled tours"
+          columns={columns}
+          rows={bookings}
+          rowKey={(b) => b.id}
+          rowLabel={(b) => `Open tour · ${parentName(b)}`}
+          onRowClick={setSelected}
+          activeKey={selected?.id ?? null}
+          cardsBelow="lg"
+          renderCard={(b) => (
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-start justify-between gap-2">
+                <p className="min-w-0 text-[15px] font-extrabold">
+                  {formatBookingDate(b.tour_date)} <span className="font-semibold text-[var(--sf-soft)]">· {b.tour_time}</span>
+                </p>
+                <TourStatusPill status={b.status} />
+              </div>
+              <p className="truncate text-sm font-semibold">
+                {parentName(b)}
+                <span className="font-normal text-[var(--sf-soft)]"> · {b.child_name} ({b.child_grade})</span>
+              </p>
+              <p className="text-xs font-semibold text-[var(--sf-soft)]">Booked {formatCreatedAt(b.created_at)}</p>
+            </div>
+          )}
+        />
       )}
 
-      {/* Detail slide-in */}
-      <AnimatePresence>
-        {selected && (
+      {/* Detail sheet */}
+      <AdminSheet
+        isOpen={!!selected}
+        onClose={closePanel}
+        title={shown ? parentName(shown) : ''}
+        icon="🧭"
+        note="Tour Booking"
+      >
+        {shown && (
           <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={closePanel}
-              style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.15)', zIndex: 40 }}
-            />
-            <motion.div
-              initial={{ x: 380 }}
-              animate={{ x: 0 }}
-              exit={{ x: 380 }}
-              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              style={{
-                position: 'fixed', top: 0, right: 0,
-                width: '380px', height: '100vh',
-                backgroundColor: 'white',
-                boxShadow: shadows.large,
-                zIndex: 50,
-                overflowY: 'auto',
-                padding: '28px 24px',
-              }}
+            <SheetSection
+              title="Tour"
+              action={
+                !isEditing ? (
+                  <button type="button" onClick={startEditing} className={`${btnGhostSm} !min-h-9 !px-3 !text-xs`}>
+                    Edit Date &amp; Time
+                  </button>
+                ) : null
+              }
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px' }}>
-                <div>
-                  <p style={{ fontSize: '11px', color: colors.textTertiary, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '4px' }}>
-                    Tour Booking
-                  </p>
-                  <h2 style={{ fontSize: '18px', fontWeight: 700, color: colors.textPrimary }}>
-                    {selected.first_name} {selected.last_name}
-                  </h2>
-                </div>
-                <button
-                  onClick={closePanel}
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: colors.textTertiary, fontSize: '20px', lineHeight: 1 }}
-                >
-                  ×
-                </button>
-              </div>
-
-              {/* Tour Date — inline editable */}
-              <div style={{ borderBottom: `1px solid ${colors.divider}`, paddingBottom: '14px', marginBottom: '14px' }}>
-                <p style={{ fontSize: '11px', color: colors.textTertiary, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '4px' }}>Tour Date</p>
-                {isEditing ? (
-                  <input type="date" value={editDate} onChange={e => setEditDate(e.target.value)}
-                    style={{ ...inputStyle, fontSize: '14px', padding: '6px 10px' }} />
-                ) : (
-                  <p style={{ fontSize: '14px', color: colors.textPrimary }}>{formatBookingDate(selected.tour_date)}</p>
-                )}
-              </div>
-
-              {/* Tour Time — inline editable */}
-              <div style={{ borderBottom: `1px solid ${colors.divider}`, paddingBottom: '14px', marginBottom: '14px' }}>
-                <p style={{ fontSize: '11px', color: colors.textTertiary, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '4px' }}>Tour Time</p>
-                {isEditing ? (
-                  <select value={editTime} onChange={e => setEditTime(e.target.value)}
-                    style={{ ...inputStyle, fontSize: '14px', padding: '6px 10px' }}>
-                    {TIME_SLOTS_15MIN.map(t => <option key={t} value={t}>{t}</option>)}
-                  </select>
-                ) : (
-                  <p style={{ fontSize: '14px', color: colors.textPrimary }}>{selected.tour_time}</p>
-                )}
-              </div>
-
-              {/* Edit / Save / Cancel controls */}
+              {/* Tour Date / Time — inline editable */}
               {isEditing ? (
-                <div style={{ marginBottom: '14px' }}>
-                  {editError && <p style={{ color: colors.errorText, fontSize: '12px', marginBottom: '8px' }}>{editError}</p>}
-                  <div style={{ display: 'flex', gap: '8px' }}>
-                    <button onClick={cancelEditing} disabled={isSaving}
-                      style={{ flex: 1, padding: '8px', borderRadius: radius.md, border: `1px solid ${colors.border}`, backgroundColor: colors.softCloud, color: colors.textSecondary, fontSize: '13px', fontWeight: 600, cursor: 'pointer' }}>
+                <>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <TextField label="Tour Date" type="date" value={editDate} onChange={setEditDate} />
+                    <SelectField
+                      label="Tour Time"
+                      value={editTime}
+                      onChange={setEditTime}
+                      options={TIME_SLOTS_15MIN.map(t => ({ value: t, label: t }))}
+                    />
+                  </div>
+                  {editError && <p role="alert" className="text-sm font-bold text-[var(--sf-coral-deep)]">{editError}</p>}
+                  <div className="flex gap-2">
+                    <button type="button" onClick={cancelEditing} disabled={isSaving} className={`${btnGhostSm} flex-1`}>
                       Cancel
                     </button>
-                    <button onClick={handleSaveEdit} disabled={isSaving}
-                      style={{ flex: 1, padding: '8px', borderRadius: radius.md, border: 'none', backgroundColor: colors.mistyForest, color: 'white', fontSize: '13px', fontWeight: 600, cursor: isSaving ? 'not-allowed' : 'pointer', opacity: isSaving ? 0.7 : 1 }}>
+                    <button type="button" onClick={handleSaveEdit} disabled={isSaving} className={`${btnInkSm} flex-1`}>
                       {isSaving ? 'Saving…' : 'Save'}
                     </button>
                   </div>
-                </div>
+                </>
               ) : (
-                <div style={{ marginBottom: '14px' }}>
-                  <button onClick={startEditing}
-                    style={{ padding: '7px 14px', borderRadius: radius.md, border: `1px solid ${colors.border}`, backgroundColor: colors.softCloud, color: colors.textSecondary, fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
-                    Edit Date &amp; Time
-                  </button>
-                </div>
+                <SheetFieldGrid>
+                  <SheetField label="Tour Date" value={formatBookingDate(shown.tour_date)} />
+                  <SheetField label="Tour Time" value={shown.tour_time} />
+                </SheetFieldGrid>
               )}
+            </SheetSection>
 
-              {[
-                { label: 'Status', value: STATUS_STYLES[selected.status].label },
-                { label: 'Email', value: selected.email },
-                { label: 'Phone', value: selected.phone ?? '—' },
-                { label: 'Child Name', value: selected.child_name },
-                { label: 'Child Grade', value: selected.child_grade },
-                { label: 'Children Attending', value: selected.num_children },
-                { label: 'How Did They Hear', value: HOW_LABELS[selected.how_did_you_hear] ?? selected.how_did_you_hear },
-                { label: 'Accommodations / Notes', value: selected.accommodations ?? '—' },
-                { label: 'Booked At', value: formatCreatedAt(selected.created_at) },
-              ].map(({ label, value }) => (
-                <div key={label} style={{ borderBottom: `1px solid ${colors.divider}`, paddingBottom: '14px', marginBottom: '14px' }}>
-                  <p style={{ fontSize: '11px', color: colors.textTertiary, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '4px' }}>
-                    {label}
-                  </p>
-                  <p style={{ fontSize: '14px', color: colors.textPrimary }}>{value}</p>
-                </div>
-              ))}
+            <SheetSection title="Booking" action={<TourStatusPill status={shown.status} />}>
+              <SheetFieldGrid>
+                <SheetField label="Status" value={STATUS_STYLES[shown.status].label} />
+                <SheetField label="Email" value={shown.email} />
+                <SheetField label="Phone" value={shown.phone ?? '—'} />
+                <SheetField label="Child Name" value={shown.child_name} />
+                <SheetField label="Child Grade" value={shown.child_grade} />
+                <SheetField label="Children Attending" value={shown.num_children} />
+                <SheetField label="How Did They Hear" value={HOW_LABELS[shown.how_did_you_hear] ?? shown.how_did_you_hear} />
+                <SheetField label="Booked At" value={formatCreatedAt(shown.created_at)} />
+              </SheetFieldGrid>
+              <SheetField label="Accommodations / Notes" value={shown.accommodations ?? '—'} />
+            </SheetSection>
 
-              <div style={{ marginTop: '24px' }}>
-                <button
-                  onClick={handleSendReminder}
-                  disabled={sending || reminderSent}
-                  style={{
-                    width: '100%',
-                    padding: '10px 0',
-                    backgroundColor: reminderSent ? '#e8f0e8' : colors.mistyForest,
-                    color: reminderSent ? colors.mistyForest : 'white',
-                    border: reminderSent ? `1px solid ${colors.mistyForest}` : 'none',
-                    borderRadius: radius.md,
-                    fontSize: '14px',
-                    fontWeight: 600,
-                    cursor: sending || reminderSent ? 'default' : 'pointer',
-                    opacity: sending ? 0.7 : 1,
-                  }}
-                >
-                  {sending ? 'Sending…' : reminderSent ? 'Reminder Sent ✓' : 'Send Tour Reminder'}
-                </button>
-              </div>
+            <SheetSection title="Outreach">
+              <SendButton
+                label="Send Tour Reminder"
+                sentLabel="Reminder Sent ✓"
+                sending={sending}
+                sent={reminderSent}
+                onClick={handleSendReminder}
+              />
+              <SendButton
+                label="Send Thank You Email"
+                sentLabel="Thank You Sent ✓"
+                sending={thankYouSending}
+                sent={thankYouSent}
+                onClick={handleSendThankYou}
+              />
+            </SheetSection>
 
-              <div style={{ marginTop: '12px' }}>
-                <button
-                  onClick={handleSendThankYou}
-                  disabled={thankYouSending || thankYouSent}
-                  style={{
-                    width: '100%',
-                    padding: '10px 0',
-                    backgroundColor: thankYouSent ? '#e8f0e8' : colors.mistyForest,
-                    color: thankYouSent ? colors.mistyForest : 'white',
-                    border: thankYouSent ? `1px solid ${colors.mistyForest}` : 'none',
-                    borderRadius: radius.md,
-                    fontSize: '14px',
-                    fontWeight: 600,
-                    cursor: thankYouSending || thankYouSent ? 'default' : 'pointer',
-                    opacity: thankYouSending ? 0.7 : 1,
-                  }}
-                >
-                  {thankYouSending ? 'Sending…' : thankYouSent ? 'Thank You Sent ✓' : 'Send Thank You Email'}
-                </button>
-              </div>
-
-              <div style={{ marginTop: '28px', borderTop: `1px solid ${colors.divider}`, paddingTop: '20px' }}>
-                <p style={{ fontSize: '11px', color: colors.textTertiary, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '12px' }}>
-                  Email History
-                </p>
-                <EmailThread emailAddress={selected.email} />
-              </div>
-            </motion.div>
+            <SheetSection title="Email History">
+              <EmailThread emailAddress={shown.email} />
+            </SheetSection>
           </>
         )}
-      </AnimatePresence>
-    </div>
+      </AdminSheet>
+    </section>
   )
 }
 
@@ -1422,6 +1107,7 @@ export function TourUnavailabilityView({ initial, tourBookings }: { initial: Tou
   const [showAdd, setShowAdd] = useState(false)
   const [showAddTour, setShowAddTour] = useState(false)
   const [selectedBlock, setSelectedBlock] = useState<TourUnavailability | null>(null)
+  const slotsRef = useRef<HTMLDivElement>(null)
 
   const [calendarMonth, setCalendarMonth] = useState(now.getMonth())
   const [calendarYear, setCalendarYear] = useState(now.getFullYear())
@@ -1443,6 +1129,10 @@ export function TourUnavailabilityView({ initial, tourBookings }: { initial: Tou
   function handleSelectDate(key: string) {
     setSelectedDate(key)
     setSlotFilter('all')
+    // On phones the slots sit under the calendar: bring them into view.
+    if (window.matchMedia('(max-width: 767px)').matches) {
+      requestAnimationFrame(() => slotsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+    }
   }
 
   function handleSlotClick(time: string, isBlocked: boolean) {
@@ -1482,56 +1172,29 @@ export function TourUnavailabilityView({ initial, tourBookings }: { initial: Tou
   )
 
   return (
-    <div>
+    <div className="flex flex-col gap-6">
       {/* Header */}
-      <div style={{ marginBottom: '24px', display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
-        <div>
-          <h1
-            className={merriweather.className}
-            style={{ fontSize: '22px', fontWeight: 900, color: colors.textPrimary, marginBottom: '6px' }}
-          >
-            Tour Unavailability
-          </h1>
-          <p style={{ fontSize: '13px', color: colors.textSecondary }}>
-            Click a day to manage time slots. Blocked times are hidden from the /tour calendar.
-          </p>
-        </div>
-        <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
-          <button
-            onClick={() => setShowAddTour(true)}
-            style={{
-              fontSize: '13px',
-              color: colors.mistyForest,
-              backgroundColor: colors.pastelSage,
-              border: `1px solid ${colors.mistyForest}40`,
-              borderRadius: radius.md,
-              padding: '8px 14px',
-              cursor: 'pointer',
-              fontWeight: 600,
-            }}
-          >
-            + Add Tour
-          </button>
-          <button
-            onClick={() => { setPrefillDate(''); setPrefillTime(''); setShowAdd(true) }}
-            style={{
-              fontSize: '13px',
-              color: 'white',
-              backgroundColor: colors.mistyForest,
-              border: 'none',
-              borderRadius: radius.md,
-              padding: '8px 14px',
-              cursor: 'pointer',
-              fontWeight: 600,
-            }}
-          >
-            + Block Date
-          </button>
-        </div>
-      </div>
+      <MarketingHeader
+        title="Tour Unavailability"
+        subtitle="Click a day to manage time slots. Blocked times are hidden from the /tour calendar."
+        actions={
+          <>
+            <button type="button" onClick={() => setShowAddTour(true)} className={btnGhostSm}>
+              + Add Tour
+            </button>
+            <button
+              type="button"
+              onClick={() => { setPrefillDate(''); setPrefillTime(''); setShowAdd(true) }}
+              className={btnInkSm}
+            >
+              + Block Date
+            </button>
+          </>
+        }
+      />
 
       {/* Two-panel calendar layout */}
-      <div className="grid grid-cols-1 md:grid-cols-[3fr_2fr] gap-6">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-[3fr_2fr] md:gap-6">
         <AdminCalendarGrid
           selectedDate={selectedDate}
           onSelectDate={handleSelectDate}
@@ -1542,17 +1205,19 @@ export function TourUnavailabilityView({ initial, tourBookings }: { initial: Tou
           blockedDates={blockedDates}
           partialDates={partialDates}
         />
-        <AdminTimeSlotPanel
-          selectedDate={selectedDate}
-          blockedTimesForDate={blockedTimesForDate}
-          blockedRecordsForDate={blockedRecordsForDate}
-          isFullDayBlocked={isFullDayBlocked}
-          fullDayRecord={fullDayRecord}
-          filter={slotFilter}
-          onFilterChange={setSlotFilter}
-          onSlotClick={handleSlotClick}
-          onViewFullDay={handleViewFullDay}
-        />
+        <div ref={slotsRef} className="scroll-mt-20">
+          <AdminTimeSlotPanel
+            selectedDate={selectedDate}
+            blockedTimesForDate={blockedTimesForDate}
+            blockedRecordsForDate={blockedRecordsForDate}
+            isFullDayBlocked={isFullDayBlocked}
+            fullDayRecord={fullDayRecord}
+            filter={slotFilter}
+            onFilterChange={setSlotFilter}
+            onSlotClick={handleSlotClick}
+            onViewFullDay={handleViewFullDay}
+          />
+        </div>
       </div>
 
       <AddBlockSidebar
@@ -1564,7 +1229,6 @@ export function TourUnavailabilityView({ initial, tourBookings }: { initial: Tou
       />
 
       <BlockDetailSidebar
-        key={selectedBlock?.id ?? 'none'}
         record={selectedBlock}
         booking={selectedBlock?.booking_id
           ? (bookings.find(b => b.id === selectedBlock.booking_id) ?? null)

@@ -1,20 +1,25 @@
 'use client'
 
 import { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { Poppins } from 'next/font/google'
-import { cssColors as colors, radius, cssShadows as shadows } from '../design-system'
-import { Table, TableRow, TableCell } from '../components/Table'
+import AdminSheet from '../_garden/AdminSheet'
+import { DataTable, type DataColumn } from '../_garden/table'
+import { StatusPill, type Tint } from '../_garden/status'
+import { SheetField, SheetFieldGrid, SheetSection, SendButton } from '../_garden/sheetParts'
+import { useNotify } from '../_garden/feedback'
+import { MarketingEmpty, MarketingHeader, MarketingStats, useEmailSend, useLatched } from './marketingParts'
 import type { ShadowDayBooking } from './page'
 import { sendShadowDayThankYouEmail } from '@/app/actions/sendShadowDayThankYouEmail'
 import { sendSchoolYearWeekElevenNewsletterEmail } from '@/app/actions/sendSchoolYearWeekElevenNewsletterEmail'
 import { EmailThread } from '../components/EmailThread'
 
-const merriweather = Poppins({ weight: ['300', '400', '700', '900'], subsets: ['latin'] })
+const PAYMENT_STYLES: Record<ShadowDayBooking['payment_status'], { tint: Tint; label: string }> = {
+  pending: { tint: 'butter', label: 'Pending' },
+  paid:    { tint: 'mint', label: 'Paid' },
+}
 
-const PAYMENT_STYLES: Record<ShadowDayBooking['payment_status'], { bg: string; text: string; label: string }> = {
-  pending: { bg: colors.warning, text: colors.warningText, label: 'Pending' },
-  paid:    { bg: colors.success, text: colors.successText, label: 'Paid' },
+function PaymentPill({ status }: { status: ShadowDayBooking['payment_status'] }) {
+  const p = PAYMENT_STYLES[status]
+  return <StatusPill tint={p.tint} size="xs">{p.label}</StatusPill>
 }
 
 const REFERRAL_LABELS: Record<string, string> = {
@@ -93,279 +98,175 @@ function bookingDetailFields(selected: ShadowDayBooking): { label: string; value
   ]
 }
 
+const parentName = (b: ShadowDayBooking) => `${b.first_name} ${b.last_name}`
+
 export function ShadowDayBookingsView({ bookings }: { bookings: ShadowDayBooking[] }) {
   const [selected, setSelected] = useState<ShadowDayBooking | null>(null)
   const [thankYouSending, setThankYouSending] = useState(false)
   const [thankYouSent, setThankYouSent] = useState(false)
-  const [newsletterSending, setNewsletterSending] = useState(false)
-  const [newsletterSent, setNewsletterSent] = useState(false)
-  const [newsletterError, setNewsletterError] = useState<string | null>(null)
+  const newsletter = useEmailSend('Failed to send')
+  const notify = useNotify()
+  const shown = useLatched(selected)
 
   const paidCount = bookings.filter(b => b.payment_status === 'paid').length
   const pendingCount = bookings.filter(b => b.payment_status === 'pending').length
 
   async function handleSendThankYou() {
     if (!selected) return
+    const booking = selected
     setThankYouSending(true)
-    const res = await sendShadowDayThankYouEmail({
-      firstName: selected.first_name,
-      childName: selected.child_name,
-      email: selected.email,
-    })
+    let res: { success: boolean; error?: string }
+    try {
+      res = await sendShadowDayThankYouEmail({
+        firstName: booking.first_name,
+        childName: booking.child_name,
+        email: booking.email,
+      })
+    } catch (e) {
+      res = { success: false, error: e instanceof Error ? e.message : undefined }
+    }
     setThankYouSending(false)
     if (res.success) setThankYouSent(true)
+    notify(res.success ? {} : { error: res.error ?? 'Failed to send' }, {
+      success: `Thank-you email sent · ${parentName(booking)}`,
+      error: `Couldn't send thank-you email · ${parentName(booking)}`,
+      retry: handleSendThankYou,
+    })
   }
 
-  async function handleSendWeekElevenNewsletter() {
-    if (!selected || newsletterSending || !selected.email) return
-    setNewsletterSending(true)
-    setNewsletterError(null)
-    const res = await sendSchoolYearWeekElevenNewsletterEmail({
-      g1FullName: `${selected.first_name} ${selected.last_name}`,
-      childLegalName: selected.child_name,
-      email: selected.email,
-    })
-    setNewsletterSending(false)
-    if (res.success) {
-      setNewsletterSent(true)
-      setTimeout(() => setNewsletterSent(false), 3000)
-    } else {
-      setNewsletterError(res.error ?? 'Failed to send')
-    }
+  function handleSendWeekElevenNewsletter() {
+    if (!selected || !selected.email) return
+    const booking = selected
+    newsletter.run(
+      () =>
+        sendSchoolYearWeekElevenNewsletterEmail({
+          g1FullName: parentName(booking),
+          childLegalName: booking.child_name,
+          email: booking.email,
+        }),
+      'Week Eleven newsletter',
+      parentName(booking),
+    )
   }
 
   function closePanel() {
     setSelected(null)
     setThankYouSent(false)
-    setNewsletterSent(false)
-    setNewsletterError(null)
+    newsletter.reset()
   }
 
+  const columns: DataColumn<ShadowDayBooking>[] = [
+    { key: 'date', label: 'Shadow Date', width: '10rem', render: (b) => <span className="whitespace-nowrap font-extrabold">{formatShadowDate(b.shadow_date)}</span> },
+    { key: 'parent', label: 'Parent', render: (b) => <span className="font-bold">{parentName(b)}</span> },
+    { key: 'child', label: 'Child', render: (b) => b.child_name },
+    { key: 'grade', label: 'Grade', width: '7rem', render: (b) => b.child_grade ?? '—' },
+    { key: 'payment', label: 'Payment', width: '6.5rem', render: (b) => <PaymentPill status={b.payment_status} /> },
+    {
+      key: 'referral',
+      label: 'Referral',
+      render: (b) => (
+        <span className="text-[var(--sf-soft)]">
+          {b.referral_source ? (REFERRAL_LABELS[b.referral_source] ?? b.referral_source) : '—'}
+        </span>
+      ),
+    },
+    { key: 'booked', label: 'Booked At', width: '11rem', render: (b) => <span className="whitespace-nowrap text-[var(--sf-soft)]">{formatCreatedAt(b.created_at)}</span> },
+  ]
+
   return (
-    <div>
+    <div className="flex flex-col gap-6">
       {/* Header */}
-      <div style={{ marginBottom: '28px' }}>
-        <h1
-          className={merriweather.className}
-          style={{ fontSize: '22px', fontWeight: 900, color: colors.textPrimary, marginBottom: '6px' }}
-        >
-          Shadow Day Bookings
-        </h1>
-        <p style={{ fontSize: '13px', color: colors.textSecondary }}>
-          All shadow day bookings submitted by families, including payment status.
-        </p>
-      </div>
+      <MarketingHeader
+        title="Shadow Day Bookings"
+        subtitle="All shadow day bookings submitted by families, including payment status."
+      />
 
       {/* Stats */}
-      <div style={{ display: 'flex', gap: '12px', marginBottom: '24px', flexWrap: 'wrap' }}>
-        {[
+      <MarketingStats
+        label="Shadow Day totals"
+        stats={[
           { label: 'Total Bookings', value: bookings.length },
-          { label: 'Paid', value: paidCount },
-          { label: 'Pending Payment', value: pendingCount },
-        ].map(stat => (
-          <div
-            key={stat.label}
-            style={{
-              backgroundColor: 'white',
-              borderRadius: radius.md,
-              boxShadow: shadows.soft,
-              border: `1px solid ${colors.border}`,
-              padding: '12px 20px',
-              minWidth: '100px',
-            }}
-          >
-            <p style={{ fontSize: '22px', fontWeight: 700, color: colors.mistyForest, lineHeight: 1, marginBottom: '4px' }}>
-              {stat.value}
-            </p>
-            <p style={{ fontSize: '12px', color: colors.textSecondary }}>{stat.label}</p>
-          </div>
-        ))}
-      </div>
+          { label: 'Paid', value: paidCount, tint: 'sky' },
+          { label: 'Pending Payment', value: pendingCount, tint: 'butter' },
+        ]}
+      />
 
       {bookings.length === 0 ? (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            minHeight: '160px',
-            backgroundColor: 'white',
-            borderRadius: radius.lg,
-            boxShadow: shadows.soft,
-            border: `1px solid ${colors.border}`,
-          }}
-        >
-          <p style={{ fontSize: '13px', color: colors.textTertiary, fontStyle: 'italic' }}>No shadow day bookings yet.</p>
-        </div>
+        <MarketingEmpty>No shadow day bookings yet.</MarketingEmpty>
       ) : (
-        <Table headers={['Shadow Date', 'Parent', 'Child', 'Grade', 'Payment', 'Referral', 'Booked At']}>
-          {bookings.map((b, i) => {
-            const p = PAYMENT_STYLES[b.payment_status]
-            return (
-              <TableRow key={b.id} index={i} onClick={() => setSelected(b)} style={{ cursor: 'pointer' }}>
-                <TableCell>
-                  <span style={{ whiteSpace: 'nowrap', fontWeight: 500, color: colors.textPrimary }}>
-                    {formatShadowDate(b.shadow_date)}
-                  </span>
-                </TableCell>
-                <TableCell>
-                  <span style={{ fontWeight: 500, color: colors.textPrimary }}>
-                    {b.first_name} {b.last_name}
-                  </span>
-                </TableCell>
-                <TableCell>{b.child_name}</TableCell>
-                <TableCell>{b.child_grade ?? '—'}</TableCell>
-                <TableCell>
-                  <span style={{
-                    display: 'inline-block',
-                    padding: '2px 8px',
-                    borderRadius: radius.full,
-                    fontSize: '11px',
-                    fontWeight: 600,
-                    backgroundColor: p.bg,
-                    color: p.text,
-                  }}>
-                    {p.label}
-                  </span>
-                </TableCell>
-                <TableCell>
-                  <span style={{ color: colors.textSecondary }}>
-                    {b.referral_source ? (REFERRAL_LABELS[b.referral_source] ?? b.referral_source) : '—'}
-                  </span>
-                </TableCell>
-                <TableCell>
-                  <span style={{ color: colors.textSecondary, whiteSpace: 'nowrap' }}>
-                    {formatCreatedAt(b.created_at)}
-                  </span>
-                </TableCell>
-              </TableRow>
-            )
-          })}
-        </Table>
+        <DataTable
+          caption="Shadow Day bookings"
+          columns={columns}
+          rows={bookings}
+          rowKey={(b) => b.id}
+          rowLabel={(b) => `Open booking · ${parentName(b)}`}
+          onRowClick={(b) => {
+            if (b.id !== selected?.id) {
+              setThankYouSent(false)
+              newsletter.reset()
+            }
+            setSelected(b)
+          }}
+          activeKey={selected?.id ?? null}
+          cardsBelow="lg"
+          renderCard={(b) => (
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-start justify-between gap-2">
+                <p className="min-w-0 truncate text-[15px] font-extrabold">{formatShadowDate(b.shadow_date)}</p>
+                <PaymentPill status={b.payment_status} />
+              </div>
+              <p className="truncate text-sm font-semibold">
+                {parentName(b)}
+                <span className="font-normal text-[var(--sf-soft)]"> · {b.child_name}{b.child_grade ? ` (${b.child_grade})` : ''}</span>
+              </p>
+              <p className="text-xs font-semibold text-[var(--sf-soft)]">Booked {formatCreatedAt(b.created_at)}</p>
+            </div>
+          )}
+        />
       )}
 
-      {/* Detail slide-in */}
-      <AnimatePresence>
-        {selected && (
+      {/* Detail sheet */}
+      <AdminSheet
+        isOpen={!!selected}
+        onClose={closePanel}
+        title={shown ? parentName(shown) : ''}
+        icon="🎒"
+        note="Shadow Day Booking"
+      >
+        {shown && (
           <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={closePanel}
-              style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.15)', zIndex: 40 }}
-            />
-            <motion.div
-              initial={{ x: 400 }}
-              animate={{ x: 0 }}
-              exit={{ x: 400 }}
-              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              style={{
-                position: 'fixed', top: 0, right: 0,
-                width: '380px', height: '100vh',
-                backgroundColor: 'white',
-                boxShadow: shadows.large,
-                zIndex: 50,
-                overflowY: 'auto',
-                padding: '28px 24px',
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px' }}>
-                <div>
-                  <p style={{ fontSize: '11px', color: colors.textTertiary, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '4px' }}>
-                    Shadow Day Booking
-                  </p>
-                  <h2 style={{ fontSize: '18px', fontWeight: 700, color: colors.textPrimary }}>
-                    {selected.first_name} {selected.last_name}
-                  </h2>
-                </div>
-                <button
-                  onClick={closePanel}
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: colors.textTertiary, fontSize: '20px', lineHeight: 1 }}
-                >
-                  ×
-                </button>
-              </div>
+            <SheetSection title="Booking" action={<PaymentPill status={shown.payment_status} />}>
+              <SheetFieldGrid>
+                {bookingDetailFields(shown).map(({ label, value }) => (
+                  <SheetField key={label} label={label} value={value} />
+                ))}
+              </SheetFieldGrid>
+            </SheetSection>
 
-              {/* Payment badge */}
-              <div style={{ marginBottom: '20px' }}>
-                <span style={{
-                  display: 'inline-block',
-                  padding: '3px 10px',
-                  borderRadius: radius.full,
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  backgroundColor: PAYMENT_STYLES[selected.payment_status].bg,
-                  color: PAYMENT_STYLES[selected.payment_status].text,
-                }}>
-                  {PAYMENT_STYLES[selected.payment_status].label}
-                </span>
-              </div>
+            <SheetSection title="Outreach">
+              <SendButton
+                label="Send Thank You Email"
+                sentLabel="Thank You Sent ✓"
+                sending={thankYouSending}
+                sent={thankYouSent}
+                onClick={handleSendThankYou}
+              />
+              <SendButton
+                label="Send School Year Week Eleven Newsletter"
+                sentLabel="Newsletter Sent ✓"
+                sending={newsletter.sending}
+                sent={newsletter.sent}
+                error={newsletter.error}
+                onClick={handleSendWeekElevenNewsletter}
+              />
+            </SheetSection>
 
-              {bookingDetailFields(selected).map(({ label, value }) => (
-                <div key={label} style={{ borderBottom: `1px solid ${colors.divider}`, paddingBottom: '14px', marginBottom: '14px' }}>
-                  <p style={{ fontSize: '11px', color: colors.textTertiary, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '4px' }}>
-                    {label}
-                  </p>
-                  <p style={{ fontSize: '14px', color: colors.textPrimary }}>{value}</p>
-                </div>
-              ))}
-
-              <div style={{ marginTop: '8px' }}>
-                <button
-                  type="button"
-                  onClick={handleSendThankYou}
-                  disabled={thankYouSending || thankYouSent}
-                  style={{
-                    width: '100%',
-                    padding: '10px 0',
-                    backgroundColor: thankYouSent ? '#e8f0e8' : colors.mistyForest,
-                    color: thankYouSent ? colors.mistyForest : 'white',
-                    border: thankYouSent ? `1px solid ${colors.mistyForest}` : 'none',
-                    borderRadius: radius.md,
-                    fontSize: '14px',
-                    fontWeight: 600,
-                    cursor: thankYouSending || thankYouSent ? 'default' : 'pointer',
-                    opacity: thankYouSending ? 0.7 : 1,
-                  }}
-                >
-                  {thankYouSending ? 'Sending…' : thankYouSent ? 'Thank You Sent ✓' : 'Send Thank You Email'}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSendWeekElevenNewsletter}
-                  disabled={newsletterSending || newsletterSent}
-                  style={{
-                    width: '100%',
-                    marginTop: '10px',
-                    padding: '10px 0',
-                    backgroundColor: newsletterSent ? '#e8f0e8' : colors.mistyForest,
-                    color: newsletterSent ? colors.mistyForest : 'white',
-                    border: newsletterSent ? `1px solid ${colors.mistyForest}` : 'none',
-                    borderRadius: radius.md,
-                    fontSize: '14px',
-                    fontWeight: 600,
-                    cursor: newsletterSending || newsletterSent ? 'default' : 'pointer',
-                    opacity: newsletterSending ? 0.7 : 1,
-                  }}
-                >
-                  {newsletterSending ? 'Sending…' : newsletterSent ? 'Newsletter Sent ✓' : 'Send School Year Week Eleven Newsletter'}
-                </button>
-                {newsletterError && (
-                  <p style={{ marginTop: '8px', fontSize: '12px', color: '#dc2626' }}>{newsletterError}</p>
-                )}
-              </div>
-
-              <div style={{ marginTop: '28px', borderTop: `1px solid ${colors.divider}`, paddingTop: '20px' }}>
-                <p style={{ fontSize: '11px', color: colors.textTertiary, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '12px' }}>
-                  Email History
-                </p>
-                <EmailThread emailAddress={selected.email} />
-              </div>
-            </motion.div>
+            <SheetSection title="Email History">
+              <EmailThread emailAddress={shown.email} />
+            </SheetSection>
           </>
         )}
-      </AnimatePresence>
+      </AdminSheet>
     </div>
   )
 }

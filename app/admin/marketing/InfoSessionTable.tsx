@@ -1,26 +1,19 @@
 'use client'
 
 import { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
 import { sendInfoSessionReminderEmail } from '../../actions/sendInfoSessionReminderEmail'
-import { cssColors as colors, radius, cssShadows as shadows } from '../design-system'
-import { Table, TableRow, TableCell } from '../components/Table'
 import type { InfoSessionRsvp } from './page'
+import AdminSheet from '../_garden/AdminSheet'
+import { DataTable, type DataColumn } from '../_garden/table'
+import { StatusPill } from '../_garden/status'
+import { SheetField, SheetFieldGrid, SheetSection, SendButton } from '../_garden/sheetParts'
+import { btnGhostSm } from '@/app/parent/_garden/ui'
+import { MarketingEmpty, MarketingStats, formatDateTime as formatDate, useEmailSend, useLatched } from './marketingParts'
 
 const PROGRAM_LABELS: Record<string, string> = {
   'summer-2026': 'Summer 2026',
   'school-year': 'School Year 2026–2027',
   'homeschool': 'Homeschool Drop-In',
-}
-
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
 }
 
 function formatPrograms(programs: string[] | null) {
@@ -29,308 +22,165 @@ function formatPrograms(programs: string[] | null) {
 }
 
 function InfoSessionReminderControls({ rsvp }: { rsvp: InfoSessionRsvp }) {
-  const [reminderSending, setReminderSending] = useState(false)
-  const [reminderSent, setReminderSent] = useState(false)
-  const [reminderError, setReminderError] = useState<string | null>(null)
+  const reminder = useEmailSend()
 
-  const handleSendReminder = async () => {
-    if (reminderSending || reminderSent) return
-    setReminderSending(true)
-    setReminderError(null)
-    const result = await sendInfoSessionReminderEmail({ firstName: rsvp.first_name, email: rsvp.email })
-    setReminderSending(false)
-    if (result.success) {
-      setReminderSent(true)
-      setTimeout(() => setReminderSent(false), 3000)
-    } else {
-      setReminderError(result.error ?? 'Failed to send email')
-    }
-  }
+  const handleSendReminder = () =>
+    reminder.run(
+      () => sendInfoSessionReminderEmail({ firstName: rsvp.first_name, email: rsvp.email }),
+      'Reminder email',
+      `${rsvp.first_name} ${rsvp.last_name}`,
+    )
 
   return (
-    <div style={{ borderBottom: `1px solid ${colors.divider}`, paddingBottom: '14px', marginBottom: '14px' }}>
-      <p style={{ fontSize: '11px', color: colors.textTertiary, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '8px' }}>Outreach</p>
-      <button
+    <SheetSection title="Outreach">
+      <SendButton
+        label="Send Reminder Email"
+        sending={reminder.sending}
+        sent={reminder.sent}
+        error={reminder.error}
         onClick={handleSendReminder}
-        disabled={reminderSending || reminderSent}
-        style={{
-          backgroundColor: reminderSent ? '#2C5F2E' : '#2C5F2E',
-          color: 'white',
-          border: 'none',
-          borderRadius: '8px',
-          padding: '6px 12px',
-          fontSize: '13px',
-          fontWeight: 600,
-          cursor: reminderSending || reminderSent ? 'not-allowed' : 'pointer',
-          opacity: reminderSending || reminderSent ? 0.6 : 1,
-        }}
-      >
-        {reminderSending ? 'Sending…' : reminderSent ? '✓ Sent!' : 'Send Reminder Email'}
-      </button>
-      {reminderError && (
-        <p style={{ fontSize: '12px', color: '#DC2626', marginTop: '6px' }}>{reminderError}</p>
-      )}
-    </div>
+      />
+    </SheetSection>
   )
 }
+
+const fullName = (r: InfoSessionRsvp) => `${r.first_name} ${r.last_name}`
 
 export function InfoSessionTable({ rsvps }: { rsvps: InfoSessionRsvp[] }) {
   const [showSubmitted, setShowSubmitted] = useState(false)
   const [selectedRsvp, setSelectedRsvp] = useState<InfoSessionRsvp | null>(null)
+  const shown = useLatched(selectedRsvp)
 
   const totalChildren = rsvps.reduce((sum, r) => sum + (r.children?.length ?? 0), 0)
 
   if (rsvps.length === 0) {
-    return (
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          minHeight: '240px',
-          backgroundColor: 'white',
-          borderRadius: radius.lg,
-          boxShadow: shadows.soft,
-          border: `1px solid ${colors.border}`,
-          padding: '32px',
-          textAlign: 'center',
-        }}
-      >
-        <p style={{ fontSize: '14px', color: colors.textSecondary }}>
-          No RSVPs yet.
-        </p>
-      </div>
-    )
+    return <MarketingEmpty>No RSVPs yet.</MarketingEmpty>
   }
 
+  const columns: DataColumn<InfoSessionRsvp>[] = [
+    { key: 'name', label: 'Name', render: (r) => <span className="font-extrabold">{fullName(r)}</span> },
+    { key: 'email', label: 'Email', render: (r) => <span className="block max-w-[200px] truncate">{r.email}</span> },
+    { key: 'phone', label: 'Phone', width: '8.5rem', render: (r) => <span className="whitespace-nowrap">{r.phone ?? '—'}</span> },
+    {
+      key: 'programs',
+      label: 'Programs',
+      render: (r) => <span className="block max-w-[240px] truncate text-[var(--sf-soft)]">{formatPrograms(r.programs)}</span>,
+    },
+    { key: 'children', label: 'Children', width: '5.5rem', render: (r) => <span className="tabular-nums">{r.children?.length ?? 0}</span> },
+    {
+      key: 'heard',
+      label: 'Hear About Us',
+      render: (r) => <span className="block max-w-[160px] truncate text-[var(--sf-soft)]">{r.hear_about_us ?? '—'}</span>,
+    },
+    ...(showSubmitted
+      ? [{
+          key: 'submitted',
+          label: 'Submitted',
+          width: '11rem',
+          render: (r: InfoSessionRsvp) => <span className="whitespace-nowrap text-[var(--sf-soft)]">{formatDate(r.created_at)}</span>,
+        }]
+      : []),
+  ]
+
   return (
-    <div>
+    <div className="flex flex-col gap-5">
       {/* Summary bar */}
-      <div style={{ display: 'flex', gap: '16px', marginBottom: '20px', flexWrap: 'wrap' }}>
-        {[
+      <MarketingStats
+        label="Info Session totals"
+        stats={[
           { label: 'RSVPs', value: rsvps.length },
-          { label: 'Children', value: totalChildren },
-        ].map((stat) => (
-          <div
-            key={stat.label}
-            style={{
-              backgroundColor: 'white',
-              borderRadius: radius.md,
-              boxShadow: shadows.soft,
-              border: `1px solid ${colors.border}`,
-              padding: '12px 20px',
-              minWidth: '100px',
-            }}
-          >
-            <p style={{ fontSize: '22px', fontWeight: 700, color: colors.mistyForest, lineHeight: 1, marginBottom: '4px' }}>
-              {stat.value}
-            </p>
-            <p style={{ fontSize: '12px', color: colors.textSecondary }}>{stat.label}</p>
-          </div>
-        ))}
-      </div>
+          { label: 'Children', value: totalChildren, tint: 'butter' },
+        ]}
+      />
 
       {/* Toolbar */}
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginBottom: '8px' }}>
-        <button
-          onClick={() => setShowSubmitted((v) => !v)}
-          style={{
-            fontSize: '12px',
-            color: colors.textSecondary,
-            border: `1px solid ${colors.border}`,
-            borderRadius: radius.sm,
-            padding: '4px 10px',
-            cursor: 'pointer',
-            background: 'transparent',
-          }}
-        >
+      <div className="flex justify-end">
+        <button type="button" onClick={() => setShowSubmitted((v) => !v)} aria-pressed={showSubmitted} className={btnGhostSm}>
           {showSubmitted ? 'Hide submitted' : 'Show submitted'}
         </button>
       </div>
 
-      <Table
-        headers={[
-          'Name',
-          'Email',
-          'Phone',
-          'Programs',
-          'Children',
-          'Hear About Us',
-          ...(showSubmitted ? ['Submitted'] : []),
-        ]}
+      <DataTable
+        caption="Info Session RSVPs"
+        columns={columns}
+        rows={rsvps}
+        rowKey={(r) => r.id}
+        rowLabel={(r) => `Open RSVP · ${fullName(r)}`}
+        onRowClick={setSelectedRsvp}
+        activeKey={selectedRsvp?.id ?? null}
+        cardsBelow="lg"
+        renderCard={(r) => (
+          <div className="flex flex-col gap-1.5">
+            <p className="truncate text-[15px] font-extrabold">{fullName(r)}</p>
+            <p className="truncate text-sm text-[var(--sf-soft)]">{r.email}{r.phone ? ` · ${r.phone}` : ''}</p>
+            <p className="text-sm font-semibold">
+              {formatPrograms(r.programs)}
+              <span className="font-normal text-[var(--sf-soft)]"> · {r.children?.length ?? 0} children</span>
+            </p>
+            {showSubmitted ? <p className="text-xs font-semibold text-[var(--sf-soft)]">{formatDate(r.created_at)}</p> : null}
+          </div>
+        )}
+      />
+
+      <AdminSheet
+        isOpen={!!selectedRsvp}
+        onClose={() => setSelectedRsvp(null)}
+        title={shown ? fullName(shown) : ''}
+        icon="🗓️"
+        note="RSVP Details"
       >
-        {rsvps.map((rsvp, i) => (
-          <TableRow
-            key={rsvp.id}
-            index={i}
-            onClick={() => setSelectedRsvp(rsvp)}
-            style={{ cursor: 'pointer' }}
-          >
-            <TableCell>
-              <span style={{ fontWeight: 500, color: colors.textPrimary }}>
-                {rsvp.first_name} {rsvp.last_name}
-              </span>
-            </TableCell>
-            <TableCell>
-              <span style={{ display: 'block', maxWidth: '160px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {rsvp.email}
-              </span>
-            </TableCell>
-            <TableCell>{rsvp.phone ?? '—'}</TableCell>
-            <TableCell>
-              <span style={{ display: 'block', maxWidth: '220px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: colors.textSecondary }}>
-                {formatPrograms(rsvp.programs)}
-              </span>
-            </TableCell>
-            <TableCell>{rsvp.children?.length ?? 0}</TableCell>
-            <TableCell>
-              {rsvp.hear_about_us ? (
-                <span style={{ display: 'block', maxWidth: '160px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: colors.textSecondary }}>
-                  {rsvp.hear_about_us}
-                </span>
-              ) : (
-                <span style={{ color: colors.textTertiary }}>—</span>
-              )}
-            </TableCell>
-            {showSubmitted && (
-              <TableCell>
-                <span style={{ color: colors.textSecondary, whiteSpace: 'nowrap' }}>
-                  {formatDate(rsvp.created_at)}
-                </span>
-              </TableCell>
-            )}
-          </TableRow>
-        ))}
-      </Table>
-
-      <AnimatePresence>
-        {selectedRsvp && (
+        {shown && (
           <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setSelectedRsvp(null)}
-              style={{
-                position: 'fixed', inset: 0,
-                backgroundColor: 'rgba(0,0,0,0.15)',
-                zIndex: 40,
-              }}
-            />
+            {/* Contact info */}
+            <SheetSection title="RSVP Details">
+              <SheetFieldGrid>
+                <SheetField label="Email" value={shown.email} />
+                <SheetField label="Phone" value={shown.phone ?? '—'} />
+                <SheetField label="How They Heard" value={shown.hear_about_us ?? '—'} />
+                <SheetField label="Submitted" value={formatDate(shown.created_at)} />
+              </SheetFieldGrid>
+            </SheetSection>
 
-            <motion.div
-              initial={{ x: 360 }}
-              animate={{ x: 0 }}
-              exit={{ x: 360 }}
-              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              style={{
-                position: 'fixed', top: 0, right: 0,
-                width: '360px', height: '100vh',
-                backgroundColor: 'white',
-                boxShadow: shadows.large,
-                zIndex: 50,
-                overflowY: 'auto',
-                padding: '28px 24px',
-              }}
-            >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '24px' }}>
-                <div>
-                  <p style={{ fontSize: '11px', color: colors.textTertiary, textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '4px' }}>RSVP Details</p>
-                  <h2 style={{ fontSize: '18px', fontWeight: 700, color: colors.textPrimary }}>
-                    {selectedRsvp.first_name} {selectedRsvp.last_name}
-                  </h2>
+            {/* Programs */}
+            <SheetSection title="Programs">
+              {shown.programs && shown.programs.length > 0 ? (
+                <div className="flex flex-wrap gap-1.5">
+                  {shown.programs.map((p) => (
+                    <StatusPill key={p} tint="mint">{PROGRAM_LABELS[p] ?? p}</StatusPill>
+                  ))}
                 </div>
-                <button
-                  onClick={() => setSelectedRsvp(null)}
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: colors.textTertiary, fontSize: '20px', lineHeight: 1 }}
-                >
-                  ×
-                </button>
-              </div>
+              ) : (
+                <p className="text-[15px] font-semibold text-[var(--sf-soft)]">—</p>
+              )}
+            </SheetSection>
 
-              {/* Contact info */}
-              {[
-                { label: 'Email', value: selectedRsvp.email },
-                { label: 'Phone', value: selectedRsvp.phone ?? '—' },
-                { label: 'How They Heard', value: selectedRsvp.hear_about_us ?? '—' },
-                { label: 'Submitted', value: formatDate(selectedRsvp.created_at) },
-              ].map(({ label, value }) => (
-                <div key={label} style={{ borderBottom: `1px solid ${colors.divider}`, paddingBottom: '14px', marginBottom: '14px' }}>
-                  <p style={{ fontSize: '11px', color: colors.textTertiary, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '4px' }}>{label}</p>
-                  <p style={{ fontSize: '14px', color: colors.textPrimary }}>{value}</p>
-                </div>
-              ))}
+            {/* Children */}
+            <SheetSection title={`Children (${shown.children?.length ?? 0})`}>
+              {shown.children && shown.children.length > 0 ? (
+                <ul className="flex flex-col gap-1.5">
+                  {shown.children.map((child, idx) => (
+                    <li key={idx} className="flex items-center justify-between gap-3 rounded-[14px] bg-[var(--sf-cream)] px-3 py-2 text-sm font-semibold">
+                      <span className="min-w-0 truncate">{child.name}</span>
+                      <span className="shrink-0 text-[var(--sf-soft)]">Age {child.age}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-[15px] font-semibold text-[var(--sf-soft)]">—</p>
+              )}
+            </SheetSection>
 
-              {/* Programs */}
-              <div style={{ borderBottom: `1px solid ${colors.divider}`, paddingBottom: '14px', marginBottom: '14px' }}>
-                <p style={{ fontSize: '11px', color: colors.textTertiary, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '8px' }}>Programs</p>
-                {selectedRsvp.programs && selectedRsvp.programs.length > 0 ? (
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                    {selectedRsvp.programs.map((p) => (
-                      <span
-                        key={p}
-                        style={{
-                          backgroundColor: colors.pastelSage,
-                          color: colors.mistyForest,
-                          borderRadius: radius.full,
-                          padding: '3px 10px',
-                          fontSize: '12px',
-                          fontWeight: 600,
-                        }}
-                      >
-                        {PROGRAM_LABELS[p] ?? p}
-                      </span>
-                    ))}
-                  </div>
-                ) : (
-                  <p style={{ fontSize: '14px', color: colors.textTertiary }}>—</p>
-                )}
-              </div>
+            <InfoSessionReminderControls key={shown.id} rsvp={shown} />
 
-              {/* Children */}
-              <div style={{ borderBottom: `1px solid ${colors.divider}`, paddingBottom: '14px', marginBottom: '14px' }}>
-                <p style={{ fontSize: '11px', color: colors.textTertiary, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '8px' }}>
-                  Children ({selectedRsvp.children?.length ?? 0})
-                </p>
-                {selectedRsvp.children && selectedRsvp.children.length > 0 ? (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    {selectedRsvp.children.map((child, idx) => (
-                      <div
-                        key={idx}
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          backgroundColor: '#F9FAFB',
-                          borderRadius: radius.sm,
-                          padding: '6px 10px',
-                          fontSize: '13px',
-                          color: colors.textPrimary,
-                        }}
-                      >
-                        <span>{child.name}</span>
-                        <span style={{ color: colors.textSecondary }}>Age {child.age}</span>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p style={{ fontSize: '14px', color: colors.textTertiary }}>—</p>
-                )}
-              </div>
-
-              <InfoSessionReminderControls key={selectedRsvp.id} rsvp={selectedRsvp} />
-
-              {/* Questions */}
-              <div style={{ borderBottom: `1px solid ${colors.divider}`, paddingBottom: '14px', marginBottom: '14px' }}>
-                <p style={{ fontSize: '11px', color: colors.textTertiary, textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '4px' }}>Questions</p>
-                <p style={{ fontSize: '14px', color: selectedRsvp.questions ? colors.textPrimary : colors.textTertiary, lineHeight: 1.5 }}>
-                  {selectedRsvp.questions ?? '—'}
-                </p>
-              </div>
-            </motion.div>
+            {/* Questions */}
+            <SheetSection title="Questions">
+              <p className={`whitespace-pre-wrap text-[15px] leading-relaxed ${shown.questions ? 'font-semibold' : 'text-[var(--sf-soft)]'}`}>
+                {shown.questions ?? '—'}
+              </p>
+            </SheetSection>
           </>
         )}
-      </AnimatePresence>
+      </AdminSheet>
     </div>
   )
 }

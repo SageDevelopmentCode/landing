@@ -1,10 +1,16 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
-import { Search, Send, ChevronLeft, Loader2, ImageIcon, X, GraduationCap, Hash, Plus, Users } from "lucide-react";
-import { Poppins } from 'next/font/google'
+import { Send, ChevronLeft, ImageIcon, X, GraduationCap, Hash, Plus, Users } from "lucide-react";
 import { createClient } from "@/app/lib/supabase-browser";
-import { cssColors as colors } from "@/app/admin/design-system";
+import PortalShell from "@/app/parent/_garden/PortalShell";
+import AdminSheet from "@/app/admin/_garden/AdminSheet";
+import { SearchField } from "@/app/admin/_garden/filters";
+import { PersonAvatar } from "@/app/admin/_garden/avatar";
+import { useNotify } from "@/app/admin/_garden/feedback";
+import { Segmented } from "@/app/parent/_garden/tabs";
+import { IconButton, inputCls } from "@/app/parent/_garden/fields";
+import { Spinner, btnGhostSm, btnSageSm } from "@/app/parent/_garden/ui";
 import {
   getConversations,
   getMessages,
@@ -28,40 +34,27 @@ import {
 } from "@/app/messages/channel-actions";
 import ChannelChatArea from "@/app/messages/components/ChannelChatArea";
 
-const merriweather = Poppins({
-  weight: ["400", "700"],
-  subsets: ["latin"],
-});
-
-function colorForId(id: string): string {
-  const palette = ["#4a7c59", "#7c6b4a", "#5a6b8a", "#8a5a6b", "#6b7c4a", "#4a6b7c"];
-  let hash = 0;
-  for (let i = 0; i < id.length; i++) hash = id.charCodeAt(i) + ((hash << 5) - hash);
-  return palette[Math.abs(hash) % palette.length];
-}
-
-function initialsFor(name: string): string {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0].toUpperCase())
-    .join("");
-}
-
 function UserAvatar({ id, name, imageUrl, size = "md" }: { id: string; name: string; imageUrl: string | null; size?: "sm" | "md" }) {
-  const dim = size === "sm" ? "w-9 h-9" : "w-10 h-10";
-  if (imageUrl) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={imageUrl} alt={name} className={`${dim} rounded-full object-cover shrink-0`} />;
-  }
+  return <PersonAvatar id={id} name={name} src={imageUrl} size={size} />;
+}
+
+function GroupAvatar({ size = "md" }: { size?: "sm" | "md" }) {
   return (
-    <div
-      className={`${dim} rounded-full flex items-center justify-center text-white text-xs font-semibold shrink-0`}
-      style={{ backgroundColor: colorForId(id) }}
+    <span
+      aria-hidden="true"
+      className={`${size === "sm" ? "h-8 w-8" : "h-11 w-11"} flex shrink-0 items-center justify-center rounded-full bg-[var(--sf-mint)] text-[var(--sf-sage-deep)] ring-2 ring-white`}
     >
-      {initialsFor(name)}
-    </div>
+      <Users className="h-4 w-4" />
+    </span>
+  );
+}
+
+function UnreadBubble({ count }: { count: number }) {
+  return (
+    <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-[var(--sf-coral-deep)] px-1.5 text-[11px] font-extrabold text-white">
+      <span className="sr-only">Unread: </span>
+      {count}
+    </span>
   );
 }
 
@@ -89,6 +82,16 @@ function formatTime(iso: string): string {
 }
 
 export default function AdminMessagesPage({ userId }: { userId: string }) {
+  return (
+    <div className="-mx-4 flex min-h-0 flex-1 flex-col sm:-mx-6 lg:-mx-8">
+      <PortalShell className="flex min-h-0 flex-1 flex-col">
+        <AdminMessagesContent userId={userId} />
+      </PortalShell>
+    </div>
+  );
+}
+
+function AdminMessagesContent({ userId }: { userId: string }) {
   const [conversations, setConversations] = useState<ConversationWithMeta[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<MessageRow[]>([]);
@@ -116,6 +119,7 @@ export default function AdminMessagesPage({ userId }: { userId: string }) {
   const [newChannelDesc, setNewChannelDesc] = useState("");
   const [creatingChannel, setCreatingChannel] = useState(false);
 
+  const notify = useNotify();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const active = conversations.find((c) => c.id === activeId) ?? null;
   const activeChannel = channels.find((c) => c.id === activeChannelId) ?? null;
@@ -138,8 +142,17 @@ export default function AdminMessagesPage({ userId }: { userId: string }) {
 
   const handleCreateChannel = async () => {
     if (!newChannelName.trim() || creatingChannel) return;
+    await createChannelWith(newChannelName, newChannelDesc);
+  };
+
+  const createChannelWith = async (name: string, desc: string) => {
     setCreatingChannel(true);
-    const id = await createChannel(newChannelName, newChannelDesc || null, userId);
+    const id = await createChannel(name, desc || null, userId);
+    notify(id ? {} : { error: "The channel wasn't created." }, {
+      success: `Channel created · #${name.trim()}`,
+      error: `Couldn't create channel · #${name.trim()}`,
+      retry: () => createChannelWith(name, desc),
+    });
     if (id) {
       const updated = await getChannels(userId);
       setChannels(updated);
@@ -244,6 +257,50 @@ export default function AdminMessagesPage({ userId }: { userId: string }) {
     setImagePreview(URL.createObjectURL(file));
   }, []);
 
+  const deliver = useCallback(async (conversationId: string, body: string, imageUrl: string | undefined): Promise<void> => {
+    const tempId = `temp-${Date.now()}`;
+    const optimistic: MessageRow = {
+      id: tempId,
+      conversation_id: conversationId,
+      sender_id: userId,
+      body,
+      created_at: new Date().toISOString(),
+      read_at: null,
+      image_url: imageUrl ?? null,
+      file_url: null,
+      file_name: null,
+    };
+    setMessages((prev) => [...prev, optimistic]);
+
+    const saved = await sendMessage(conversationId, body, imageUrl);
+    if (saved) {
+      setMessages((prev) => {
+        const deduped = prev.filter((m) => m.id !== saved.id);
+        return deduped.map((m) => (m.id === tempId ? saved : m));
+      });
+      setConversations((prev) =>
+        prev.map((c) =>
+          c.id === conversationId
+            ? {
+                ...c,
+                lastMessage: { body: saved.body, created_at: saved.created_at, sender_id: saved.sender_id },
+                updated_at: saved.created_at,
+              }
+            : c
+        )
+      );
+    } else {
+      console.error("[handleSend] sendMessage returned null");
+      setSendError("Failed to send message. Please try again.");
+      setMessages((prev) => prev.filter((m) => m.id !== tempId));
+      notify(null, {
+        success: "",
+        error: "Message not sent",
+        retry: () => { setSendError(null); deliver(conversationId, body, imageUrl); },
+      });
+    }
+  }, [userId, notify]);
+
   const handleSend = useCallback(async () => {
     if ((!draft.trim() && !imageFile) || !activeId || sending) return;
     const body = draft.trim();
@@ -262,6 +319,7 @@ export default function AdminMessagesPage({ userId }: { userId: string }) {
       } else {
         console.error("[handleSend] image upload failed:", result.error);
         setSendError(`Image upload failed: ${result.error}`);
+        notify({ error: result.error }, { success: "", error: "Image upload failed" });
         setSending(false);
         return;
       }
@@ -269,44 +327,9 @@ export default function AdminMessagesPage({ userId }: { userId: string }) {
       setImagePreview(null);
     }
 
-    const tempId = `temp-${Date.now()}`;
-    const optimistic: MessageRow = {
-      id: tempId,
-      conversation_id: activeId,
-      sender_id: userId,
-      body,
-      created_at: new Date().toISOString(),
-      read_at: null,
-      image_url: imageUrl ?? null,
-      file_url: null,
-      file_name: null,
-    };
-    setMessages((prev) => [...prev, optimistic]);
-
-    const saved = await sendMessage(activeId, body, imageUrl);
-    if (saved) {
-      setMessages((prev) => {
-        const deduped = prev.filter((m) => m.id !== saved.id);
-        return deduped.map((m) => (m.id === tempId ? saved : m));
-      });
-      setConversations((prev) =>
-        prev.map((c) =>
-          c.id === activeId
-            ? {
-                ...c,
-                lastMessage: { body: saved.body, created_at: saved.created_at, sender_id: saved.sender_id },
-                updated_at: saved.created_at,
-              }
-            : c
-        )
-      );
-    } else {
-      console.error("[handleSend] sendMessage returned null");
-      setSendError("Failed to send message. Please try again.");
-      setMessages((prev) => prev.filter((m) => m.id !== tempId));
-    }
+    await deliver(activeId, body, imageUrl);
     setSending(false);
-  }, [draft, imageFile, activeId, sending, userId]);
+  }, [draft, imageFile, activeId, sending, deliver, notify]);
 
   const handleViewChild = async () => {
     if (!active) return;
@@ -329,509 +352,401 @@ export default function AdminMessagesPage({ userId }: { userId: string }) {
     conversationTitle(c).toLowerCase().includes(search.toLowerCase()),
   );
 
-  return (
-    <div
-      className="-mx-3 sm:-mx-4 lg:-mx-6 flex flex-col"
-      style={{ height: "calc(100vh - 0px)" }}
-    >
-      {/* Page header */}
-      <div
-        className="px-6 py-4 border-b flex items-center gap-3 shrink-0"
-        style={{ borderColor: colors.border, backgroundColor: colors.softCloud }}
-      >
-        <h1
-          className={`text-xl font-bold ${merriweather.className}`}
-          style={{ color: colors.mistyForest }}
-        >
-          Messages
-        </h1>
-        {conversations.reduce((sum, c) => sum + c.unreadCount, 0) > 0 && (
-          <span
-            className="text-xs font-bold text-white px-2 py-0.5 rounded-full"
-            style={{ backgroundColor: colors.successText }}
-          >
-            {conversations.reduce((sum, c) => sum + c.unreadCount, 0)}
-          </span>
-        )}
-      </div>
+  const totalUnread = conversations.reduce((sum, c) => sum + c.unreadCount, 0);
+  const channelUnread = channels.reduce((s, c) => s + c.unreadCount, 0);
 
-      {/* Split panel */}
-      <div className="flex flex-1 overflow-hidden bg-white">
-        {/* Conversation list */}
-        <div
-          className={`w-full md:w-80 md:min-w-[300px] flex flex-col min-h-0 border-r overflow-hidden ${mobileShowChat ? "hidden md:flex" : "flex"}`}
-          style={{ borderColor: colors.border }}
-        >
-          {/* Tabs */}
-          <div className="flex border-b shrink-0" style={{ borderColor: colors.border }}>
-            <button
-              onClick={() => setActiveTab("direct")}
-              className="flex-1 py-2.5 text-xs font-semibold transition-colors relative"
-              style={{ color: activeTab === "direct" ? colors.mistyForest : colors.textTertiary }}
-            >
-              Direct Messages
-              {activeTab === "direct" && (
-                <span className="absolute bottom-0 left-0 right-0 h-0.5" style={{ backgroundColor: colors.mistyForest }} />
-              )}
-              {activeTab !== "direct" && conversations.reduce((s, c) => s + c.unreadCount, 0) > 0 && (
-                <span className="ml-1 inline-flex items-center justify-center w-4 h-4 rounded-full text-white text-[9px] font-bold" style={{ backgroundColor: colors.successText }}>
-                  {conversations.reduce((s, c) => s + c.unreadCount, 0)}
-                </span>
-              )}
-            </button>
-            <button
-              onClick={() => setActiveTab("community")}
-              className="flex-1 py-2.5 text-xs font-semibold transition-colors relative"
-              style={{ color: activeTab === "community" ? colors.mistyForest : colors.textTertiary }}
-            >
-              Community
-              {activeTab === "community" && (
-                <span className="absolute bottom-0 left-0 right-0 h-0.5" style={{ backgroundColor: colors.mistyForest }} />
-              )}
-              {activeTab !== "community" && channels.reduce((s, c) => s + c.unreadCount, 0) > 0 && (
-                <span className="ml-1 inline-flex items-center justify-center w-4 h-4 rounded-full text-white text-[9px] font-bold" style={{ backgroundColor: colors.successText }}>
-                  {channels.reduce((s, c) => s + c.unreadCount, 0)}
-                </span>
-              )}
-            </button>
+  const listRow = (selected: boolean) =>
+    `relative flex w-full cursor-pointer items-start gap-3 rounded-[18px] px-3 py-3 text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] ${
+      selected ? "bg-[var(--sf-mint)]/70" : "hover:bg-[var(--sf-cream)]"
+    }`;
+
+  const centered = (children: React.ReactNode) => (
+    <div className="flex items-center justify-center px-4 py-10 text-center text-sm font-semibold text-[var(--sf-soft)]">{children}</div>
+  );
+
+  return (
+    <>
+      <div className="mx-auto flex min-h-0 w-full max-w-[1400px] flex-1 flex-col gap-4 px-3 pb-3 pt-4 sm:px-6 sm:pb-6 sm:pt-6">
+          {/* Page header */}
+          <div className="flex items-center gap-3 px-1">
+            <h1 className="sf-display text-[2rem] leading-none sm:text-[2.4rem]">Messages</h1>
+            {totalUnread > 0 && <UnreadBubble count={totalUnread} />}
           </div>
 
-          {activeTab === "direct" ? (
-            <>
-              {/* Search */}
-              <div className="p-3 border-b shrink-0" style={{ borderColor: colors.border }}>
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4" style={{ color: colors.textTertiary }} />
-                  <input
-                    type="text"
-                    placeholder="Search conversations..."
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 text-sm rounded-lg focus:outline-none focus:ring-2 placeholder:text-gray-400"
-                    style={{ backgroundColor: colors.warmLinen, border: `1px solid ${colors.border}`, color: colors.textPrimary }}
-                  />
-                </div>
+          {/* Split panel */}
+          <div className="flex min-h-[480px] flex-1 overflow-hidden rounded-[28px] bg-white shadow-[0_4px_0_0_rgba(43,42,38,0.06)] ring-1 ring-[var(--sf-ink)]/[0.06]">
+            {/* Conversation list */}
+            <div
+              className={`min-h-0 w-full flex-col overflow-hidden border-r border-[var(--sf-ink)]/[0.06] md:flex md:w-[340px] md:shrink-0 xl:w-[360px] ${mobileShowChat ? "hidden" : "flex"}`}
+            >
+              {/* Tabs */}
+              <div className="shrink-0 p-3 pb-0">
+                <Segmented
+                  label="Message lists"
+                  fullWidth
+                  className="[&_button]:whitespace-nowrap [&_button]:px-3"
+                  value={activeTab}
+                  onChange={setActiveTab}
+                  options={[
+                    {
+                      value: "direct",
+                      label: "Direct Messages",
+                      badge: activeTab !== "direct" && totalUnread > 0 ? totalUnread : null,
+                      badgeLabel: "unread",
+                    },
+                    {
+                      value: "community",
+                      label: "Community",
+                      badge: activeTab !== "community" && channelUnread > 0 ? channelUnread : null,
+                      badgeLabel: "unread",
+                    },
+                  ]}
+                />
               </div>
 
-              {/* DM List */}
-              <div className="flex-1 overflow-y-auto">
-                {loadingConvos ? (
-                  <div className="flex items-center justify-center py-10">
-                    <Loader2 className="w-5 h-5 animate-spin" style={{ color: colors.textTertiary }} />
+              {activeTab === "direct" ? (
+                <>
+                  {/* Search */}
+                  <div className="shrink-0 p-3">
+                    <SearchField value={search} onChange={setSearch} placeholder="Search conversations..." label="Search conversations" />
                   </div>
-                ) : filtered.length === 0 ? (
-                  <p className="text-sm text-center py-8" style={{ color: colors.textTertiary }}>
-                    {search ? "No conversations found" : "No messages yet"}
-                  </p>
-                ) : (
-                  filtered.map((convo) => (
-                    <button
-                      key={convo.id}
-                      onClick={() => { setActiveId(convo.id); setActiveChannelId(null); setMobileShowChat(true); }}
-                      className="w-full flex items-start gap-3 px-4 py-3.5 text-left transition-colors cursor-pointer"
-                      style={{
-                        backgroundColor: convo.id === activeId ? colors.pastelSage + "40" : "transparent",
-                        borderRight: convo.id === activeId ? `2px solid ${colors.mistyForest}` : "2px solid transparent",
-                      }}
-                    >
-                      {isGroupConversation(convo) ? (
-                        <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: `${colors.mistyForest}1A`, color: colors.mistyForest }}>
-                          <Users className="w-4 h-4" />
-                        </div>
-                      ) : convo.otherUser ? (
-                        <UserAvatar id={convo.otherUser.id} name={convo.otherUser.full_name} imageUrl={convo.otherUser.profile_image_url} />
-                      ) : (
-                        <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: `${colors.mistyForest}1A`, color: colors.mistyForest }}>
-                          <Users className="w-4 h-4" />
-                        </div>
-                      )}
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between">
-                          <span className="text-sm font-semibold truncate" style={{ color: colors.textPrimary }}>
-                            {conversationTitle(convo)}
-                          </span>
-                          {convo.lastMessage && (
-                            <span className="text-[11px] shrink-0 ml-2" style={{ color: colors.textTertiary }}>
-                              {formatTime(convo.lastMessage.created_at)}
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-2 mt-0.5">
-                          <p className="text-xs truncate flex-1" style={{ color: colors.textSecondary }}>
-                            {convo.lastMessage?.body ?? "No messages yet"}
-                          </p>
-                          {convo.unreadCount > 0 && (
-                            <span className="text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: colors.successText }}>
-                              {convo.unreadCount}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </button>
-                  ))
-                )}
-              </div>
-            </>
-          ) : (
-            /* Community tab */
-            <div className="flex flex-col flex-1 min-h-0">
-              <div className="p-3 border-b shrink-0" style={{ borderColor: colors.border }}>
-                <button
-                  onClick={() => setShowCreateChannel(true)}
-                  className="w-full flex items-center justify-center gap-2 text-sm font-medium py-2 rounded-lg border transition-colors cursor-pointer"
-                  style={{ color: colors.mistyForest, borderColor: colors.mistyForest + "50", backgroundColor: "transparent" }}
-                >
-                  <Plus className="w-4 h-4" />
-                  New Channel
-                </button>
-              </div>
 
-              {showCreateChannel && (
-                <div className="p-3 border-b shrink-0" style={{ borderColor: colors.border, backgroundColor: colors.warmLinen }}>
-                  <input
-                    autoFocus
-                    type="text"
-                    placeholder="Channel name"
-                    value={newChannelName}
-                    onChange={(e) => setNewChannelName(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === "Enter") handleCreateChannel(); if (e.key === "Escape") setShowCreateChannel(false); }}
-                    className="w-full px-3 py-2 text-sm rounded-lg focus:outline-none focus:ring-2 placeholder:text-gray-400 mb-2"
-                    style={{ backgroundColor: "white", border: `1px solid ${colors.border}`, color: colors.textPrimary }}
-                  />
-                  <input
-                    type="text"
-                    placeholder="Description (optional)"
-                    value={newChannelDesc}
-                    onChange={(e) => setNewChannelDesc(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === "Enter") handleCreateChannel(); }}
-                    className="w-full px-3 py-2 text-sm rounded-lg focus:outline-none focus:ring-2 placeholder:text-gray-400 mb-2"
-                    style={{ backgroundColor: "white", border: `1px solid ${colors.border}`, color: colors.textPrimary }}
-                  />
-                  <div className="flex gap-2">
-                    <button
-                      onClick={handleCreateChannel}
-                      disabled={!newChannelName.trim() || creatingChannel}
-                      className="flex-1 py-1.5 text-xs font-semibold text-white rounded-lg transition-colors cursor-pointer disabled:opacity-50"
-                      style={{ backgroundColor: colors.mistyForest }}
-                    >
-                      {creatingChannel ? "Creating..." : "Create"}
-                    </button>
-                    <button
-                      onClick={() => { setShowCreateChannel(false); setNewChannelName(""); setNewChannelDesc(""); }}
-                      className="flex-1 py-1.5 text-xs font-semibold rounded-lg border transition-colors cursor-pointer"
-                      style={{ color: colors.textSecondary, borderColor: colors.border }}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              <div className="flex-1 overflow-y-auto">
-                {loadingChannels ? (
-                  <div className="flex items-center justify-center py-10">
-                    <Loader2 className="w-5 h-5 animate-spin" style={{ color: colors.textTertiary }} />
-                  </div>
-                ) : channels.length === 0 ? (
-                  <p className="text-sm text-center py-8" style={{ color: colors.textTertiary }}>No channels yet</p>
-                ) : (
-                  channels.map((ch) => (
-                    <button
-                      key={ch.id}
-                      onClick={() => { setActiveChannelId(ch.id); setActiveId(null); setMobileShowChat(true); }}
-                      className="w-full flex items-start gap-3 px-4 py-3.5 text-left transition-colors cursor-pointer"
-                      style={{
-                        backgroundColor: ch.id === activeChannelId ? colors.pastelSage + "40" : "transparent",
-                        borderRight: ch.id === activeChannelId ? `2px solid ${colors.mistyForest}` : "2px solid transparent",
-                      }}
-                    >
-                      <div className="w-10 h-10 rounded-full flex items-center justify-center text-white shrink-0" style={{ backgroundColor: colors.mistyForest }}>
-                        <Hash className="w-4 h-4" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-sm font-semibold truncate" style={{ color: colors.textPrimary }}>{ch.name}</span>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            {ch.lastMessage && (
-                              <span className="text-[11px]" style={{ color: colors.textTertiary }}>{formatTime(ch.lastMessage.created_at)}</span>
-                            )}
-                            {!ch.isMember && (
-                              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full border" style={{ color: colors.mistyForest, borderColor: colors.mistyForest + "50" }}>
-                                Join
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                        <p className="text-[11px]" style={{ color: colors.textTertiary }}>{ch.memberCount} member{ch.memberCount !== 1 ? "s" : ""}</p>
-                        <div className="flex items-center gap-2 mt-0.5">
-                          <p className="text-xs truncate flex-1" style={{ color: colors.textSecondary }}>
-                            {ch.lastMessage?.body ?? "No messages yet"}
-                          </p>
-                          {ch.isMember && ch.unreadCount > 0 && (
-                            <span className="text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: colors.successText }}>
-                              {ch.unreadCount}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </button>
-                  ))
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Chat area */}
-        <div className={`flex-1 min-h-0 flex flex-col overflow-hidden relative ${mobileShowChat ? "flex" : "hidden md:flex"}`}>
-          {activeChannel ? (
-            <ChannelChatArea
-              channel={activeChannel}
-              userId={userId}
-              userRole="super_admin"
-              onBack={() => { setActiveChannelId(null); setMobileShowChat(false); }}
-              onMembershipChange={(channelId, isMember) => {
-                setChannels((prev) => prev.map((c) => c.id === channelId ? { ...c, isMember } : c));
-              }}
-              onMessageSent={(channelId, lastMsg) => {
-                setChannels((prev) => prev.map((c) => c.id === channelId ? { ...c, lastMessage: lastMsg, unreadCount: 0 } : c));
-              }}
-              onMemberRemoved={(channelId) => {
-                setChannels((prev) => prev.map((c) => c.id === channelId ? { ...c, memberCount: Math.max(0, c.memberCount - 1) } : c));
-              }}
-              adminStyle
-            />
-          ) : !active ? (
-            <div className="flex-1 flex items-center justify-center">
-              <p className="text-sm" style={{ color: colors.textTertiary }}>
-                Select a conversation to view messages
-              </p>
-            </div>
-          ) : (
-            <>
-              {/* Chat header */}
-              <div
-                className="flex items-center gap-3 px-5 py-3.5 border-b shrink-0"
-                style={{ borderColor: colors.border }}
-              >
-                <button
-                  onClick={() => setMobileShowChat(false)}
-                  className="md:hidden cursor-pointer"
-                  style={{ color: colors.textSecondary }}
-                >
-                  <ChevronLeft className="w-5 h-5" />
-                </button>
-                {isGroupConversation(active) ? (
-                  <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: `${colors.mistyForest}1A`, color: colors.mistyForest }}>
-                    <Users className="w-4 h-4" />
-                  </div>
-                ) : active.otherUser ? (
-                  <UserAvatar id={active.otherUser.id} name={active.otherUser.full_name} imageUrl={active.otherUser.profile_image_url} size="sm" />
-                ) : (
-                  <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: `${colors.mistyForest}1A`, color: colors.mistyForest }}>
-                    <Users className="w-4 h-4" />
-                  </div>
-                )}
-                <p className="text-sm font-semibold" style={{ color: colors.textPrimary }}>
-                  {conversationTitle(active)}
-                </p>
-                {(isGroupConversation(active) && active.studentId) || active.otherUser?.role === "parent" ? (
-                  <button
-                    onClick={handleViewChild}
-                    className="ml-auto flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg cursor-pointer transition-colors"
-                    style={{ backgroundColor: colors.pastelSage + "40", color: colors.mistyForest }}
-                  >
-                    <GraduationCap className="w-3.5 h-3.5" />
-                    View Child
-                  </button>
-                ) : null}
-              </div>
-
-              {/* Child info panel */}
-              {showChildInfo && (
-                <div
-                  className="absolute inset-y-0 right-0 w-72 bg-white border-l shadow-lg z-20 flex flex-col"
-                  style={{ borderColor: colors.border }}
-                >
-                  <div
-                    className="flex items-center justify-between px-4 py-3 border-b shrink-0"
-                    style={{ borderColor: colors.border }}
-                  >
-                    <p className="text-sm font-semibold" style={{ color: colors.textPrimary }}>Child Info</p>
-                    <button
-                      onClick={() => setShowChildInfo(false)}
-                      className="cursor-pointer"
-                      style={{ color: colors.textTertiary }}
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                  <div className="flex-1 overflow-y-auto">
-                    {loadingChildInfo ? (
-                      <div className="flex items-center justify-center py-10">
-                        <Loader2 className="w-5 h-5 animate-spin" style={{ color: colors.textTertiary }} />
-                      </div>
-                    ) : childInfoData.length === 0 ? (
-                      <p className="text-sm text-center py-8" style={{ color: colors.textTertiary }}>No students found</p>
+                  {/* DM List */}
+                  <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+                    {loadingConvos ? (
+                      centered(<Spinner />)
+                    ) : filtered.length === 0 ? (
+                      centered(search ? "No conversations found" : "No messages yet")
                     ) : (
-                      childInfoData.map((child) => (
-                        <div key={child.id} className="p-4 flex gap-3 items-start border-b" style={{ borderColor: colors.border }}>
-                          <div className="shrink-0">
-                            {child.profile_image_url ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={child.profile_image_url}
-                                alt={child.child_legal_name ?? ""}
-                                className="w-10 h-10 rounded-full object-cover"
-                              />
-                            ) : (
-                              <div
-                                className="w-10 h-10 rounded-full flex items-center justify-center text-white text-xs font-semibold"
-                                style={{ backgroundColor: colorForId(child.id) }}
-                              >
-                                {initialsFor(child.child_legal_name ?? "?")}
-                              </div>
-                            )}
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-sm font-semibold truncate" style={{ color: colors.textPrimary }}>
-                              {child.child_legal_name ?? "—"}
-                            </p>
-                            {child.child_grade && (
-                              <p className="text-xs mt-0.5" style={{ color: colors.textSecondary }}>
-                                Grade: {child.child_grade}
-                              </p>
-                            )}
-                            {child.program && (
-                              <p className="text-xs mt-0.5" style={{ color: colors.textSecondary }}>
-                                {formatProgram(child.program)}
-                                {child.program === "homeschool_drop_in" && child.drop_in_program && (
-                                  <span style={{ color: colors.textTertiary }}> · {formatProgram(child.drop_in_program)}</span>
-                                )}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                      ))
+                      <ul className="flex flex-col gap-0.5" aria-label="Conversations">
+                        {filtered.map((convo) => (
+                          <li key={convo.id}>
+                            <button
+                              type="button"
+                              aria-current={convo.id === activeId ? "true" : undefined}
+                              onClick={() => { setActiveId(convo.id); setActiveChannelId(null); setMobileShowChat(true); }}
+                              className={listRow(convo.id === activeId)}
+                            >
+                              {isGroupConversation(convo) ? (
+                                <GroupAvatar />
+                              ) : convo.otherUser ? (
+                                <UserAvatar id={convo.otherUser.id} name={convo.otherUser.full_name} imageUrl={convo.otherUser.profile_image_url} />
+                              ) : (
+                                <GroupAvatar />
+                              )}
+                              <span className="min-w-0 flex-1">
+                                <span className="flex items-center justify-between gap-2">
+                                  <span className="truncate text-sm font-extrabold">{conversationTitle(convo)}</span>
+                                  {convo.lastMessage && (
+                                    <span className="shrink-0 text-[11px] font-semibold text-[var(--sf-soft)]">
+                                      {formatTime(convo.lastMessage.created_at)}
+                                    </span>
+                                  )}
+                                </span>
+                                <span className="mt-0.5 flex items-center gap-2">
+                                  <span className={`min-w-0 flex-1 truncate text-xs ${convo.unreadCount > 0 ? "font-bold text-[var(--sf-ink)]" : "text-[var(--sf-soft)]"}`}>
+                                    {convo.lastMessage?.body ?? "No messages yet"}
+                                  </span>
+                                  {convo.unreadCount > 0 && <UnreadBubble count={convo.unreadCount} />}
+                                </span>
+                              </span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                </>
+              ) : (
+                /* Community tab */
+                <div className="flex min-h-0 flex-1 flex-col">
+                  <div className="shrink-0 p-3">
+                    <button type="button" onClick={() => setShowCreateChannel(true)} className={`${btnGhostSm} w-full`}>
+                      <Plus className="h-4 w-4" aria-hidden="true" />
+                      New Channel
+                    </button>
+                  </div>
+
+                  {showCreateChannel && (
+                    <div className="mx-3 mb-3 flex shrink-0 flex-col gap-2 rounded-[20px] bg-[var(--sf-cream)] p-3">
+                      <input
+                        autoFocus
+                        type="text"
+                        placeholder="Channel name"
+                        aria-label="Channel name"
+                        value={newChannelName}
+                        onChange={(e) => setNewChannelName(e.target.value)}
+                        onKeyDown={(e) => { if (e.key === "Enter") handleCreateChannel(); if (e.key === "Escape") setShowCreateChannel(false); }}
+                        className={`${inputCls} !min-h-11 !py-2 !text-sm`}
+                      />
+                      <input
+                        type="text"
+                        placeholder="Description (optional)"
+                        aria-label="Description (optional)"
+                        value={newChannelDesc}
+                        onChange={(e) => setNewChannelDesc(e.target.value)}
+                        onKeyDown={(e) => { if (e.key === "Enter") handleCreateChannel(); }}
+                        className={`${inputCls} !min-h-11 !py-2 !text-sm`}
+                      />
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={handleCreateChannel}
+                          disabled={!newChannelName.trim() || creatingChannel}
+                          className={`${btnSageSm} flex-1`}
+                        >
+                          {creatingChannel ? "Creating..." : "Create"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => { setShowCreateChannel(false); setNewChannelName(""); setNewChannelDesc(""); }}
+                          className={`${btnGhostSm} flex-1`}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+                    {loadingChannels ? (
+                      centered(<Spinner />)
+                    ) : channels.length === 0 ? (
+                      centered("No channels yet")
+                    ) : (
+                      <ul className="flex flex-col gap-0.5" aria-label="Channels">
+                        {channels.map((ch) => (
+                          <li key={ch.id}>
+                            <button
+                              type="button"
+                              aria-current={ch.id === activeChannelId ? "true" : undefined}
+                              onClick={() => { setActiveChannelId(ch.id); setActiveId(null); setMobileShowChat(true); }}
+                              className={listRow(ch.id === activeChannelId)}
+                            >
+                              <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--sf-sage-deep)] text-white ring-2 ring-white">
+                                <Hash className="h-4 w-4" />
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="flex items-center justify-between gap-2">
+                                  <span className="truncate text-sm font-extrabold">{ch.name}</span>
+                                  <span className="flex shrink-0 items-center gap-1.5">
+                                    {ch.lastMessage && (
+                                      <span className="text-[11px] font-semibold text-[var(--sf-soft)]">{formatTime(ch.lastMessage.created_at)}</span>
+                                    )}
+                                    {!ch.isMember && (
+                                      <span className="rounded-full px-2 py-0.5 text-[11px] font-extrabold text-[var(--sf-sage-deep)] ring-1 ring-[var(--sf-sage)]/50">
+                                        Join
+                                      </span>
+                                    )}
+                                  </span>
+                                </span>
+                                <span className="block text-[11px] font-semibold text-[var(--sf-soft)]">{ch.memberCount} member{ch.memberCount !== 1 ? "s" : ""}</span>
+                                <span className="mt-0.5 flex items-center gap-2">
+                                  <span className="min-w-0 flex-1 truncate text-xs text-[var(--sf-soft)]">
+                                    {ch.lastMessage?.body ?? "No messages yet"}
+                                  </span>
+                                  {ch.isMember && ch.unreadCount > 0 && <UnreadBubble count={ch.unreadCount} />}
+                                </span>
+                              </span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
                     )}
                   </div>
                 </div>
               )}
+            </div>
 
-              {/* Messages */}
-              <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3">
-                {loadingMessages ? (
-                  <div className="flex items-center justify-center py-10">
-                    <Loader2 className="w-5 h-5 animate-spin" style={{ color: colors.textTertiary }} />
+            {/* Chat area */}
+            <div className={`relative min-h-0 flex-1 flex-col overflow-hidden md:flex ${mobileShowChat ? "flex" : "hidden"}`}>
+              {activeChannel ? (
+                <ChannelChatArea
+                  channel={activeChannel}
+                  userId={userId}
+                  userRole="super_admin"
+                  onBack={() => { setActiveChannelId(null); setMobileShowChat(false); }}
+                  onMembershipChange={(channelId, isMember) => {
+                    setChannels((prev) => prev.map((c) => c.id === channelId ? { ...c, isMember } : c));
+                  }}
+                  onMessageSent={(channelId, lastMsg) => {
+                    setChannels((prev) => prev.map((c) => c.id === channelId ? { ...c, lastMessage: lastMsg, unreadCount: 0 } : c));
+                  }}
+                  onMemberRemoved={(channelId) => {
+                    setChannels((prev) => prev.map((c) => c.id === channelId ? { ...c, memberCount: Math.max(0, c.memberCount - 1) } : c));
+                  }}
+                  adminStyle
+                />
+              ) : !active ? (
+                <div className="flex flex-1 flex-col items-center justify-center gap-2 bg-[var(--sf-cream)]/50 px-6 text-center">
+                  <span className="text-4xl" aria-hidden="true">💬</span>
+                  <p className="text-sm font-semibold text-[var(--sf-soft)]">Select a conversation to view messages</p>
+                </div>
+              ) : (
+                <>
+                  {/* Chat header */}
+                  <div className="flex shrink-0 items-center gap-2.5 border-b border-[var(--sf-ink)]/[0.06] px-2 py-2 sm:px-4">
+                    <span className="md:hidden">
+                      <IconButton label="Back to conversations" onClick={() => setMobileShowChat(false)}>
+                        <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+                      </IconButton>
+                    </span>
+                    {isGroupConversation(active) ? (
+                      <GroupAvatar size="sm" />
+                    ) : active.otherUser ? (
+                      <UserAvatar id={active.otherUser.id} name={active.otherUser.full_name} imageUrl={active.otherUser.profile_image_url} size="sm" />
+                    ) : (
+                      <GroupAvatar size="sm" />
+                    )}
+                    <h2 className="min-w-0 flex-1 truncate text-[15px] font-extrabold">
+                      {conversationTitle(active)}
+                    </h2>
+                    {(isGroupConversation(active) && active.studentId) || active.otherUser?.role === "parent" ? (
+                      <button type="button" onClick={handleViewChild} className={`${btnGhostSm} shrink-0`}>
+                        <GraduationCap className="h-4 w-4" aria-hidden="true" />
+                        View Child
+                      </button>
+                    ) : null}
                   </div>
-                ) : messages.length === 0 ? (
-                  <p className="text-sm text-center py-8" style={{ color: colors.textTertiary }}>
-                    No messages yet
-                  </p>
-                ) : (
-                  messages.map((msg) => {
-                    const fromMe = msg.sender_id === userId;
-                    return (
-                      <div key={msg.id} className={`flex ${fromMe ? "justify-end" : "justify-start"}`}>
-                        <div
-                          className="max-w-[75%] px-4 py-2.5 rounded-2xl text-sm leading-relaxed"
-                          style={{
-                            backgroundColor: fromMe ? colors.mistyForest : colors.warmLinen,
-                            color: fromMe ? "white" : colors.textPrimary,
-                            borderBottomRightRadius: fromMe ? "4px" : undefined,
-                            borderBottomLeftRadius: fromMe ? undefined : "4px",
-                          }}
-                        >
-                          {msg.image_url && (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={msg.image_url}
-                              alt="attachment"
-                              className="rounded-xl max-w-full max-h-60 object-cover cursor-pointer mb-1"
-                              onClick={() => window.open(msg.image_url!, "_blank")}
-                            />
-                          )}
-                          {msg.body && <p>{msg.body}</p>}
-                          <p
-                            className="text-[10px] mt-1"
-                            style={{ color: fromMe ? "rgba(255,255,255,0.6)" : colors.textTertiary }}
+
+                  {/* Messages */}
+                  <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-[var(--sf-cream)]/40 px-3 py-4 sm:px-5" aria-live="polite">
+                    {loadingMessages ? (
+                      centered(<Spinner />)
+                    ) : messages.length === 0 ? (
+                      centered("No messages yet")
+                    ) : (
+                      messages.map((msg) => {
+                        const fromMe = msg.sender_id === userId;
+                        return (
+                          <div key={msg.id} className={`flex ${fromMe ? "justify-end" : "justify-start"}`}>
+                            <div
+                              className={`max-w-[85%] break-words rounded-[20px] px-4 py-2.5 text-sm leading-relaxed sm:max-w-[75%] ${
+                                fromMe
+                                  ? "rounded-br-[6px] bg-[var(--sf-sage-deep)] text-white"
+                                  : "rounded-bl-[6px] bg-white text-[var(--sf-ink)] ring-1 ring-[var(--sf-ink)]/[0.06]"
+                              }`}
+                            >
+                              {msg.image_url && (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={msg.image_url}
+                                  alt="attachment"
+                                  className="mb-1 max-h-60 max-w-full cursor-pointer rounded-[14px] object-cover"
+                                  onClick={() => window.open(msg.image_url!, "_blank")}
+                                />
+                              )}
+                              {msg.body && <p className="whitespace-pre-wrap">{msg.body}</p>}
+                              <p className={`mt-1 text-[10px] font-semibold ${fromMe ? "text-white/70" : "text-[var(--sf-soft)]"}`}>
+                                {formatTime(msg.created_at)}
+                              </p>
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                    <div ref={messagesEndRef} />
+                  </div>
+
+                  {/* Input */}
+                  <div className="shrink-0 border-t border-[var(--sf-ink)]/[0.06] bg-white">
+                    {sendError && (
+                      <p role="alert" className="px-4 pt-2 text-xs font-bold text-[var(--sf-coral-deep)]">{sendError}</p>
+                    )}
+                    {imagePreview && (
+                      <div className="flex items-center gap-2 px-4 pt-3">
+                        <div className="relative">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={imagePreview} alt="preview" className="h-16 w-16 rounded-[14px] object-cover ring-1 ring-[var(--sf-ink)]/10" />
+                          <button
+                            type="button"
+                            aria-label="Remove image"
+                            onClick={() => { setImageFile(null); setImagePreview(null); }}
+                            className="absolute -right-2 -top-2 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-white text-[var(--sf-soft)] shadow ring-1 ring-[var(--sf-ink)]/10"
                           >
-                            {formatTime(msg.created_at)}
-                          </p>
+                            <X className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
                         </div>
                       </div>
-                    );
-                  })
-                )}
-                <div ref={messagesEndRef} />
-              </div>
-
-              {/* Input */}
-              <div className="border-t shrink-0" style={{ borderColor: colors.border }}>
-                {sendError && (
-                  <p className="px-4 pt-2 text-xs text-red-500">{sendError}</p>
-                )}
-                {imagePreview && (
-                  <div className="px-4 pt-2 flex items-center gap-2">
-                    <div className="relative">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={imagePreview} alt="preview" className="h-16 w-16 object-cover rounded-lg border" style={{ borderColor: colors.border }} />
+                    )}
+                    <div className="flex items-center gap-1.5 px-2 py-2.5 sm:px-3">
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*,.heic,.heif"
+                        className="hidden"
+                        onChange={handleImageSelect}
+                      />
+                      <IconButton label="Attach an image" onClick={() => fileInputRef.current?.click()}>
+                        <ImageIcon className="h-5 w-5" aria-hidden="true" />
+                      </IconButton>
+                      <input
+                        type="text"
+                        placeholder="Type a reply..."
+                        aria-label="Type a reply"
+                        value={draft}
+                        onChange={(e) => setDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && !e.shiftKey) {
+                            e.preventDefault();
+                            handleSend();
+                          }
+                        }}
+                        className={`${inputCls} !min-h-11 min-w-0 flex-1 !rounded-full !py-2 !text-sm`}
+                      />
                       <button
-                        onClick={() => { setImageFile(null); setImagePreview(null); }}
-                        className="absolute -top-1.5 -right-1.5 bg-white rounded-full shadow p-0.5 cursor-pointer"
+                        type="button"
+                        aria-label="Send"
+                        onClick={handleSend}
+                        disabled={(!draft.trim() && !imageFile) || sending}
+                        className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--sf-sage-deep)] text-white shadow-[0_3px_0_0_rgba(43,42,38,0.2)] transition hover:bg-[var(--sf-sage)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] disabled:cursor-not-allowed disabled:opacity-50"
                       >
-                        <X className="w-3 h-3" style={{ color: colors.textSecondary }} />
+                        {sending ? <Spinner /> : <Send className="h-4 w-4" aria-hidden="true" />}
                       </button>
                     </div>
                   </div>
-                )}
-                <div className="px-4 py-3 flex items-center gap-2">
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*,.heic,.heif"
-                    className="hidden"
-                    onChange={handleImageSelect}
-                  />
-                  <button
-                    onClick={() => fileInputRef.current?.click()}
-                    className="w-9 h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                    style={{ color: colors.textTertiary }}
-                  >
-                    <ImageIcon className="w-5 h-5" />
-                  </button>
-                  <input
-                    type="text"
-                    placeholder="Type a reply..."
-                    value={draft}
-                    onChange={(e) => setDraft(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter" && !e.shiftKey) {
-                        e.preventDefault();
-                        handleSend();
-                      }
-                    }}
-                    className="flex-1 px-4 py-2.5 text-sm rounded-xl focus:outline-none focus:ring-2 placeholder:text-gray-400"
-                    style={{
-                      backgroundColor: colors.warmLinen,
-                      border: `1px solid ${colors.border}`,
-                      color: colors.textPrimary,
-                    }}
-                  />
-                  <button
-                    onClick={handleSend}
-                    disabled={(!draft.trim() && !imageFile) || sending}
-                    className="w-10 h-10 rounded-xl flex items-center justify-center transition-colors cursor-pointer shrink-0 disabled:opacity-50"
-                    style={{ backgroundColor: colors.mistyForest, color: "white" }}
-                  >
-                    <Send className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            </>
-          )}
+                </>
+              )}
+            </div>
+          </div>
         </div>
-      </div>
-    </div>
+
+        {/* Child info */}
+        <AdminSheet
+          isOpen={showChildInfo}
+          onClose={() => setShowChildInfo(false)}
+          title="Child Info"
+          icon="🎒"
+          note={active ? conversationTitle(active) : undefined}
+        >
+          {loadingChildInfo ? (
+            centered(<Spinner />)
+          ) : childInfoData.length === 0 ? (
+            centered("No students found")
+          ) : (
+            <ul className="flex flex-col gap-2.5">
+              {childInfoData.map((child) => (
+                <li key={child.id} className="flex items-start gap-3 rounded-[20px] bg-white p-4 ring-1 ring-[var(--sf-ink)]/[0.06]">
+                  <PersonAvatar id={child.id} name={child.child_legal_name ?? "?"} src={child.profile_image_url} size="md" />
+                  <div className="min-w-0">
+                    <p className="truncate text-[15px] font-extrabold">{child.child_legal_name ?? "—"}</p>
+                    {child.child_grade && (
+                      <p className="mt-0.5 text-sm font-semibold text-[var(--sf-soft)]">Grade: {child.child_grade}</p>
+                    )}
+                    {child.program && (
+                      <p className="mt-0.5 text-sm font-semibold text-[var(--sf-soft)]">
+                        {formatProgram(child.program)}
+                        {child.program === "homeschool_drop_in" && child.drop_in_program && (
+                          <span className="font-normal"> · {formatProgram(child.drop_in_program)}</span>
+                        )}
+                      </p>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </AdminSheet>
+    </>
   );
 }

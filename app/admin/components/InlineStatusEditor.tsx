@@ -1,114 +1,99 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
-import { ChevronDown, Loader2 } from 'lucide-react'
-import { LeadStatus, allLeadStatuses, leadStatusLabels, leadStatusStyles } from '../../types/lead-status'
+import { ChevronDown } from 'lucide-react'
+import { LeadStatus, allLeadStatuses, leadStatusLabels } from '../../types/lead-status'
 import { updateWaitlistStatus, updateContactStatus } from '../../actions/updateLeadStatus'
-import { cssColors as colors } from '../design-system'
+import { useToast } from '@/app/_garden/toast'
+import { Spinner } from '@/app/parent/_garden/ui'
+import { ChoiceMenu } from '../_garden/menu'
+import { LEAD_STATUS_TINT, TINT_PILL } from '../_garden/status'
 
 interface InlineStatusEditorProps {
   status: LeadStatus
   leadId: string
   leadType: 'waitlist' | 'contact'
   onStatusChange: (leadId: string, newStatus: LeadStatus) => void
+  /** Used in the toast ("Status updated · Jane Doe") and the trigger's accessible name. */
+  leadName?: string
+  /** `lg` = the big version used inside the lead sheet. */
+  size?: 'sm' | 'lg'
 }
+
+const OPTIONS = allLeadStatuses.map((s) => ({ value: s, label: leadStatusLabels[s], tint: LEAD_STATUS_TINT[s] }))
 
 export function InlineStatusEditor({
   status,
   leadId,
   leadType,
-  onStatusChange
+  onStatusChange,
+  leadName,
+  size = 'sm',
 }: InlineStatusEditorProps) {
-  const [currentStatus, setCurrentStatus] = useState<LeadStatus>(status)
-  const [isOpen, setIsOpen] = useState(false)
+  // Optimistic value while saving; otherwise the prop is the source of truth (stays in sync with the sheet).
+  const [pending, setPending] = useState<LeadStatus | null>(null)
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
+  const toast = useToast()
+  const shown = pending ?? status
 
-  const handleStatusSelect = async (newStatus: LeadStatus) => {
-    if (newStatus === currentStatus) {
-      setIsOpen(false)
-      return
-    }
-
+  const handleStatusSelect = (newStatus: LeadStatus) => {
+    if (newStatus === shown) return
     setError(null)
-    setIsOpen(false)
+    setPending(newStatus)
 
     startTransition(async () => {
-      // Call the appropriate server action based on lead type
       const updateAction = leadType === 'waitlist' ? updateWaitlistStatus : updateContactStatus
       const result = await updateAction(leadId, newStatus)
 
       if (result.success) {
-        setCurrentStatus(newStatus)
-        // Update parent component's state
         onStatusChange(leadId, newStatus)
+        setPending(null)
+        toast.show({
+          tone: 'success',
+          title: `Status updated${leadName ? ` · ${leadName}` : ''}`,
+          message: leadStatusLabels[newStatus],
+        })
       } else {
+        setPending(null)
         setError(result.error || 'Failed to update status')
         setTimeout(() => setError(null), 3000)
+        toast.show({
+          tone: 'error',
+          title: "Couldn't update the status",
+          message: result.error || 'Please try again.',
+          action: { label: 'Try again', onClick: () => handleStatusSelect(newStatus) },
+        })
       }
     })
   }
 
-  const styles = leadStatusStyles[currentStatus]
+  const tint = LEAD_STATUS_TINT[shown]
 
   return (
-    <div onClick={(e) => e.stopPropagation()}>
-      <DropdownMenu.Root open={isOpen} onOpenChange={setIsOpen}>
-        <DropdownMenu.Trigger asChild>
-          <button
-            className="inline-flex items-center px-3 py-1 text-xs font-medium cursor-pointer hover:opacity-80 transition-opacity focus:outline-none focus:ring-2 rounded-full"
-            style={{
-              backgroundColor: styles.bg,
-              color: styles.text,
-            }}
-            disabled={isPending}
-          >
-            {isPending ? (
-              <Loader2 className="w-3 h-3 mr-1 animate-spin" />
-            ) : (
-              <ChevronDown className="w-3 h-3 mr-1" />
-            )}
-            {leadStatusLabels[currentStatus]}
-          </button>
-        </DropdownMenu.Trigger>
-
-        <DropdownMenu.Portal>
-          <DropdownMenu.Content
-            className="min-w-[200px] rounded-lg shadow-lg border border-gray-200 z-50 bg-white"
-            style={{ padding: '4px' }}
-            sideOffset={4}
-          >
-            {allLeadStatuses.map((statusOption) => {
-              const optionStyles = leadStatusStyles[statusOption]
-              const isSelected = statusOption === currentStatus
-
-              return (
-                <DropdownMenu.Item
-                  key={statusOption}
-                  className="flex items-center px-3 py-2 text-sm cursor-pointer outline-none rounded text-gray-700"
-                  style={{
-                    backgroundColor: isSelected ? '#F3F4F6' : 'transparent',
-                  }}
-                  onSelect={() => handleStatusSelect(statusOption)}
-                >
-                  <span
-                    className="w-3 h-3 rounded-full mr-2"
-                    style={{ backgroundColor: optionStyles.bg }}
-                  />
-                  {leadStatusLabels[statusOption]}
-                </DropdownMenu.Item>
-              )
-            })}
-          </DropdownMenu.Content>
-        </DropdownMenu.Portal>
-      </DropdownMenu.Root>
-
-      {error && (
-        <p className="mt-1 text-xs" style={{ color: colors.error }}>
+    <div className="min-w-0">
+      <ChoiceMenu
+        title="Status"
+        label={`Status${leadName ? ` for ${leadName}` : ''}: ${leadStatusLabels[shown]}. Change status`}
+        value={shown}
+        options={OPTIONS}
+        onSelect={handleStatusSelect}
+        disabled={isPending}
+        triggerClassName={`inline-flex max-w-full items-center gap-1.5 rounded-full font-extrabold transition hover:brightness-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] disabled:opacity-70 cursor-pointer ${
+          size === 'lg' ? 'min-h-11 px-4 text-sm' : 'min-h-8 px-2.5 text-xs'
+        } ${TINT_PILL[tint]}`}
+        trigger={
+          <>
+            <span className="truncate">{leadStatusLabels[shown]}</span>
+            {isPending ? <Spinner className="h-3 w-3" /> : <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+          </>
+        }
+      />
+      {error ? (
+        <p role="alert" className="mt-1 text-xs font-bold text-[var(--sf-coral-deep)]">
           {error}
         </p>
-      )}
+      ) : null}
     </div>
   )
 }

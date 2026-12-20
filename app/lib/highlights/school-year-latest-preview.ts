@@ -1,117 +1,124 @@
-const BASE = "/assets/highlights/school_week_fifteen";
+const BASE = "/assets/highlights/school_week_sixteen";
 
 export const SCHOOL_YEAR_LATEST_RECAP = {
-  badge: "School Year 2026–27 · Week 15",
-  heading: "See Week 15 of Our School Year",
+  badge: "School Year 2026–27 · Week 16",
+  heading: "See Week 16 of Our School Year",
   subtitle:
-    "City shapes and marshmallow geometry, nickels and dimes, Kenya coloring, gift essays, broccoli cheddar soup, and Robot Builders Field Friday.",
-  body: "Week fifteen of our 2026–27 school year is complete. Primary built a cardboard New York from 2D and 3D shapes; lower elementary practiced nickels and dimes, sorted fiction and nonfiction, and colored Kenya pages after a thermal-energy lab; upper elementary measured customary length and drafted gift essays — then Field Friday became Robot Builders and the kitchen turned out broccoli cheddar soup.",
-  ctaLabel: "View Full Week 15 Recap →",
-  href: "/highlights/school-year/week-15",
+    "Gingerbread stories, mixed coins, koi ponds, Christmas essays, loaded baked potato soup, and Santa's Workshop Field Friday.",
+  body: "Week sixteen of our 2026–27 school year is complete. Primary read The Gingerbread Man, mixed homemade Play-Doh, and talked about character feelings and community helpers; lower elementary counted dimes, nickels, and pennies, wrote about three countries, tested light energy, and painted koi ponds; upper elementary built body paragraphs and Christmas-travel essays — then Field Friday became Santa's Workshop and the kitchen turned out loaded baked potato soup.",
+  ctaLabel: "View Full Week 16 Recap →",
+  href: "/highlights/school-year/week-16",
 };
 
 export const SCHOOL_YEAR_LATEST_PREVIEW_IMAGES = [
-  `${BASE}/7986BF28-E392-46AC-AAB0-3EE857729A28.JPG`,
-  `${BASE}/BEF47D31-8453-4315-8E22-8D3E54933148.JPG`,
-  `${BASE}/7325EA5E-FAD2-4171-AFD8-A89EF6854442.JPG`,
-  `${BASE}/0F44C651-E16E-4E5A-87C8-B7D05E47BCA2.JPG`,
-  `${BASE}/BE39C62A-D464-44F7-87B8-F5F7D80C6874.JPG`,
-  `${BASE}/8ACC45A4-1888-40BD-B4B7-BB67A9DA1240.JPG`,
+  `${BASE}/D3EFBB58-C7C7-419D-983E-D9F2674FE4CB.JPG`,
+  `${BASE}/8AF71738-4396-457E-AE33-BE869AF1F1B7.JPG`,
+  `${BASE}/375DA1B8-0895-4A3C-BC25-DA8D14FC1638.JPG`,
+  `${BASE}/2EA5CDA9-EE5A-41FB-B248-4520894E641D.JPG`,
+  `${BASE}/E50B5E0A-2506-4CB6-A14F-E3D869AF03BB.JPG`,
+  `${BASE}/7F70E2F8-ED20-4B5B-AE88-A6C7A2250608.JPG`,
 ];
 
-/** Full week-15 gallery order (matches app/highlights/school-year/week-15/content.ts). */
-export const SCHOOL_WEEK_FIFTEEN_GALLERY_IMAGES: string[] = [
-  `${BASE}/7986BF28-E392-46AC-AAB0-3EE857729A28.JPG`,
-  `${BASE}/BEF47D31-8453-4315-8E22-8D3E54933148.JPG`,
-  `${BASE}/7325EA5E-FAD2-4171-AFD8-A89EF6854442.JPG`,
-  `${BASE}/0F44C651-E16E-4E5A-87C8-B7D05E47BCA2.JPG`,
-  `${BASE}/BE39C62A-D464-44F7-87B8-F5F7D80C6874.JPG`,
-  `${BASE}/8ACC45A4-1888-40BD-B4B7-BB67A9DA1240.JPG`,
-  `${BASE}/F1CAF6D7-34D6-4892-99D1-D5609BC69584.JPG`,
-  `${BASE}/3D79119E-2445-400B-BADA-62BA02AEA9EA.JPG`,
-  `${BASE}/2BD89991-6BCD-4A14-91A7-D2316057DE76.JPG`,
-  `${BASE}/867AA584-6613-4042-B494-FFAE430D1CAE.JPG`,
-  `${BASE}/D2862256-6113-492F-BF92-0D920DD613A1.JPG`,
-  `${BASE}/31445EB3-0129-47C4-AA1E-5EA4F2DF63EE.JPG`,
-  `${BASE}/8C242E91-29A7-499B-A16E-9A8BA5FA0172.JPG`,
-  `${BASE}/AE53847B-7A90-41EB-98CC-68DB91193FD4.JPG`,
-  `${BASE}/602C3741-EDD4-40F3-93FC-51EACA2233EF.JPG`,
-  `${BASE}/6A671C8E-98F5-4B7D-8D36-14D42531C9F3.JPG`,
+/** Full week-16 gallery order (matches app/highlights/school-year/week-16/content.ts). */
+export const SCHOOL_WEEK_SIXTEEN_GALLERY_IMAGES: string[] = [
+  `${BASE}/D3EFBB58-C7C7-419D-983E-D9F2674FE4CB.JPG`,
+  `${BASE}/8AF71738-4396-457E-AE33-BE869AF1F1B7.JPG`,
+  `${BASE}/375DA1B8-0895-4A3C-BC25-DA8D14FC1638.JPG`,
+  `${BASE}/DC569183-EDB5-4DA1-88C6-C2B13841814E.JPG`,
+  `${BASE}/2EA5CDA9-EE5A-41FB-B248-4520894E641D.JPG`,
+  `${BASE}/E50B5E0A-2506-4CB6-A14F-E3D869AF03BB.JPG`,
+  `${BASE}/7E9FF8E0-7241-49F9-A294-EB43018FDD3D.JPG`,
+  `${BASE}/7E4C56F3-028C-46EA-A1F2-2D998CA47EAE.JPG`,
+  `${BASE}/7F70E2F8-ED20-4B5B-AE88-A6C7A2250608.JPG`,
+  `${BASE}/EDF2EAF8-363A-459B-AD63-D66E47C96B90.JPG`,
+  `${BASE}/AE91DCE6-1B40-4A85-9216-EF38C62E083A.JPG`,
+  `${BASE}/FB75A7FE-8D8F-4820-ACEE-908C2289A66A.JPG`,
+  `${BASE}/F9526C10-B76E-4C1A-BBA3-C5079C550DD3.JPG`,
+  `${BASE}/4DEC33D5-89AF-402A-9DBA-BA46BC125347.JPG`,
+  `${BASE}/6EFD7265-7ECE-48F9-AF90-9760026F4C23.JPG`,
+  `${BASE}/ECDDCB64-5E46-444B-88DC-133E1E4F7BF2.JPG`,
+  `${BASE}/ECD1DCF8-A417-41E9-BB19-E50B775CA7D1.JPG`,
+  `${BASE}/FD583E47-F90B-4572-8899-6DFA8FD6021B.JPG`,
+  `${BASE}/8E103B94-7E30-4991-866C-45C376B76862.JPG`,
+  `${BASE}/62BBA0E7-541A-49DF-8AEB-9C226C8DC9A2.JPG`,
+  `${BASE}/62C491F3-A6B4-4D7C-B2CA-2E85075B452C.JPG`,
+  `${BASE}/2DE657B7-4371-4C73-82A3-DEA8DFC31D61.JPG`,
+  `${BASE}/FEBF1ADE-918F-4FAA-8839-13CCFCE0BBF1.JPG`,
 ];
 
 export const SCHOOL_YEAR_LATEST_PRIMARY = [
   {
-    emoji: "🏙️",
-    label: "Postponed Plans",
-    desc: "What postponed means when weather changes a parade",
+    emoji: "🍪",
+    label: "Gingerbread Man",
+    desc: "A new story opened talk about how tales are built",
   },
   {
-    emoji: "🔷",
-    label: "City Shapes",
-    desc: "2D and 3D shapes in New York architecture",
+    emoji: "🎨",
+    label: "Homemade Play-Doh",
+    desc: "Simple ingredients became shapes they created themselves",
   },
   {
-    emoji: "📦",
-    label: "Classroom City",
-    desc: "A shared cardboard city from Creation Station",
+    emoji: "💛",
+    label: "Character Feelings",
+    desc: "Gingerbread faces helped name emotions in the story",
   },
   {
-    emoji: "🍡",
-    label: "Marshmallow Geometry",
-    desc: "Sides, edges, and corners you can hold",
+    emoji: "🤝",
+    label: "Community Helpers",
+    desc: "Story helpers led to gratitude as the holidays arrived",
   },
 ];
 
 export const SCHOOL_YEAR_LATEST_LOWER = [
   {
     emoji: "🪙",
-    label: "Nickels & Dimes",
-    desc: "Skip counting by fives and tens",
-  },
-  {
-    emoji: "📚",
-    label: "Fiction & Nonfiction",
-    desc: "Books sorted by story or fact",
-  },
-  {
-    emoji: "🔥",
-    label: "Thermal Energy",
-    desc: "Body heat melted a closed-hand M&M",
+    label: "Mixed Coins",
+    desc: "Dimes, nickels, and pennies sorted greatest to least",
   },
   {
     emoji: "🌍",
-    label: "Kenya & Egypt",
-    desc: "Culture study and a tissue-paper piñata",
+    label: "Three Countries",
+    desc: "Writing about Saudi Arabia, Japan, and Australia",
+  },
+  {
+    emoji: "🔦",
+    label: "Light Energy",
+    desc: "A dark box, a flashlight, and a clear look",
+  },
+  {
+    emoji: "🐟",
+    label: "Koi Ponds",
+    desc: "Watercolor ponds and Japanese koi fish art",
   },
 ];
 
 export const SCHOOL_YEAR_LATEST_UPPER = [
   {
-    emoji: "📏",
-    label: "Customary Length",
-    desc: "Inches, feet, and yards with rulers",
+    emoji: "✍️",
+    label: "Body Paragraphs",
+    desc: "Topic sentence, three details, and a closing line",
   },
   {
-    emoji: "📐",
-    label: "Angle Practice",
-    desc: "Missing and total angle measurements",
+    emoji: "🎄",
+    label: "Christmas Essays",
+    desc: "Where they would go in the world for Christmas",
   },
   {
     emoji: "🔤",
     label: "Word Parts",
-    desc: "-ly, -y, -bio, and -graphy",
+    desc: "-phon, -scope, non-, and over-",
   },
   {
-    emoji: "✍️",
-    label: "Gift Essays",
-    desc: "Four paragraphs from a spider-web plan",
+    emoji: "⛄",
+    label: "Melted Snowmen",
+    desc: "Paint, cut, and glue led into weather and climates",
   },
 ];
 
 export const SCHOOL_YEAR_LATEST_CARD = {
-  week: 15,
-  dates: "Nov 30–Dec 4",
-  theme: "City Shapes, Coins & Robot Builders",
-  href: "/highlights/school-year/week-15",
-  coverImage: `${BASE}/7986BF28-E392-46AC-AAB0-3EE857729A28.JPG`,
+  week: 16,
+  dates: "Dec 7–11",
+  theme: "Gingerbread Stories, Koi Ponds & Santa's Workshop",
+  href: "/highlights/school-year/week-16",
+  coverImage: `${BASE}/D3EFBB58-C7C7-419D-983E-D9F2674FE4CB.JPG`,
 };

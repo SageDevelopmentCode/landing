@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, type CSSProperties } from 'react'
+import { useId } from 'react'
 import { Check, Loader2, X } from 'lucide-react'
 import type { PickupPersonEntry } from '@/app/actions/saveAuthorizedPickup'
 import { formatPhone } from '@/app/utils/formatPhone'
@@ -199,120 +199,61 @@ function CompactPickupPersonForm({
   saving,
   error,
 }: Omit<PickupPersonFormProps, 'variant'>) {
-  const fieldStyle: CSSProperties = {
-    width: '100%',
-    fontSize: 12,
-    padding: '6px 8px',
-    borderRadius: 6,
-    border: '1px solid #E2E8F0',
-    color: '#1E293B',
-  }
-  const labelStyle: CSSProperties = {
-    display: 'block',
-    fontSize: 10,
-    color: '#94A3B8',
-    marginBottom: 3,
-    textTransform: 'uppercase',
-    letterSpacing: '0.04em',
-  }
+  const id = useId()
+  const field = (key: keyof PickupPersonEntry, label: string, required = false, format?: (v: string) => string) => (
+    <div>
+      <label htmlFor={`${id}-${key}`} className="mb-1 block text-xs font-extrabold text-[var(--sf-soft)]">
+        {label}
+        {required ? (
+          <>
+            <span className="text-[var(--sf-coral-deep)]" aria-hidden="true"> *</span>
+            <span className="sr-only"> (required)</span>
+          </>
+        ) : null}
+      </label>
+      <input
+        id={`${id}-${key}`}
+        className={COMPACT_INPUT}
+        value={person[key]}
+        onChange={(e) => onChange(key, format ? format(e.target.value) : e.target.value)}
+        aria-required={required || undefined}
+      />
+    </div>
+  )
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-        <div>
-          <label style={labelStyle}>Full name *</label>
-          <input
-            style={fieldStyle}
-            value={person.fullName}
-            onChange={(e) => onChange('fullName', e.target.value)}
-          />
-        </div>
-        <div>
-          <label style={labelStyle}>Relationship *</label>
-          <input
-            style={fieldStyle}
-            value={person.relationship}
-            onChange={(e) => onChange('relationship', e.target.value)}
-          />
-        </div>
-        <div>
-          <label style={labelStyle}>Phone *</label>
-          <input
-            style={fieldStyle}
-            value={person.phone}
-            onChange={(e) => onChange('phone', formatPhone(e.target.value))}
-          />
-        </div>
-        <div>
-          <label style={labelStyle}>Email</label>
-          <input
-            style={fieldStyle}
-            value={person.email}
-            onChange={(e) => onChange('email', e.target.value)}
-          />
-        </div>
-        <div>
-          <label style={labelStyle}>DL / State ID</label>
-          <input
-            style={fieldStyle}
-            value={person.dlStateIdNumber}
-            onChange={(e) => onChange('dlStateIdNumber', e.target.value)}
-          />
-        </div>
-        <div>
-          <label style={labelStyle}>Vehicle</label>
-          <input
-            style={fieldStyle}
-            value={person.vehicleInfo}
-            onChange={(e) => onChange('vehicleInfo', e.target.value)}
-          />
-        </div>
-        <div>
-          <label style={labelStyle}>Plate state</label>
-          <input
-            style={fieldStyle}
-            value={person.licensePlateState}
-            onChange={(e) => onChange('licensePlateState', e.target.value)}
-          />
-        </div>
+    <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
+        {field('fullName', 'Full name', true)}
+        {field('relationship', 'Relationship', true)}
+        {field('phone', 'Phone', true, formatPhone)}
+        {field('email', 'Email')}
+        {field('dlStateIdNumber', 'DL / State ID')}
+        {field('vehicleInfo', 'Vehicle')}
+        {field('licensePlateState', 'Plate state')}
       </div>
-      {error && <p style={{ fontSize: 11, color: '#DC2626', margin: 0 }}>{error}</p>}
-      <div style={{ display: 'flex', gap: 8 }}>
-        <button
-          type="button"
-          onClick={onSave}
-          disabled={saving}
-          style={{
-            fontSize: 12,
-            fontWeight: 600,
-            padding: '6px 12px',
-            borderRadius: 6,
-            border: 'none',
-            backgroundColor: '#4A6354',
-            color: '#fff',
-            cursor: saving ? 'default' : 'pointer',
-            opacity: saving ? 0.6 : 1,
-          }}
-        >
+      {error && (
+        <p role="alert" className="text-xs font-bold text-[var(--sf-coral-deep)]">
+          {error}
+        </p>
+      )}
+      <div className="flex gap-2">
+        <button type="button" onClick={onSave} disabled={saving} className={COMPACT_SAVE}>
+          {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
           {saving ? 'Saving…' : 'Save'}
         </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={saving}
-          style={{
-            fontSize: 12,
-            padding: '6px 12px',
-            borderRadius: 6,
-            border: '1px solid #E2E8F0',
-            backgroundColor: '#fff',
-            color: '#64748B',
-            cursor: 'pointer',
-          }}
-        >
+        <button type="button" onClick={onCancel} disabled={saving} className={COMPACT_CANCEL}>
           Cancel
         </button>
       </div>
     </div>
   )
 }
+
+/* Garden styling for the compact (admin sheet) variant. Kept local so this shared file has no admin imports. */
+const COMPACT_INPUT =
+  'w-full min-h-11 rounded-[14px] bg-white px-3.5 py-2 text-sm font-semibold text-[var(--sf-ink)] ring-2 ring-[var(--sf-ink)]/10 transition focus:outline-none focus:ring-[var(--sf-sage)] disabled:opacity-60'
+const COMPACT_SAVE =
+  'inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[var(--sf-sage)] px-5 text-sm font-extrabold text-white shadow-[0_3px_0_0_var(--sf-sage-deep)] transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] active:translate-y-0.5 disabled:opacity-50 cursor-pointer'
+const COMPACT_CANCEL =
+  'inline-flex min-h-11 items-center rounded-full bg-white px-5 text-sm font-extrabold text-[var(--sf-ink)] ring-1 ring-[var(--sf-ink)]/10 transition hover:bg-[var(--sf-cream)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] disabled:opacity-50 cursor-pointer'

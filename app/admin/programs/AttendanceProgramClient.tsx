@@ -1,23 +1,15 @@
 'use client'
 
 import { useState, useRef, useEffect } from 'react'
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Search, Users, CalendarDays, TrendingUp, CreditCard } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Calendar as CalendarIcon } from 'lucide-react'
 import { getAdminAftercareForDate, getAdminFieldFridayForDate } from '@/app/actions/adminAttendance'
 import type { AdminAttendanceRow, AdminFieldFridayRow, AttendanceStats } from '@/app/actions/adminAttendance'
-import { cssColors as colors, cssShadows as shadows, radius } from '../design-system'
-import { Poppins } from 'next/font/google'
-
-const poppins = Poppins({ weight: ['300', '400', '600', '700', '900'], subsets: ['latin'] })
-
-const SUB_NAV = [
-  { label: 'Summer 2026', href: '/admin/programs/summer_26' },
-  { label: 'School Year 2026–2027', href: '/admin/programs/school_year_26_27' },
-  { label: 'Homeschool Drop-In', href: '/admin/programs/homeschool_drop_in' },
-  { label: 'Aftercare', href: '/admin/programs/aftercare' },
-  { label: 'Field Fun Fridays', href: '/admin/programs/field_friday' },
-]
+import { SearchField, StatTiles } from '../_garden/filters'
+import { StatusPill } from '../_garden/status'
+import { PersonAvatar } from '../_garden/avatar'
+import { IconButton } from '@/app/parent/_garden/fields'
+import { btnGhostSm } from '@/app/parent/_garden/ui'
+import { PROGRAM_LABELS, ProgramsShell } from './programParts'
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -78,63 +70,11 @@ function toDateStr(date: Date): string {
   return `${y}-${m}-${d}`
 }
 
-function getInitials(name: string | null): string {
-  if (!name) return '?'
-  const parts = name.trim().split(/\s+/)
-  if (parts.length === 1) return parts[0][0].toUpperCase()
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
-}
-
-const AVATAR_COLORS = [
-  '#4a7c59', '#6b9e7a', '#3d6b4e', '#527a62', '#7aab8a',
-  '#5c8f6e', '#436854', '#618f72', '#4e8060', '#3a5e49',
-]
-
-function avatarColor(studentId: string): string {
-  let hash = 0
-  for (let i = 0; i < studentId.length; i++) {
-    hash = (hash * 31 + studentId.charCodeAt(i)) & 0xfffffff
-  }
-  return AVATAR_COLORS[hash % AVATAR_COLORS.length]
-}
-
 function fmt12h(time: string): string {
   const [h, m] = time.split(':').map(Number)
   const ampm = h >= 12 ? 'PM' : 'AM'
   const h12 = h % 12 || 12
   return `${h12}:${String(m).padStart(2, '0')} ${ampm}`
-}
-
-interface StatCardProps {
-  icon: React.ReactNode
-  label: string
-  value: string | number
-  sub?: string
-}
-
-function StatCard({ icon, label, value, sub }: StatCardProps) {
-  return (
-    <div
-      className="flex items-start gap-3 p-4 rounded-xl"
-      style={{
-        backgroundColor: colors.surface,
-        border: `1px solid ${colors.border}`,
-        boxShadow: shadows.soft,
-      }}
-    >
-      <div
-        className="flex items-center justify-center shrink-0 rounded-lg"
-        style={{ width: 36, height: 36, backgroundColor: colors.accentLight, color: colors.accent }}
-      >
-        {icon}
-      </div>
-      <div>
-        <p className="text-xs font-medium" style={{ color: colors.textTertiary }}>{label}</p>
-        <p className={`text-xl font-bold mt-0.5 ${poppins.className}`} style={{ color: colors.mistyForest }}>{value}</p>
-        {sub && <p className="text-xs mt-0.5" style={{ color: colors.textSecondary }}>{sub}</p>}
-      </div>
-    </div>
-  )
 }
 
 interface Props {
@@ -145,7 +85,6 @@ interface Props {
 }
 
 export function AttendanceProgramClient({ program, initialDate, initialRows, stats }: Props) {
-  const pathname = usePathname()
   const isAftercare = program === 'aftercare'
   const todayRef = isAftercare ? getTodayWeekday() : getThisFriday()
 
@@ -192,144 +131,93 @@ export function AttendanceProgramClient({ program, initialDate, initialRows, sta
     : rows
 
   return (
-    <div className="flex min-h-full -mx-3 sm:-mx-4 lg:-mx-6">
-      {/* Sub-sidebar */}
-      <aside
-        className="w-44 shrink-0 sticky top-0 self-start flex flex-col pt-6 px-3"
-        style={{
-          backgroundColor: colors.warmLinen,
-          borderRight: `1px solid ${colors.border}`,
-          minHeight: '100vh',
-        }}
-      >
-        <p
-          className="text-xs font-semibold uppercase tracking-widest mb-3 px-2"
-          style={{ color: colors.textTertiary }}
-        >
-          Programs
-        </p>
-        <nav className="flex flex-col gap-1">
-          {SUB_NAV.map((item) => {
-            const active = pathname === item.href
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="px-3 py-2 rounded-lg text-sm font-medium transition-colors duration-150"
-                style={{
-                  backgroundColor: active ? colors.pastelSage : 'transparent',
-                  color: active ? colors.mistyForest : colors.textSecondary,
-                }}
-              >
-                {item.label}
-              </Link>
-            )
-          })}
-        </nav>
-      </aside>
-
-      {/* Main content */}
-      <div className="flex-1 px-8 py-6 overflow-y-auto">
+    <ProgramsShell title={PROGRAM_LABELS[program] ?? program}>
       {/* Stats row */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-        <StatCard
-          icon={<Users className="w-4 h-4" style={{ color: colors.accent }} />}
-          label="Total Enrolled"
-          value={stats.totalEnrolled}
-        />
-        <StatCard
-          icon={<CalendarDays className="w-4 h-4" style={{ color: colors.accent }} />}
-          label="Sessions Held"
-          value={stats.totalSessions}
-          sub={`${stats.avgPerSession} avg per session`}
-        />
-        <StatCard
-          icon={<TrendingUp className="w-4 h-4" style={{ color: colors.accent }} />}
-          label="Total Attendances"
-          value={stats.totalAttendances}
-          sub={`across all sessions`}
-        />
-        <StatCard
-          icon={<CreditCard className="w-4 h-4" style={{ color: colors.accent }} />}
-          label="Payment Rate"
-          value={`${stats.paidRate}%`}
-          sub={`${stats.paidAttendances} paid · ${stats.unpaidAttendances} unpaid`}
-        />
-      </div>
+      <StatTiles
+        label="Attendance stats"
+        tiles={[
+          { value: 'enrolled', label: 'Total Enrolled', count: stats.totalEnrolled, tint: 'mint' },
+          { value: 'sessions', label: 'Sessions Held', count: stats.totalSessions, tint: 'sky', hint: `${stats.avgPerSession} avg per session` },
+          { value: 'attendances', label: 'Total Attendances', count: stats.totalAttendances, tint: 'lav', hint: `across all sessions` },
+          { value: 'rate', label: 'Payment Rate', count: `${stats.paidRate}%`, tint: 'butter', hint: `${stats.paidAttendances} paid · ${stats.unpaidAttendances} unpaid` },
+        ]}
+      />
 
       {/* Date navigation */}
-      <div className="flex items-center gap-3 mb-5 flex-wrap">
-        <button
+      <div className="flex flex-wrap items-center gap-2">
+        <IconButton
+          label={isAftercare ? 'Previous day' : 'Previous Friday'}
           onClick={() => handleDateChange(isAftercare ? shiftWeekday(selectedDate, -1) : shiftFriday(selectedDate, -1))}
           disabled={loadingDate}
-          className="p-2 rounded-lg transition-colors disabled:opacity-40"
-          style={{ border: `1px solid ${colors.border}`, backgroundColor: colors.surface }}
         >
-          <ChevronLeft className="w-4 h-4" style={{ color: colors.textSecondary }} />
-        </button>
+          <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+        </IconButton>
 
         <div className="relative" ref={calRef}>
           <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded={calOpen}
             onClick={() => {
               const [y, m] = selectedDate.split('-').map(Number)
               setCalYear(y)
               setCalMonth(m - 1)
               setCalOpen((prev) => !prev)
             }}
-            className="flex items-center gap-1.5 text-sm font-semibold min-w-[140px] justify-center px-3 py-2 rounded-lg transition-colors"
-            style={{ color: colors.textPrimary }}
+            className="flex min-h-11 min-w-[150px] cursor-pointer items-center justify-center gap-1.5 rounded-full bg-white px-4 text-sm font-extrabold shadow-[0_3px_0_0_rgba(43,42,38,0.06)] ring-1 ring-[var(--sf-ink)]/[0.08] transition hover:bg-[var(--sf-cream)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)]"
           >
             {formatDateLabel(selectedDate)}
             {isToday && (
-              <span
-                className="ml-1 text-xs font-medium px-2 py-0.5 rounded-full"
-                style={{ color: colors.accent, backgroundColor: colors.accentLight }}
-              >
+              <span className="ml-1 rounded-full bg-[var(--sf-mint)] px-2 py-0.5 text-xs font-bold text-[var(--sf-sage-deep)]">
                 {isAftercare ? 'Today' : 'This Friday'}
               </span>
             )}
-            <CalendarIcon className="w-3.5 h-3.5 ml-0.5 flex-shrink-0" style={{ color: colors.textTertiary }} />
+            <CalendarIcon className="ml-0.5 h-4 w-4 shrink-0 text-[var(--sf-soft)]" aria-hidden="true" />
           </button>
 
           {calOpen && (
             <div
-              className="absolute top-full left-1/2 -translate-x-1/2 mt-2 z-50 rounded-xl border p-3 w-64"
-              style={{ backgroundColor: colors.surface, borderColor: colors.border, boxShadow: shadows.medium }}
+              role="dialog"
+              aria-label="Pick a date"
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  e.stopPropagation()
+                  setCalOpen(false)
+                }
+              }}
+              className="absolute left-0 top-full z-50 mt-2 w-[272px] rounded-[22px] bg-white p-3 shadow-[0_18px_40px_-18px_rgba(43,42,38,0.35)] ring-1 ring-[var(--sf-ink)]/[0.08] sm:left-1/2 sm:-translate-x-1/2"
             >
-              <div className="flex items-center justify-between mb-3">
-                <button
+              <div className="mb-2 flex items-center justify-between">
+                <IconButton
+                  label="Previous month"
                   onClick={() => {
                     if (calMonth === 0) { setCalMonth(11); setCalYear((y) => y - 1) }
                     else setCalMonth((m) => m - 1)
                   }}
-                  className="p-1 rounded-lg transition-colors"
-                  style={{ color: colors.textTertiary }}
                 >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <span className="text-sm font-semibold" style={{ color: colors.textPrimary }}>
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                </IconButton>
+                <span className="text-sm font-extrabold">
                   {MONTH_NAMES[calMonth]} {calYear}
                 </span>
-                <button
+                <IconButton
+                  label="Next month"
                   onClick={() => {
                     if (calMonth === 11) { setCalMonth(0); setCalYear((y) => y + 1) }
                     else setCalMonth((m) => m + 1)
                   }}
-                  className="p-1 rounded-lg transition-colors"
-                  style={{ color: colors.textTertiary }}
                 >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </IconButton>
               </div>
 
-              <div className="grid grid-cols-7 mb-1">
+              <div className="mb-1 grid grid-cols-7" aria-hidden="true">
                 {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((label, i) => {
                   const highlight = isAftercare ? i < 5 : i === 4
                   return (
                     <div
                       key={i}
-                      className="text-center text-xs font-semibold py-1"
-                      style={{ color: highlight ? colors.accent : colors.textTertiary }}
+                      className={`py-1 text-center text-xs font-extrabold ${highlight ? 'text-[var(--sf-sage-deep)]' : 'text-[var(--sf-soft)]/60'}`}
                     >
                       {label}
                     </div>
@@ -349,18 +237,22 @@ export function AttendanceProgramClient({ program, initialDate, initialRows, sta
                   return (
                     <button
                       key={dateStr}
+                      type="button"
                       disabled={disabled}
+                      aria-pressed={isSel}
+                      aria-label={formatDateLabel(dateStr)}
                       onClick={() => { handleDateChange(dateStr); setCalOpen(false) }}
-                      className="relative flex items-center justify-center w-full aspect-square rounded-lg text-xs font-medium transition-colors"
-                      style={{
-                        backgroundColor: isSel ? colors.accent : undefined,
-                        color: disabled ? colors.border : isSel ? 'white' : colors.textPrimary,
-                        cursor: disabled ? 'not-allowed' : 'pointer',
-                      }}
+                      className={`relative flex aspect-square w-full items-center justify-center rounded-full text-xs font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] ${
+                        isSel
+                          ? 'bg-[var(--sf-sage-deep)] text-white'
+                          : disabled
+                            ? 'cursor-not-allowed text-[var(--sf-ink)]/20'
+                            : 'cursor-pointer hover:bg-[var(--sf-mint)]'
+                      }`}
                     >
                       {d.getDate()}
                       {isTod && !isSel && (
-                        <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full" style={{ backgroundColor: colors.accent }} />
+                        <span className="absolute bottom-1 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-[var(--sf-sage-deep)]" aria-hidden="true" />
                       )}
                     </button>
                   )
@@ -370,186 +262,115 @@ export function AttendanceProgramClient({ program, initialDate, initialRows, sta
           )}
         </div>
 
-        <button
+        <IconButton
+          label={isAftercare ? 'Next day' : 'Next Friday'}
           onClick={() => handleDateChange(isAftercare ? shiftWeekday(selectedDate, 1) : shiftFriday(selectedDate, 1))}
           disabled={loadingDate}
-          className="p-2 rounded-lg transition-colors disabled:opacity-40"
-          style={{ border: `1px solid ${colors.border}`, backgroundColor: colors.surface }}
         >
-          <ChevronRight className="w-4 h-4" style={{ color: colors.textSecondary }} />
-        </button>
+          <ChevronRight className="h-5 w-5" aria-hidden="true" />
+        </IconButton>
 
         {!isToday && (
-          <button
-            onClick={() => handleDateChange(todayRef)}
-            disabled={loadingDate}
-            className="text-xs font-medium px-3 py-1.5 rounded-lg transition-colors disabled:opacity-40"
-            style={{ color: colors.accent, border: `1px solid ${colors.accentLight}`, backgroundColor: colors.accentLight }}
-          >
+          <button type="button" onClick={() => handleDateChange(todayRef)} disabled={loadingDate} className={btnGhostSm}>
             {isAftercare ? 'Today' : 'This Friday'}
           </button>
         )}
 
-        <div className="relative ml-auto">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 pointer-events-none" style={{ color: colors.textTertiary }} />
-          <input
-            type="text"
-            placeholder="Search students…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-8 pr-3 py-2 text-sm rounded-lg border transition-colors w-56 focus:outline-none"
-            style={{
-              borderColor: colors.border,
-              backgroundColor: colors.surface,
-              color: colors.textPrimary,
-            }}
-          />
+        <div className="w-full sm:ml-auto sm:w-64">
+          <SearchField value={search} onChange={setSearch} placeholder="Search students…" label="Search students" />
         </div>
       </div>
 
       {/* Today summary strip */}
-      <div className="flex items-center gap-4 mb-4 px-1">
-        <p className="text-sm font-medium" style={{ color: colors.textSecondary }}>
+      <div className="flex flex-wrap items-center gap-2 px-1">
+        <p className="mr-1 text-sm font-bold text-[var(--sf-soft)]" aria-live="polite">
           {attendingCount} of {rows.length} attending today
         </p>
         {attendingCount > 0 && (
           <>
-            <span
-              className="text-xs font-medium px-2.5 py-1 rounded-full"
-              style={{ color: colors.accent, backgroundColor: colors.accentLight }}
-            >
-              {paidTodayCount} paid
-            </span>
+            <StatusPill tint="mint" size="xs">{paidTodayCount} paid</StatusPill>
             {unpaidTodayCount > 0 && (
-              <span
-                className="text-xs font-medium px-2.5 py-1 rounded-full"
-                style={{ color: '#b45309', backgroundColor: '#fef3c7' }}
-              >
-                {unpaidTodayCount} unpaid but attending
-              </span>
+              <StatusPill tint="butter" size="xs">{unpaidTodayCount} unpaid but attending</StatusPill>
             )}
           </>
         )}
       </div>
 
       {/* Student rows */}
-      <div className="divide-y" style={{ borderColor: colors.border, borderTop: `1px solid ${colors.border}` }}>
+      <div className="overflow-hidden rounded-[24px] bg-white shadow-[0_4px_0_0_rgba(43,42,38,0.06)] ring-1 ring-[var(--sf-ink)]/[0.06]" aria-busy={loadingDate || undefined}>
         {/* Skeleton */}
         {loadingDate && (
-          <>
+          <ul className="divide-y divide-[var(--sf-ink)]/[0.06]" aria-label="Loading">
             {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="flex items-center gap-3 px-5 py-3.5">
-                <div className="w-8 h-8 rounded-full animate-pulse flex-shrink-0" style={{ backgroundColor: colors.border }} />
+              <li key={i} className="flex items-center gap-3 px-4 py-3.5 sm:px-5">
+                <div className="h-8 w-8 shrink-0 animate-pulse rounded-full bg-[var(--sf-ink)]/[0.08]" />
                 <div className="flex-1 space-y-1.5">
-                  <div className="h-4 rounded animate-pulse w-32" style={{ backgroundColor: colors.border }} />
-                  <div className="h-3 rounded animate-pulse w-20" style={{ backgroundColor: colors.border }} />
+                  <div className="h-4 w-32 animate-pulse rounded-full bg-[var(--sf-ink)]/[0.08]" />
+                  <div className="h-3 w-20 animate-pulse rounded-full bg-[var(--sf-ink)]/[0.06]" />
                 </div>
-                <div className="h-6 rounded-full animate-pulse w-16" style={{ backgroundColor: colors.border }} />
-              </div>
+                <div className="h-6 w-16 animate-pulse rounded-full bg-[var(--sf-ink)]/[0.08]" />
+              </li>
             ))}
-          </>
+          </ul>
         )}
 
         {/* Empty */}
         {!loadingDate && filteredRows.length === 0 && (
-          <div className="px-5 py-12 text-center text-sm" style={{ color: colors.textTertiary }}>
+          <p className="px-5 py-12 text-center text-sm font-semibold text-[var(--sf-soft)]">
             {search.trim() ? `No students match "${search}".` : 'No enrolled students found.'}
-          </div>
+          </p>
         )}
 
         {/* Rows */}
         {!loadingDate && filteredRows.length > 0 && (
-          <>
+          <ul className="divide-y divide-[var(--sf-ink)]/[0.06]" aria-label="Students">
             {filteredRows.map((row) => {
               const isChecked = row.record !== null
               const pickupTime = isAftercare ? (row as AdminAttendanceRow).record?.pickup_time : undefined
 
               return (
-                <div
-                  key={row.student_id}
-                  className="flex items-center gap-3 px-5 py-3"
-                  style={{ transition: 'background-color 0.1s' }}
-                >
-                  {/* Avatar */}
-                  {row.profile_image_url ? (
-                    <img
-                      src={row.profile_image_url}
-                      alt={row.name ?? ''}
-                      className="w-8 h-8 rounded-full object-cover flex-shrink-0"
-                    />
-                  ) : (
-                    <div
-                      className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-semibold flex-shrink-0"
-                      style={{ backgroundColor: avatarColor(row.student_id) }}
-                    >
-                      {getInitials(row.name)}
-                    </div>
-                  )}
+                <li key={row.student_id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+                  <PersonAvatar id={row.student_id} name={row.name ?? '?'} src={row.profile_image_url} />
 
                   {/* Name + grade */}
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate" style={{ color: colors.textPrimary }}>{row.name ?? '—'}</p>
-                    {row.grade && (
-                      <p className="text-xs truncate" style={{ color: colors.textTertiary }}>{row.grade}</p>
-                    )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-extrabold">{row.name ?? '—'}</p>
+                    {row.grade && <p className="truncate text-xs font-semibold text-[var(--sf-soft)]">{row.grade}</p>}
                   </div>
 
                   {/* Badges */}
-                  <div className="flex items-center gap-2 flex-shrink-0">
+                  <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5 sm:gap-2">
                     {isAftercare && pickupTime && (
-                      <span
-                        className="text-xs font-medium px-2.5 py-1 rounded-full"
-                        style={{ color: colors.accent, backgroundColor: colors.accentLight }}
-                      >
-                        {fmt12h(pickupTime)}
-                      </span>
+                      <StatusPill tint="sky" size="xs" className="whitespace-nowrap">{fmt12h(pickupTime)}</StatusPill>
                     )}
 
                     {row.hasEnrollment ? (
-                      <span
-                        className="text-xs font-medium px-2.5 py-1 rounded-full"
-                        style={{ color: colors.accent, backgroundColor: colors.accentLight }}
-                      >
-                        Paid
-                      </span>
+                      <StatusPill tint="mint" size="xs">Paid</StatusPill>
                     ) : isChecked ? (
-                      <span
-                        className="text-xs font-medium px-2.5 py-1 rounded-full"
-                        style={{ color: '#b45309', backgroundColor: '#fef3c7' }}
-                      >
-                        Unpaid
-                      </span>
+                      <StatusPill tint="butter" size="xs">Unpaid</StatusPill>
                     ) : (
-                      <span
-                        className="text-xs font-medium px-2.5 py-1 rounded-full"
-                        style={{ color: colors.textTertiary, backgroundColor: colors.warmLinen }}
-                      >
+                      <span className="whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold text-[var(--sf-soft)] ring-1 ring-[var(--sf-ink)]/10">
                         Not paid
                       </span>
                     )}
 
                     {/* Attended indicator (read-only) */}
-                    <div
-                      className="w-5 h-5 rounded-full border-2 flex items-center justify-center"
-                      style={{
-                        backgroundColor: isChecked ? colors.accent : 'transparent',
-                        borderColor: isChecked ? colors.accent : colors.border,
-                      }}
+                    <span
+                      role="img"
+                      aria-label={isChecked ? 'Attended' : 'Not attended'}
+                      className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${
+                        isChecked ? 'border-[var(--sf-sage-deep)] bg-[var(--sf-sage-deep)] text-white' : 'border-[var(--sf-ink)]/15'
+                      }`}
                     >
-                      {isChecked && (
-                        <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 12 12" stroke="currentColor" strokeWidth={2.5}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M2 6l3 3 5-5" />
-                        </svg>
-                      )}
-                    </div>
+                      {isChecked && <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />}
+                    </span>
                   </div>
-                </div>
+                </li>
               )
             })}
-          </>
+          </ul>
         )}
       </div>
-      </div>
-    </div>
+    </ProgramsShell>
   )
 }

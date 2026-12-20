@@ -1,10 +1,17 @@
 'use client'
 
-import React, { useState, useTransition, useEffect, useMemo } from 'react'
-import { createPortal } from 'react-dom'
-import { ChevronDown, ChevronRight, Pencil, Check, X, Plus, Trash2, FileText } from 'lucide-react'
-import { Table, TableRow, TableCell } from '../components/Table'
-import { cssColors as colors } from '../design-system'
+import { useState, useTransition, useEffect, useMemo } from 'react'
+import { ChevronDown, ChevronRight, Check, X, Plus, FileText } from 'lucide-react'
+import AdminSheet, { AdminConfirm } from '../_garden/AdminSheet'
+import { DataTable, type DataColumn } from '../_garden/table'
+import { FilterChips } from '../_garden/filters'
+import { StatusPill } from '../_garden/status'
+import { PersonAvatar } from '../_garden/avatar'
+import { useNotify } from '../_garden/feedback'
+import { Segmented } from '@/app/parent/_garden/tabs'
+import { EmptyState } from '@/app/parent/_garden/states'
+import { IconButton, PencilIcon, SelectField, TextField, TrashIcon, inputCls } from '@/app/parent/_garden/fields'
+import { Spinner, btnGhostSm, btnInkSm, btnSheetPrimary } from '@/app/parent/_garden/ui'
 import { getClockSessionsForDate, getClockSessionsForRange, updateClockSession, createClockSessionForTeacher, deleteClockSession } from '@/app/actions/timeclock'
 import type { ClockSessionWithTeacher } from '@/app/actions/timeclock'
 import {
@@ -81,6 +88,8 @@ export function ClockSessionsTab({ initialSessions, initialDate, teachers }: Pro
 
   // Delete state
   const [deletePending, startDeleteTransition] = useTransition()
+  const [pendingDelete, setPendingDelete] = useState<ClockSessionWithTeacher | null>(null)
+  const notify = useNotify()
 
   // Add session state
   const [showAddModal, setShowAddModal] = useState(false)
@@ -173,46 +182,38 @@ export function ClockSessionsTab({ initialSessions, initialDate, teachers }: Pro
 
   function renderDaySessionPanel(day: DayClockSummary) {
     return (
-      <div
-        className="rounded-lg overflow-hidden tabular-nums"
-        style={{ border: `1px solid ${colors.border}`, background: colors.surface }}
-      >
-        <table className="w-full">
+      <div className="overflow-x-auto rounded-[16px] bg-white tabular-nums ring-1 ring-[var(--sf-ink)]/[0.08]">
+        <table className="w-full min-w-[340px] table-fixed text-left text-[13px]">
+          <colgroup>
+            <col className="w-[84px]" />
+            <col className="w-[92px]" />
+            <col className="w-[84px]" />
+            <col />
+          </colgroup>
           <thead>
-            <tr style={{ borderBottom: `1px solid ${colors.border}` }}>
+            <tr className="border-b border-[var(--sf-ink)]/[0.06]">
               {['In', 'Out', 'Duration', 'Note'].map((label) => (
-                <th
-                  key={label}
-                  className="px-3 py-1.5 text-left text-[10px] font-semibold uppercase tracking-wide"
-                  style={{ color: colors.textTertiary }}
-                >
+                <th key={label} scope="col" className="px-3 py-2 text-xs font-extrabold text-[var(--sf-soft)]">
                   {label}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-[var(--sf-ink)]/[0.06]">
             {day.sessions.map((session, idx) => (
-              <tr key={idx} style={{ borderBottom: idx < day.sessions.length - 1 ? `1px solid ${colors.border}` : undefined }}>
-                <td className="px-3 py-1.5 text-xs" style={{ color: colors.textPrimary }}>
-                  {fmtTime(session.clock_in_at)}
-                </td>
-                <td className="px-3 py-1.5 text-xs">
+              <tr key={idx}>
+                <td className="whitespace-nowrap px-3 py-2 font-semibold">{fmtTime(session.clock_in_at)}</td>
+                <td className="whitespace-nowrap px-3 py-2">
                   {session.clock_out_at ? (
-                    <span style={{ color: colors.textPrimary }}>{fmtTime(session.clock_out_at)}</span>
+                    <span className="font-semibold">{fmtTime(session.clock_out_at)}</span>
                   ) : (
-                    <span
-                      className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold border"
-                      style={{ color: colors.success, backgroundColor: colors.successBg, borderColor: colors.successBorder }}
-                    >
-                      Active
-                    </span>
+                    <StatusPill tint="mint" size="xs">Active</StatusPill>
                   )}
                 </td>
-                <td className="px-3 py-1.5 text-xs" style={{ color: colors.textSecondary }}>
+                <td className="whitespace-nowrap px-3 py-2 text-[var(--sf-soft)]">
                   {fmtDuration(session.clock_in_at, session.clock_out_at)}
                 </td>
-                <td className="px-3 py-1.5 text-xs" style={{ color: session.note ? colors.textPrimary : colors.textTertiary }}>
+                <td className={`px-3 py-2 ${session.note ? '' : 'text-[var(--sf-soft)]'}`}>
                   {session.note || '—'}
                 </td>
               </tr>
@@ -248,6 +249,11 @@ export function ClockSessionsTab({ initialSessions, initialDate, teachers }: Pro
     const newClockOut = editClockOut ? buildISO(s.clock_in_at, editClockOut) : null
     startEditTransition(async () => {
       const result = await updateClockSession(s.id, newClockIn, newClockOut)
+      notify(result, {
+        success: `Times updated · ${s.full_name ?? 'Employee'}`,
+        error: `Couldn't update times · ${s.full_name ?? 'Employee'}`,
+        retry: () => saveEdit(s),
+      })
       if (result.error) {
         setEditError(result.error)
         return
@@ -260,14 +266,18 @@ export function ClockSessionsTab({ initialSessions, initialDate, teachers }: Pro
   }
 
   function handleDelete(s: ClockSessionWithTeacher) {
-    const name = s.full_name ?? 'this employee'
-    const message = s.clock_out_at
-      ? `Delete this session for ${name}?`
-      : `Delete this active session for ${name}? They will appear clocked out.`
-    if (!window.confirm(message)) return
+    setPendingDelete(s)
+  }
 
+  function runDelete(s: ClockSessionWithTeacher) {
     startDeleteTransition(async () => {
       const result = await deleteClockSession(s.id)
+      notify(result, {
+        success: `Session deleted · ${s.full_name ?? 'Employee'}`,
+        error: `Couldn't delete session · ${s.full_name ?? 'Employee'}`,
+        retry: () => runDelete(s),
+      })
+      setPendingDelete(null)
       if (result.error) {
         setEditError(result.error)
         return
@@ -294,6 +304,12 @@ export function ClockSessionsTab({ initialSessions, initialDate, teachers }: Pro
     const clockOutISO = addClockOut ? new Date(`${addDate}T${addClockOut}:00`).toISOString() : null
     startAddTransition(async () => {
       const result = await createClockSessionForTeacher(addTeacherId, clockInISO, clockOutISO, addNote || null)
+      const addName = teachers.find((t) => t.id === addTeacherId)?.full_name ?? 'Employee'
+      notify(result, {
+        success: `Session added · ${addName}`,
+        error: `Couldn't add session · ${addName}`,
+        retry: submitAddSession,
+      })
       if (result.error) { setAddError(result.error); return }
       setShowAddModal(false)
       const refreshed = await getClockSessionsForDate(selectedDate)
@@ -301,538 +317,403 @@ export function ClockSessionsTab({ initialSessions, initialDate, teachers }: Pro
     })
   }
 
-  const inputStyle = {
-    background: colors.surface,
-    border: `1px solid ${colors.border}`,
-    color: colors.textPrimary,
-    colorScheme: 'dark' as const,
-  }
-
-  const modeBtn = (active: boolean) => ({
-    padding: '4px 10px',
-    borderRadius: '6px',
-    fontSize: '11px',
-    fontWeight: active ? 600 : 400,
-    cursor: 'pointer',
-    border: 'none',
-    background: active ? colors.accentLight : 'transparent',
-    color: active ? colors.accent : colors.textSecondary,
-    transition: 'all 0.15s',
-  })
-
-  const quickBtn = (active: boolean) => ({
-    padding: '3px 10px',
-    borderRadius: '6px',
-    fontSize: '11px',
-    fontWeight: 500,
-    cursor: 'pointer',
-    border: `1px solid ${active ? colors.accent : colors.border}`,
-    background: active ? colors.accentLight : 'transparent',
-    color: active ? colors.accent : colors.textSecondary,
-    transition: 'all 0.15s',
-  })
-
   const thisWeekStart = getMondayOfCurrentWeek()
   const todayStr = getTodayStr()
   const lastWeek = getLastWeekRange()
   const isThisWeek = rangeStart === thisWeekStart && rangeEnd === todayStr
   const isLastWeek = rangeStart === lastWeek.start && rangeEnd === lastWeek.end
 
-  const cellBase: React.CSSProperties = {
-    padding: '6px 12px',
-    fontSize: '11px',
-    borderBottom: `1px solid ${colors.border}`,
-    whiteSpace: 'nowrap' as const,
+  const compactInput = `${inputCls} !min-h-10 !rounded-[14px] !px-3 !py-2 !text-sm`
+
+  const activePill = (label: string = 'Active') => (
+    <StatusPill tint="mint" size="xs" className="whitespace-nowrap">{label}</StatusPill>
+  )
+
+  const timeInput = (value: string, onChange: (v: string) => void, label: string) => (
+    <input
+      type="time"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      aria-label={label}
+      className={`${compactInput} !w-[124px]`}
+    />
+  )
+
+  const sessionActions = (s: ClockSessionWithTeacher) => {
+    const name = s.full_name ?? 'employee'
+    return editingId === s.id ? (
+      <span className="flex items-center gap-0.5" data-row-stop>
+        <IconButton label={`Save · ${name}`} onClick={() => saveEdit(s)} busy={editPending}>
+          <Check className="h-4 w-4" aria-hidden="true" />
+        </IconButton>
+        <IconButton label={`Cancel · ${name}`} onClick={cancelEdit} disabled={editPending}>
+          <X className="h-4 w-4" aria-hidden="true" />
+        </IconButton>
+      </span>
+    ) : (
+      <span className="flex items-center gap-0.5" data-row-stop>
+        <IconButton label={`Edit times · ${name}`} onClick={() => startEdit(s)} disabled={editingId !== null || deletePending}>
+          <PencilIcon />
+        </IconButton>
+        <IconButton label={`Delete session · ${name}`} tone="coral" onClick={() => handleDelete(s)} disabled={editingId !== null || deletePending}>
+          <TrashIcon />
+        </IconButton>
+      </span>
+    )
   }
 
+  const sessionColumns: DataColumn<ClockSessionWithTeacher>[] = [
+    {
+      key: 'teacher',
+      label: 'Teacher',
+      render: (s) => (
+        <span className="flex min-w-0 items-center gap-2.5">
+          <PersonAvatar id={s.teacher_id} name={s.full_name ?? '?'} src={s.profile_image_url} />
+          <span className="truncate font-bold">{s.full_name ?? '—'}</span>
+        </span>
+      ),
+    },
+    {
+      key: 'in',
+      label: 'Clock In',
+      width: '150px',
+      render: (s) => editingId === s.id
+        ? <span data-row-stop>{timeInput(editClockIn, setEditClockIn, `Clock In · ${s.full_name ?? ''}`)}</span>
+        : <span className="tabular-nums">{fmtTime(s.clock_in_at)}</span>,
+    },
+    {
+      key: 'out',
+      label: 'Clock Out',
+      width: '150px',
+      render: (s) => editingId === s.id
+        ? <span data-row-stop>{timeInput(editClockOut, setEditClockOut, `Clock Out · ${s.full_name ?? ''}`)}</span>
+        : s.clock_out_at ? <span className="tabular-nums">{fmtTime(s.clock_out_at)}</span> : activePill(),
+    },
+    {
+      key: 'duration',
+      label: 'Duration',
+      width: '110px',
+      render: (s) => <span className="tabular-nums text-[var(--sf-soft)]">{editingId === s.id ? '—' : fmtDuration(s.clock_in_at, s.clock_out_at)}</span>,
+    },
+    {
+      key: 'note',
+      label: 'Note',
+      width: '22%',
+      render: (s) => <span className={s.note ? '' : 'text-[var(--sf-soft)]'}>{s.note || '—'}</span>,
+    },
+    { key: 'actions', label: 'Actions', hideLabel: true, width: '110px', render: sessionActions },
+  ]
+
+  const summaryGrid = 'md:grid-cols-[minmax(0,1fr)_120px_150px_110px_120px]'
+
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       {/* Header row with mode toggle */}
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         {mode === 'day' ? (
-          <p className="text-xs" style={{ color: colors.textSecondary }}>
+          <p className="text-sm font-semibold text-[var(--sf-soft)]">
             {sessions.length} session{sessions.length !== 1 ? 's' : ''} &middot; {uniqueTeachers} teacher{uniqueTeachers !== 1 ? 's' : ''} &middot; {totalStr} total
           </p>
         ) : (
-          <p className="text-xs" style={{ color: colors.textSecondary }}>
+          <p className="text-sm font-semibold text-[var(--sf-soft)]">
             {rangeTotalSessions} session{rangeTotalSessions !== 1 ? 's' : ''} &middot; {rangeUniqueTeachers} teacher{rangeUniqueTeachers !== 1 ? 's' : ''} &middot; {fmtMins(rangeTotalMins)} total
           </p>
         )}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           {mode === 'day' && (
             <>
               <input
                 type="date"
                 value={selectedDate}
                 onChange={(e) => handleDateChange(e.target.value)}
-                className="px-2.5 py-1 rounded-lg text-xs focus:outline-none focus:ring-1"
-                style={inputStyle}
+                aria-label="Date"
+                className={`${compactInput} !w-auto`}
               />
-              <button
-                onClick={openAddModal}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors"
-                style={{ background: colors.accentLight, color: colors.accent, border: `1px solid ${colors.accent}22` }}
-              >
-                <Plus className="w-3 h-3" />
+              <button type="button" onClick={openAddModal} className={btnInkSm}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
                 Add Session
               </button>
             </>
           )}
-          <div className="flex gap-0.5 p-0.5 rounded-lg" style={{ background: colors.elevated, border: `1px solid ${colors.border}` }}>
-            <button style={modeBtn(mode === 'day')} onClick={() => setMode('day')}>Day</button>
-            <button style={modeBtn(mode === 'summary')} onClick={() => setMode('summary')}>Summary</button>
-          </div>
+          <Segmented
+            label="Clock sessions view"
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: 'day', label: 'Day' },
+              { value: 'summary', label: 'Summary' },
+            ]}
+          />
         </div>
       </div>
 
       {/* Day mode */}
       {mode === 'day' && (
         sessions.length === 0 ? (
-          <p className="text-sm text-center py-12" style={{ color: colors.textTertiary }}>
-            {isDayPending ? 'Loading…' : 'No sessions found for this date.'}
-          </p>
+          <EmptyState emoji="⏱️" title={isDayPending ? 'Loading…' : 'No sessions found for this date.'} />
         ) : (
-          <div style={{ opacity: isDayPending ? 0.5 : 1, transition: 'opacity 0.15s' }}>
+          <div className={`flex flex-col gap-2 transition-opacity ${isDayPending ? 'opacity-50' : ''}`} aria-busy={isDayPending || undefined}>
             {editError && (
-              <p className="text-xs mb-2 px-1" style={{ color: colors.error }}>{editError}</p>
+              <p role="alert" className="px-1 text-sm font-bold text-[var(--sf-coral-deep)]">{editError}</p>
             )}
-            <Table headers={['Teacher', 'Clock In', 'Clock Out', 'Duration', 'Note', '']}>
-              {sessions.map((s, i) => {
-                const isEditing = editingId === s.id
-                return (
-                  <TableRow key={s.id} index={i}>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        {s.profile_image_url ? (
-                          <img
-                            src={s.profile_image_url}
-                            alt={s.full_name ?? ''}
-                            className="rounded-full object-cover shrink-0"
-                            style={{ width: 28, height: 28 }}
-                          />
-                        ) : (
-                          <div
-                            className="rounded-full flex items-center justify-center shrink-0 text-[10px] font-semibold"
-                            style={{ width: 28, height: 28, background: colors.accentLight, color: colors.accent }}
-                          >
-                            {(s.full_name ?? '?').charAt(0).toUpperCase()}
-                          </div>
-                        )}
-                        <span style={{ color: colors.textPrimary, fontWeight: 500 }}>
-                          {s.full_name ?? '—'}
-                        </span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      {isEditing ? (
-                        <input
-                          type="time"
-                          value={editClockIn}
-                          onChange={(e) => setEditClockIn(e.target.value)}
-                          className="px-2 py-0.5 rounded text-xs focus:outline-none focus:ring-1"
-                          style={inputStyle}
-                        />
-                      ) : (
-                        fmtTime(s.clock_in_at)
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {isEditing ? (
-                        <input
-                          type="time"
-                          value={editClockOut}
-                          onChange={(e) => setEditClockOut(e.target.value)}
-                          className="px-2 py-0.5 rounded text-xs focus:outline-none focus:ring-1"
-                          style={inputStyle}
-                        />
-                      ) : s.clock_out_at ? (
-                        fmtTime(s.clock_out_at)
-                      ) : (
-                        <span
-                          className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border"
-                          style={{ color: colors.success, backgroundColor: colors.successBg, borderColor: colors.successBorder }}
-                        >
-                          Active
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {isEditing ? '—' : fmtDuration(s.clock_in_at, s.clock_out_at)}
-                    </TableCell>
-                    <TableCell style={{ color: s.note ? colors.textPrimary : colors.textTertiary }}>
-                      {s.note || '—'}
-                    </TableCell>
-                    <TableCell>
-                      {isEditing ? (
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            onClick={() => saveEdit(s)}
-                            disabled={editPending}
-                            className="flex items-center justify-center rounded p-1 transition-colors"
-                            style={{ color: colors.success, background: colors.successBg, border: `1px solid ${colors.successBorder}` }}
-                            title="Save"
-                          >
-                            <Check className="w-3 h-3" />
-                          </button>
-                          <button
-                            onClick={cancelEdit}
-                            disabled={editPending}
-                            className="flex items-center justify-center rounded p-1 transition-colors"
-                            style={{ color: colors.textSecondary, background: colors.elevated, border: `1px solid ${colors.border}` }}
-                            title="Cancel"
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-1">
-                          <button
-                            onClick={() => startEdit(s)}
-                            disabled={editingId !== null || deletePending}
-                            className="flex items-center justify-center rounded p-1 transition-colors"
-                            style={{ color: colors.textTertiary, background: 'transparent', border: `1px solid transparent` }}
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.color = colors.textSecondary
-                              e.currentTarget.style.borderColor = colors.border
-                              e.currentTarget.style.background = colors.elevated
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.color = colors.textTertiary
-                              e.currentTarget.style.borderColor = 'transparent'
-                              e.currentTarget.style.background = 'transparent'
-                            }}
-                            title="Edit times"
-                          >
-                            <Pencil className="w-3 h-3" />
-                          </button>
-                          <button
-                            onClick={() => handleDelete(s)}
-                            disabled={editingId !== null || deletePending}
-                            className="flex items-center justify-center rounded p-1 transition-colors"
-                            style={{ color: colors.error, background: 'transparent', border: `1px solid transparent` }}
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.background = colors.errorBg
-                              e.currentTarget.style.borderColor = colors.errorBorder
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.background = 'transparent'
-                              e.currentTarget.style.borderColor = 'transparent'
-                            }}
-                            title="Delete session"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                          </button>
-                        </div>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-            </Table>
+            <DataTable
+              caption="Clock sessions"
+              columns={sessionColumns}
+              rows={sessions}
+              rowKey={(s) => s.id}
+              rowLabel={(s) => s.full_name ?? '—'}
+              cardsBelow="lg"
+              renderCard={(s) => (
+                <span className="flex min-w-0 flex-col gap-2">
+                  <span className="flex min-w-0 items-center justify-between gap-2">
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <PersonAvatar id={s.teacher_id} name={s.full_name ?? '?'} src={s.profile_image_url} />
+                      <span className="truncate text-[15px] font-extrabold">{s.full_name ?? '—'}</span>
+                    </span>
+                    {sessionActions(s)}
+                  </span>
+                  {editingId === s.id ? (
+                    <span className="flex flex-wrap items-center gap-2" data-row-stop>
+                      {timeInput(editClockIn, setEditClockIn, `Clock In · ${s.full_name ?? ''}`)}
+                      <span className="text-sm text-[var(--sf-soft)]">→</span>
+                      {timeInput(editClockOut, setEditClockOut, `Clock Out · ${s.full_name ?? ''}`)}
+                    </span>
+                  ) : (
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold">
+                      <span className="tabular-nums">{fmtTime(s.clock_in_at)}</span>
+                      <span className="text-[var(--sf-soft)]">→</span>
+                      {s.clock_out_at ? <span className="tabular-nums">{fmtTime(s.clock_out_at)}</span> : activePill()}
+                      <span className="tabular-nums text-[var(--sf-soft)]">· {fmtDuration(s.clock_in_at, s.clock_out_at)}</span>
+                    </span>
+                  )}
+                  {s.note ? <span className="text-sm text-[var(--sf-soft)]">{s.note}</span> : null}
+                </span>
+              )}
+            />
           </div>
         )
       )}
 
-      {/* Add session modal */}
-      {showAddModal && createPortal(
-        <div
-          style={{ position: 'fixed', inset: 0, zIndex: 60, backgroundColor: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-          onClick={() => setShowAddModal(false)}
-        >
-          <div
-            style={{ backgroundColor: colors.surface, border: `1px solid ${colors.border}`, borderRadius: 16, padding: 24, width: 360, boxShadow: '0 8px 32px rgba(0,0,0,0.6)' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-sm font-semibold" style={{ color: colors.textPrimary }}>Add Time Session</span>
-              <button onClick={() => setShowAddModal(false)} style={{ color: colors.textTertiary, background: 'none', border: 'none', cursor: 'pointer', padding: 2 }}>
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="space-y-3">
-              <div>
-                <label className="block text-xs mb-1" style={{ color: colors.textSecondary }}>Employee</label>
-                <select
-                  value={addTeacherId}
-                  onChange={(e) => setAddTeacherId(e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded-lg text-xs focus:outline-none focus:ring-1"
-                  style={{ ...inputStyle, width: '100%' }}
-                >
-                  <option value="">Select employee…</option>
-                  {[...teachers].sort((a, b) => (a.full_name ?? '').localeCompare(b.full_name ?? '')).map((t) => (
-                    <option key={t.id} value={t.id}>{t.full_name ?? t.id}</option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs mb-1" style={{ color: colors.textSecondary }}>Date</label>
-                <input
-                  type="date"
-                  value={addDate}
-                  onChange={(e) => setAddDate(e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded-lg text-xs focus:outline-none focus:ring-1"
-                  style={{ ...inputStyle, width: '100%' }}
-                />
-              </div>
-
-              <div className="flex gap-3">
-                <div className="flex-1">
-                  <label className="block text-xs mb-1" style={{ color: colors.textSecondary }}>Clock In</label>
-                  <input
-                    type="time"
-                    value={addClockIn}
-                    onChange={(e) => setAddClockIn(e.target.value)}
-                    className="w-full px-2.5 py-1.5 rounded-lg text-xs focus:outline-none focus:ring-1"
-                    style={{ ...inputStyle, width: '100%' }}
-                  />
-                </div>
-                <div className="flex-1">
-                  <label className="block text-xs mb-1" style={{ color: colors.textSecondary }}>Clock Out <span style={{ color: colors.textTertiary }}>(optional)</span></label>
-                  <input
-                    type="time"
-                    value={addClockOut}
-                    onChange={(e) => setAddClockOut(e.target.value)}
-                    className="w-full px-2.5 py-1.5 rounded-lg text-xs focus:outline-none focus:ring-1"
-                    style={{ ...inputStyle, width: '100%' }}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs mb-1" style={{ color: colors.textSecondary }}>Note <span style={{ color: colors.textTertiary }}>(optional)</span></label>
-                <input
-                  type="text"
-                  value={addNote}
-                  onChange={(e) => setAddNote(e.target.value)}
-                  placeholder="e.g. makeup shift"
-                  className="w-full px-2.5 py-1.5 rounded-lg text-xs focus:outline-none focus:ring-1"
-                  style={{ ...inputStyle, width: '100%' }}
-                />
-              </div>
-            </div>
-
-            {addError && (
-              <p className="text-xs mt-3" style={{ color: colors.error }}>{addError}</p>
-            )}
-
-            <div className="flex gap-2 mt-4 justify-end">
-              <button
-                onClick={() => setShowAddModal(false)}
-                disabled={addPending}
-                className="px-3 py-1.5 rounded-lg text-xs font-medium"
-                style={{ background: colors.elevated, color: colors.textSecondary, border: `1px solid ${colors.border}` }}
-              >
-                Cancel
-              </button>
-              <button
-                onClick={submitAddSession}
-                disabled={addPending}
-                className="px-3 py-1.5 rounded-lg text-xs font-medium"
-                style={{ background: colors.accentLight, color: colors.accent, border: `1px solid ${colors.accent}33` }}
-              >
-                {addPending ? 'Saving…' : 'Save Session'}
-              </button>
-            </div>
+      {/* Add session sheet */}
+      <AdminSheet
+        isOpen={showAddModal}
+        onClose={() => setShowAddModal(false)}
+        title="Add Time Session"
+        icon="⏱️"
+        footer={
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setShowAddModal(false)} disabled={addPending} className={`${btnGhostSm} flex-1 !min-h-[52px]`}>
+              Cancel
+            </button>
+            <button type="submit" form="clock-add-session" disabled={addPending} className={`${btnSheetPrimary} flex-1`}>
+              {addPending ? 'Saving…' : 'Save Session'}
+            </button>
           </div>
-        </div>,
-        document.body
-      )}
+        }
+      >
+        <form
+          id="clock-add-session"
+          className="flex flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault()
+            submitAddSession()
+          }}
+        >
+          <SelectField
+            label="Employee"
+            value={addTeacherId}
+            onChange={setAddTeacherId}
+            placeholder="Select employee…"
+            options={[...teachers]
+              .sort((a, b) => (a.full_name ?? '').localeCompare(b.full_name ?? ''))
+              .map((t) => ({ value: t.id, label: t.full_name ?? t.id }))}
+          />
+          <TextField label="Date" type="date" value={addDate} onChange={setAddDate} />
+          <div className="grid grid-cols-2 gap-3">
+            <TextField label="Clock In" type="time" value={addClockIn} onChange={setAddClockIn} />
+            <TextField label="Clock Out" optional type="time" value={addClockOut} onChange={setAddClockOut} />
+          </div>
+          <TextField label="Note" optional value={addNote} onChange={setAddNote} placeholder="e.g. makeup shift" />
+          {addError && (
+            <p role="alert" className="text-sm font-bold text-[var(--sf-coral-deep)]">{addError}</p>
+          )}
+        </form>
+      </AdminSheet>
+
+      <AdminConfirm
+        open={pendingDelete !== null}
+        onClose={() => setPendingDelete(null)}
+        onConfirm={() => pendingDelete && runDelete(pendingDelete)}
+        title={
+          pendingDelete?.clock_out_at
+            ? `Delete this session for ${pendingDelete?.full_name ?? 'this employee'}?`
+            : `Delete this active session for ${pendingDelete?.full_name ?? 'this employee'}?`
+        }
+        body={pendingDelete && !pendingDelete.clock_out_at ? 'They will appear clocked out.' : undefined}
+        confirmLabel="Delete"
+        busyLabel="Deleting…"
+        busy={deletePending}
+        tone="danger"
+      />
 
       {/* Summary mode */}
       {mode === 'summary' && (
-        <div className="space-y-3">
+        <div className="flex flex-col gap-4">
           {/* Date range controls */}
-          <div className="flex items-center gap-3 flex-wrap">
-            <div className="flex gap-1.5">
-              <button style={quickBtn(isThisWeek)} onClick={applyThisWeek}>This Week</button>
-              <button style={quickBtn(isLastWeek)} onClick={applyLastWeek}>Last Week</button>
-            </div>
-            <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <FilterChips
+              options={[
+                { value: 'this', label: 'This Week' },
+                { value: 'last', label: 'Last Week' },
+              ]}
+              isActive={(v) => (v === 'this' ? isThisWeek : isLastWeek)}
+              onToggle={(v) => (v === 'this' ? applyThisWeek() : applyLastWeek())}
+            />
+            <div className="flex flex-wrap items-center gap-2">
               <input
                 type="date"
                 value={rangeStart}
                 onChange={(e) => handleRangeStartChange(e.target.value)}
-                className="px-2.5 py-1 rounded-lg text-xs focus:outline-none focus:ring-1"
-                style={inputStyle}
+                aria-label="Start date"
+                className={`${compactInput} !w-auto`}
               />
-              <span className="text-xs" style={{ color: colors.textTertiary }}>to</span>
+              <span className="text-sm font-semibold text-[var(--sf-soft)]">to</span>
               <input
                 type="date"
                 value={rangeEnd}
                 min={rangeStart}
                 onChange={(e) => handleRangeEndChange(e.target.value)}
-                className="px-2.5 py-1 rounded-lg text-xs focus:outline-none focus:ring-1"
-                style={inputStyle}
+                aria-label="End date"
+                className={`${compactInput} !w-auto`}
               />
             </div>
           </div>
 
           {/* Summary table */}
           {isRangePending ? (
-            <p className="text-sm text-center py-12" style={{ color: colors.textTertiary }}>Loading…</p>
-          ) : employeeSummary.length === 0 ? (
-            <p className="text-sm text-center py-12" style={{ color: colors.textTertiary }}>
-              No sessions found for this date range.
+            <p className="flex items-center justify-center gap-2 py-12 text-sm font-semibold text-[var(--sf-soft)]" role="status">
+              <Spinner /> Loading…
             </p>
+          ) : employeeSummary.length === 0 ? (
+            <EmptyState emoji="⏱️" title="No sessions found for this date range." />
           ) : (
-            <div style={{ opacity: isRangePending ? 0.5 : 1, transition: 'opacity 0.15s' }}>
-              <Table headers={['Employee', 'Total Hours', 'Sessions', 'Notes', '']}>
-                {employeeSummary.map((e, i) => {
+            <div className="overflow-hidden rounded-[24px] bg-white shadow-[0_4px_0_0_rgba(43,42,38,0.06)] ring-1 ring-[var(--sf-ink)]/[0.06]">
+              <div className={`hidden gap-3 border-b border-[var(--sf-ink)]/[0.06] px-5 py-3 text-xs font-extrabold text-[var(--sf-soft)] md:grid ${summaryGrid}`} aria-hidden="true">
+                <span>Employee</span>
+                <span>Total Hours</span>
+                <span>Sessions</span>
+                <span>Notes</span>
+                <span />
+              </div>
+              <ul className="divide-y divide-[var(--sf-ink)]/[0.06]">
+                {employeeSummary.map((e) => {
                   const isExpanded = expandedEmployees.has(e.teacher_id)
                   const sortedDays = [...e.byDay.entries()].sort(([a], [b]) => a.localeCompare(b))
+                  const nameBlock = (
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      {isMultiDay && (
+                        <span className="shrink-0 text-[var(--sf-soft)]" aria-hidden="true">
+                          {isExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                        </span>
+                      )}
+                      <PersonAvatar id={e.teacher_id} name={e.full_name ?? '?'} src={e.profile_image_url} />
+                      <span className="min-w-0">
+                        <span className="block truncate font-extrabold">{e.full_name ?? '—'}</span>
+                        <span className="block text-xs font-bold text-[var(--sf-soft)] md:hidden">
+                          {fmtMins(e.totalMins)} · {e.sessionCount} session{e.sessionCount !== 1 ? 's' : ''}
+                          {e.activeCount > 0 ? ` · ${e.activeCount} active` : ''}
+                          {e.noteCount > 0 ? ` · ${e.noteCount} note${e.noteCount !== 1 ? 's' : ''}` : ''}
+                        </span>
+                      </span>
+                    </span>
+                  )
                   return (
-                    <React.Fragment key={e.teacher_id}>
-                      <TableRow
-                        key={e.teacher_id}
-                        index={i}
-                        onClick={isMultiDay ? () => toggleExpand(e.teacher_id) : undefined}
-                      >
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            {isMultiDay && (
-                              <span style={{ color: colors.textTertiary, flexShrink: 0 }}>
-                                {isExpanded
-                                  ? <ChevronDown className="w-3.5 h-3.5" />
-                                  : <ChevronRight className="w-3.5 h-3.5" />
-                                }
-                              </span>
-                            )}
-                            {e.profile_image_url ? (
-                              <img
-                                src={e.profile_image_url}
-                                alt={e.full_name ?? ''}
-                                className="rounded-full object-cover shrink-0"
-                                style={{ width: 28, height: 28 }}
-                              />
-                            ) : (
-                              <div
-                                className="rounded-full flex items-center justify-center shrink-0 text-[10px] font-semibold"
-                                style={{ width: 28, height: 28, background: colors.accentLight, color: colors.accent }}
-                              >
-                                {(e.full_name ?? '?').charAt(0).toUpperCase()}
-                              </div>
-                            )}
-                            <span style={{ color: colors.textPrimary, fontWeight: 500 }}>
-                              {e.full_name ?? '—'}
-                            </span>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <span style={{ color: colors.textPrimary, fontWeight: 500 }}>
-                            {fmtMins(e.totalMins)}
-                          </span>
-                        </TableCell>
-                        <TableCell>
-                          <span style={{ color: colors.textSecondary }}>
-                            {e.sessionCount}
-                            {e.activeCount > 0 && (
-                              <span
-                                className="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold border"
-                                style={{ color: colors.success, backgroundColor: colors.successBg, borderColor: colors.successBorder }}
-                              >
-                                {e.activeCount} active
-                              </span>
-                            )}
-                          </span>
-                        </TableCell>
-                        <TableCell>
+                    <li key={e.teacher_id}>
+                      <div className={`relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 md:px-5 ${summaryGrid} ${isMultiDay ? 'hover:bg-[var(--sf-cream)]' : ''} ${isExpanded ? 'bg-[var(--sf-cream)]' : ''}`}>
+                        {isMultiDay ? (
+                          <button
+                            type="button"
+                            onClick={() => toggleExpand(e.teacher_id)}
+                            aria-expanded={isExpanded}
+                            className="min-w-0 cursor-pointer text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded-[18px] focus-visible:after:ring-4 focus-visible:after:ring-[var(--sf-sky)]"
+                          >
+                            {nameBlock}
+                          </button>
+                        ) : (
+                          nameBlock
+                        )}
+                        <span className="hidden font-extrabold tabular-nums md:block">{fmtMins(e.totalMins)}</span>
+                        <span className="hidden items-center gap-1.5 tabular-nums text-[var(--sf-soft)] md:flex">
+                          {e.sessionCount}
+                          {e.activeCount > 0 && activePill(`${e.activeCount} active`)}
+                        </span>
+                        <span className="hidden md:block">
                           {e.noteCount > 0 ? (
-                            <span
-                              className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold border"
-                              style={{ color: colors.accent, backgroundColor: colors.accentLight, borderColor: `${colors.accent}33` }}
-                            >
+                            <StatusPill tint="sky" size="xs" className="whitespace-nowrap">
                               {e.noteCount} note{e.noteCount !== 1 ? 's' : ''}
-                            </span>
+                            </StatusPill>
                           ) : (
-                            <span style={{ color: colors.textTertiary }}>—</span>
+                            <span className="text-[var(--sf-soft)]">—</span>
                           )}
-                        </TableCell>
-                        <TableCell>
+                        </span>
+                        <span className="relative z-[1] justify-self-end">
                           <button
                             type="button"
                             onClick={(ev) => {
                               ev.stopPropagation()
                               openEmployeeReport(e.teacher_id)
                             }}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium transition-colors"
-                            style={{
-                              color: colors.accent,
-                              background: colors.accentLight,
-                              border: `1px solid ${colors.accent}33`,
-                            }}
+                            className={btnGhostSm}
                             title="Open shareable report in new tab"
                           >
-                            <FileText className="w-3 h-3" />
+                            <FileText className="h-4 w-4" aria-hidden="true" />
                             Report
                           </button>
-                        </TableCell>
-                      </TableRow>
+                        </span>
+                      </div>
 
-                      {/* Day breakdown sub-rows */}
-                      {isExpanded && sortedDays.map(([date, day]) => (
-                        <React.Fragment key={`${e.teacher_id}-${date}`}>
-                          <tr style={{ background: colors.elevated }}>
-                            <td style={{ ...cellBase, paddingLeft: 52, color: colors.textSecondary, fontWeight: 500 }}>
-                              {fmtDayLabel(date)}
-                            </td>
-                            <td style={{ ...cellBase, color: day.mins > 0 ? colors.textPrimary : colors.textTertiary, fontWeight: day.mins > 0 ? 600 : 400 }} className="tabular-nums">
-                              {day.mins > 0 ? fmtMins(day.mins) : '—'}
-                            </td>
-                            <td style={{ ...cellBase, color: colors.textTertiary }} className="tabular-nums">
-                              {day.sessionCount}
-                              {day.activeCount > 0 && (
-                                <span
-                                  className="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold border"
-                                  style={{ color: colors.success, backgroundColor: colors.successBg, borderColor: colors.successBorder }}
-                                >
-                                  {day.activeCount} active
-                                </span>
-                              )}
-                            </td>
-                            <td style={{ ...cellBase, color: colors.textTertiary }} colSpan={2}>
-                              {day.sessions.some((s) => s.note) ? (
-                                <span className="text-[10px]">{day.sessions.filter((s) => s.note).length} note{day.sessions.filter((s) => s.note).length !== 1 ? 's' : ''}</span>
-                              ) : (
-                                '—'
-                              )}
-                            </td>
-                          </tr>
-                          <tr style={{ background: colors.elevated }}>
-                            <td colSpan={5} style={{ ...cellBase, paddingTop: 0, paddingBottom: 12, paddingLeft: 52, paddingRight: 16 }}>
-                              {renderDaySessionPanel(day)}
-                            </td>
-                          </tr>
-                        </React.Fragment>
-                      ))}
-                    </React.Fragment>
+                      {/* Day breakdown */}
+                      {isExpanded && (
+                        <ul className="flex flex-col gap-3 bg-[var(--sf-cream)] px-4 pb-4 md:pl-[68px] md:pr-5">
+                          {sortedDays.map(([date, day]) => {
+                            const notes = day.sessions.filter((s) => s.note).length
+                            return (
+                              <li key={`${e.teacher_id}-${date}`} className="flex flex-col gap-2">
+                                <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+                                  <span className="font-extrabold">{fmtDayLabel(date)}</span>
+                                  <span className={`tabular-nums ${day.mins > 0 ? 'font-bold' : 'text-[var(--sf-soft)]'}`}>
+                                    {day.mins > 0 ? fmtMins(day.mins) : '—'}
+                                  </span>
+                                  <span className="flex items-center gap-1.5 tabular-nums text-[var(--sf-soft)]">
+                                    {day.sessionCount}
+                                    {day.activeCount > 0 && activePill(`${day.activeCount} active`)}
+                                  </span>
+                                  {notes > 0 ? (
+                                    <span className="text-xs font-bold text-[var(--sf-soft)]">{notes} note{notes !== 1 ? 's' : ''}</span>
+                                  ) : null}
+                                </p>
+                                {renderDaySessionPanel(day)}
+                              </li>
+                            )
+                          })}
+                        </ul>
+                      )}
+                    </li>
                   )
                 })}
+              </ul>
 
-                {/* Totals footer row */}
-                <TableRow key="__total__" index={employeeSummary.length}>
-                  <TableCell>
-                    <span className="text-xs font-semibold" style={{ color: colors.textTertiary }}>Total</span>
-                  </TableCell>
-                  <TableCell>
-                    <span className="text-xs font-semibold" style={{ color: colors.textPrimary }}>
-                      {fmtMins(rangeTotalMins)}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <span className="text-xs font-semibold" style={{ color: colors.textPrimary }}>
-                      {rangeTotalSessions}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <span className="text-xs font-semibold" style={{ color: colors.textTertiary }}>—</span>
-                  </TableCell>
-                  <TableCell>
-                    <span className="text-xs font-semibold" style={{ color: colors.textTertiary }}>—</span>
-                  </TableCell>
-                </TableRow>
-              </Table>
+              {/* Totals footer row */}
+              <div className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-[var(--sf-ink)]/[0.08] bg-[var(--sf-mint)]/50 px-4 py-3 text-sm md:px-5 ${summaryGrid}`}>
+                <span className="font-extrabold text-[var(--sf-soft)]">Total</span>
+                <span className="font-extrabold tabular-nums">
+                  {fmtMins(rangeTotalMins)}
+                  <span className="font-semibold text-[var(--sf-soft)] md:hidden"> · {rangeTotalSessions}</span>
+                </span>
+                <span className="hidden font-extrabold tabular-nums md:block">{rangeTotalSessions}</span>
+                <span className="hidden text-[var(--sf-soft)] md:block">—</span>
+                <span className="hidden text-[var(--sf-soft)] md:block">—</span>
+              </div>
             </div>
           )}
         </div>

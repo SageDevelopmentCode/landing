@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import GardenIsland from "@/app/_garden/GardenIsland";
 import { GardenToastProvider } from "@/app/_garden/toast";
-import { SheetPortalProvider } from "./sheet";
+import { InGardenShellProvider, SheetPortalProvider } from "./sheet";
 
 /**
  * Wraps a parent portal page body in the Garden system:
@@ -16,10 +16,12 @@ export default function PortalShell({ children, className = "" }: { children: Re
   return (
     <GardenIsland className={`min-h-full overflow-x-clip ${className}`}>
       <GardenToastProvider>
-        <SheetPortalProvider value={portalEl}>
-          {children}
-          <div ref={setPortalEl} />
-        </SheetPortalProvider>
+        <InGardenShellProvider value={true}>
+          <SheetPortalProvider value={portalEl}>
+            {children}
+            <div ref={setPortalEl} />
+          </SheetPortalProvider>
+        </InGardenShellProvider>
       </GardenToastProvider>
     </GardenIsland>
   );

@@ -23,6 +23,8 @@ import {
   isChecklistItemComplete,
 } from '@/app/lib/enrollment-checklist'
 import { useState } from 'react'
+import { PillTabs } from '@/app/parent/_garden/tabs'
+import { TINT_PILL, type Tint } from '../_garden/status'
 
 export type ApprovedApplication = {
   id: string
@@ -42,24 +44,34 @@ export interface EnrollmentProgressCardProps {
   onItemClick?: (itemId: number, studentId: string) => void
 }
 
-const CHECKLIST_ICONS: Record<
-  number,
-  { icon: React.ReactNode; iconBg: string; iconColor: string }
-> = {
-  1: { icon: <FileText className="w-4 h-4" />, iconBg: 'bg-blue-50', iconColor: 'text-blue-500' },
-  2: { icon: <Users className="w-4 h-4" />, iconBg: 'bg-purple-50', iconColor: 'text-purple-500' },
-  3: { icon: <Heart className="w-4 h-4" />, iconBg: 'bg-rose-50', iconColor: 'text-rose-500' },
-  4: { icon: <Pill className="w-4 h-4" />, iconBg: 'bg-orange-50', iconColor: 'text-orange-500' },
-  5: { icon: <ShieldCheck className="w-4 h-4" />, iconBg: 'bg-green-50', iconColor: 'text-green-600' },
-  6: { icon: <Camera className="w-4 h-4" />, iconBg: 'bg-sky-50', iconColor: 'text-sky-500' },
-  7: { icon: <AlertTriangle className="w-4 h-4" />, iconBg: 'bg-amber-50', iconColor: 'text-amber-500' },
-  8: { icon: <UserPlus className="w-4 h-4" />, iconBg: 'bg-indigo-50', iconColor: 'text-indigo-500' },
-  9: { icon: <CreditCard className="w-4 h-4" />, iconBg: 'bg-emerald-50', iconColor: 'text-emerald-600' },
-  10: { icon: <ClipboardList className="w-4 h-4" />, iconBg: 'bg-teal-50', iconColor: 'text-teal-500' },
+const CHECKLIST_ICONS: Record<number, { icon: React.ReactNode; tint: Tint }> = {
+  1: { icon: <FileText className="h-4 w-4" />, tint: 'sky' },
+  2: { icon: <Users className="h-4 w-4" />, tint: 'lav' },
+  3: { icon: <Heart className="h-4 w-4" />, tint: 'coral' },
+  4: { icon: <Pill className="h-4 w-4" />, tint: 'peach' },
+  5: { icon: <ShieldCheck className="h-4 w-4" />, tint: 'mint' },
+  6: { icon: <Camera className="h-4 w-4" />, tint: 'sky' },
+  7: { icon: <AlertTriangle className="h-4 w-4" />, tint: 'butter' },
+  8: { icon: <UserPlus className="h-4 w-4" />, tint: 'lav' },
+  9: { icon: <CreditCard className="h-4 w-4" />, tint: 'mint' },
+  10: { icon: <ClipboardList className="h-4 w-4" />, tint: 'sky' },
 }
 
 const checklistItems = ENROLLMENT_CHECKLIST_ITEMS
 const totalCount = ENROLLMENT_CHECKLIST_TOTAL_COUNT
+
+function Badge({ tint, icon, children }: { tint: Tint | 'none'; icon?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-extrabold ${
+        tint === 'none' ? 'bg-[var(--sf-ink)]/[0.06] text-[var(--sf-soft)]' : TINT_PILL[tint]
+      }`}
+    >
+      {icon ? <span aria-hidden="true" className="inline-flex">{icon}</span> : null}
+      {children}
+    </span>
+  )
+}
 
 function StudentChecklist({
   signatureMap,
@@ -89,44 +101,49 @@ function StudentChecklist({
   return (
     <div>
       {isEnrollmentComplete && (
-        <div className="mb-5 bg-emerald-50 border border-emerald-200 rounded-2xl px-5 py-5 shadow-sm">
-          <div className="flex items-start gap-3">
-            <span className="text-2xl leading-none mt-0.5">🎉</span>
-            <div>
-              <h3 className="text-base font-bold font-body text-emerald-800 mb-0.5">
-                Enrollment Confirmed!
-              </h3>
-              <p className="text-sm font-body text-emerald-700/90">
-                All required enrollment steps have been completed.
-              </p>
-            </div>
+        <div className="mb-3 flex items-start gap-3 rounded-[24px] bg-[var(--sf-mint)] px-5 py-4">
+          <span className="mt-0.5 text-2xl leading-none" aria-hidden="true">🎉</span>
+          <div>
+            <h3 className="mb-0.5 text-base font-extrabold text-[var(--sf-sage-deep)]">
+              Enrollment Confirmed!
+            </h3>
+            <p className="text-sm font-semibold text-[var(--sf-sage-deep)]/90">
+              All required enrollment steps have been completed.
+            </p>
           </div>
         </div>
       )}
 
-      <div className="mb-5 bg-white border border-gray-200 rounded-2xl px-5 py-4 shadow-sm">
+      <div className="mb-3 rounded-[24px] bg-white px-5 py-4 ring-1 ring-[var(--sf-ink)]/[0.06]">
         <div className="mb-3">
-          <h2 className="text-base font-semibold font-body text-gray-800 mb-0.5">
+          <h3 className="mb-0.5 text-base font-extrabold">
             Enrollment Checklist
-          </h2>
-          <p className="text-xs text-gray-400 font-body mt-0.5">
+          </h3>
+          <p className="mt-0.5 text-xs font-bold text-[var(--sf-soft)]">
             {completedCount} of {totalCount} steps completed
           </p>
         </div>
-        <div className="w-full bg-gray-100 rounded-full h-2">
+        <div
+          className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--sf-ink)]/[0.08]"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={totalCount}
+          aria-valuenow={completedCount}
+          aria-label="Enrollment checklist progress"
+        >
           <div
-            className="bg-emerald-500 h-2 rounded-full transition-all duration-300"
+            className="h-full rounded-full bg-[var(--sf-sage)] transition-all duration-300"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
-        <p className="mt-2 text-xs text-gray-400 font-body">
+        <p className="mt-2 text-xs font-bold text-[var(--sf-soft)]">
           {isEnrollmentComplete
             ? 'All steps complete — enrollment is finalized!'
             : `${totalCount - completedCount} step${totalCount - completedCount !== 1 ? 's' : ''} remaining`}
         </p>
       </div>
 
-      <div className="flex flex-col gap-3">
+      <ul className="mb-4 flex flex-col gap-2">
         {checklistItems.map((item) => {
           const isImmunization = item.id === 5
           const isRegistrationFee = item.id === 9
@@ -149,93 +166,72 @@ function StudentChecklist({
             item.isContract && item.contractId != null && signedCount > 0 && !isComplete
 
           const clickable = !!onItemClick
-          return (
-            <div
-              key={item.id}
-              onClick={clickable ? () => onItemClick(item.id, studentId) : undefined}
-              role={clickable ? 'button' : undefined}
-              tabIndex={clickable ? 0 : undefined}
-              onKeyDown={clickable ? (e) => { if (e.key === 'Enter' || e.key === ' ') onItemClick(item.id, studentId) } : undefined}
-              className={`rounded-2xl px-5 py-4 shadow-sm flex items-center gap-4 border transition-colors ${
-                isComplete
-                  ? `bg-emerald-50 border-emerald-200${clickable ? ' hover:bg-emerald-100 cursor-pointer' : ''}`
-                  : `bg-white border-gray-200${clickable ? ' hover:bg-gray-50 cursor-pointer' : ''}`
-              }`}
-            >
-              <div
-                className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${
-                  isComplete
-                    ? 'bg-emerald-100 text-emerald-600'
-                    : `${iconMeta.iconBg} ${iconMeta.iconColor}`
+          const inner = (
+            <>
+              <span
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
+                  isComplete ? 'bg-[var(--sf-mint)] text-[var(--sf-sage-deep)]' : TINT_PILL[iconMeta.tint]
                 }`}
+                aria-hidden="true"
               >
-                {isComplete ? <CheckCircle className="w-4 h-4" /> : iconMeta.icon}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p
-                  className={`text-sm font-semibold font-body truncate ${isComplete ? 'text-emerald-800' : 'text-gray-800'}`}
-                >
+                {isComplete ? <CheckCircle className="h-4 w-4" /> : iconMeta.icon}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className={`block truncate text-sm font-extrabold ${isComplete ? 'text-[var(--sf-sage-deep)]' : ''}`}>
                   {item.title}
-                </p>
-                <p
-                  className={`text-xs font-body truncate ${isComplete ? 'text-emerald-600/70' : 'text-gray-400'}`}
-                >
+                </span>
+                <span className="block truncate text-xs font-semibold text-[var(--sf-soft)]">
                   {item.subtitle}
-                </p>
-              </div>
-              <div className="flex-shrink-0 flex items-center gap-2">
+                </span>
+              </span>
+              <span className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
                 {isRegistrationFee ? (
                   isComplete ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border bg-emerald-100 text-emerald-700 border-emerald-300">
-                      <CheckCircle className="w-3 h-3" />
-                      Paid
-                    </span>
+                    <Badge tint="mint" icon={<CheckCircle className="h-3 w-3" />}>Paid</Badge>
                   ) : (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border bg-gray-100 text-gray-500 border-gray-200">
-                      <CreditCard className="w-3 h-3" />
-                      Unpaid
-                    </span>
+                    <Badge tint="none" icon={<CreditCard className="h-3 w-3" />}>Unpaid</Badge>
                   )
                 ) : isImmunization ? (
                   isComplete ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border bg-emerald-100 text-emerald-700 border-emerald-300">
-                      <CheckCircle className="w-3 h-3" />
-                      Uploaded
-                    </span>
+                    <Badge tint="mint" icon={<CheckCircle className="h-3 w-3" />}>Uploaded</Badge>
                   ) : (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border bg-gray-100 text-gray-500 border-gray-200">
-                      <Upload className="w-3 h-3" />
-                      Not uploaded
-                    </span>
+                    <Badge tint="none" icon={<Upload className="h-3 w-3" />}>Not uploaded</Badge>
                   )
                 ) : item.isContract ? (
                   isComplete ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border bg-emerald-100 text-emerald-700 border-emerald-300">
-                      <CheckCircle className="w-3 h-3" />
-                      Complete
-                    </span>
+                    <Badge tint="mint" icon={<CheckCircle className="h-3 w-3" />}>Complete</Badge>
                   ) : isInProgress ? (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border bg-blue-50 text-blue-700 border-blue-200">
-                      <PenLine className="w-3 h-3" />
+                    <Badge tint="sky" icon={<PenLine className="h-3 w-3" />}>
                       {signedCount} / {item.contractSections} signed
-                    </span>
+                    </Badge>
                   ) : (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border bg-gray-100 text-gray-500 border-gray-200">
-                      <PenLine className="w-3 h-3" />
-                      Not started
-                    </span>
+                    <Badge tint="none" icon={<PenLine className="h-3 w-3" />}>Not started</Badge>
                   )
                 ) : null}
-                {!item.required && (
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border bg-gray-100 text-gray-500 border-gray-200">
-                    Optional
-                  </span>
-                )}
-              </div>
-            </div>
+                {!item.required && <Badge tint="none">Optional</Badge>}
+              </span>
+            </>
+          )
+          const rowCls = `flex w-full items-center gap-3 rounded-[20px] px-4 py-3 text-left ring-1 transition ${
+            isComplete ? 'bg-[var(--sf-mint)]/45 ring-[var(--sf-sage)]/25' : 'bg-white ring-[var(--sf-ink)]/[0.06]'
+          }`
+          return (
+            <li key={item.id}>
+              {clickable ? (
+                <button
+                  type="button"
+                  onClick={() => onItemClick(item.id, studentId)}
+                  className={`${rowCls} cursor-pointer hover:-translate-y-0.5 hover:shadow-[0_3px_0_0_rgba(43,42,38,0.06)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)]`}
+                >
+                  {inner}
+                </button>
+              ) : (
+                <div className={rowCls}>{inner}</div>
+              )}
+            </li>
           )
         })}
-      </div>
+      </ul>
     </div>
   )
 }
@@ -255,8 +251,8 @@ export function EnrollmentProgressCard({
 
   if (apps.length === 0) {
     return (
-      <div className="bg-white border border-gray-200 rounded-2xl px-5 py-5 shadow-sm">
-        <p className="text-xs text-gray-400 font-body">No enrolled students found.</p>
+      <div className="mb-4 rounded-[24px] bg-white px-5 py-5 ring-1 ring-[var(--sf-ink)]/[0.06]">
+        <p className="text-sm font-semibold text-[var(--sf-soft)]">No enrolled students found.</p>
       </div>
     )
   }
@@ -271,36 +267,26 @@ export function EnrollmentProgressCard({
   return (
     <div>
       {apps.length > 1 && (
-        <div className="flex gap-2 mb-6 flex-wrap">
-          {apps.map((app, index) => {
-            const label = app.preferred_name ?? app.child_legal_name ?? 'Student'
-            const isActive = index === activeIndex
+        <PillTabs
+          label="Student"
+          size="sm"
+          className="mb-3 !mx-0 !px-0"
+          value={String(activeIndex)}
+          onChange={(v) => setActiveIndex(Number(v))}
+          options={apps.map((app, index) => {
             const sid = app.student_id
             const isComplete = computeIsEnrollmentComplete(
               signaturesByStudent[sid] ?? {},
               immunizationFileCountByStudent[sid] ?? 0,
               registrationFeePaidByStudent[sid] ?? false
             )
-            return (
-              <button
-                key={app.id}
-                onClick={() => setActiveIndex(index)}
-                className={`px-4 py-1.5 rounded-xl text-sm font-semibold font-body transition-colors cursor-pointer flex items-center gap-1.5 ${
-                  isActive
-                    ? isComplete
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-gray-800 text-white'
-                    : isComplete
-                      ? 'bg-emerald-50 border border-emerald-300 text-emerald-700 hover:bg-emerald-100 hover:border-emerald-400'
-                      : 'bg-white border border-gray-200 text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                }`}
-              >
-                {isComplete && <CheckCircle className="w-3.5 h-3.5" />}
-                {label}
-              </button>
-            )
+            return {
+              value: String(index),
+              label: app.preferred_name ?? app.child_legal_name ?? 'Student',
+              icon: isComplete ? <CheckCircle className="h-3.5 w-3.5" /> : undefined,
+            }
           })}
-        </div>
+        />
       )}
 
       <StudentChecklist

@@ -1,5 +1,5 @@
 import { createAdminClient } from "@/app/lib/supabase-server";
-import { cssColors as colors } from "../../design-system";
+import { AdminPage, AdminPageHeader } from "../../_garden/AdminPage";
 import { TuitionCodesClient } from "./TuitionCodesClient";
 
 export type TuitionCode = {
@@ -70,21 +70,9 @@ export default async function TuitionCodesPage() {
   }));
 
   return (
-    <div style={{ fontFamily: "'Poppins', sans-serif" }}>
-      <div
-        className="px-6 pt-6 pb-2"
-        style={{ borderBottom: `1px solid ${colors.border}` }}
-      >
-        <h1 className="text-xl font-bold" style={{ color: colors.textPrimary }}>
-          Tuition Codes
-        </h1>
-        <p className="text-sm mt-0.5" style={{ color: colors.textTertiary }}>
-          Create and manage custom tuition codes for parents.
-        </p>
-      </div>
-      <div className="p-6">
-        <TuitionCodesClient initialCodes={codes} parents={parents} />
-      </div>
-    </div>
+    <AdminPage>
+      <AdminPageHeader title="Tuition Codes" subtitle="Create and manage custom tuition codes for parents." />
+      <TuitionCodesClient initialCodes={codes} parents={parents} />
+    </AdminPage>
   );
 }

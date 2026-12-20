@@ -1,7 +1,9 @@
 'use client'
 
 import { useMemo } from 'react'
-import { cssColors as colors, radius } from '../design-system'
+import { StatusPill } from '../_garden/status'
+import { PersonAvatar } from '../_garden/avatar'
+import { EmptyState } from '@/app/parent/_garden/states'
 import type { PaystubWithTeacher } from '@/app/actions/paystubs'
 import { fmtMoney, formatHours, type TeacherRate } from './PayrollClient'
 
@@ -55,57 +57,38 @@ export function TeacherOverviewTab({ paystubs, teachers }: Props) {
   }, [paystubs, teachers])
 
   if (teacherStats.length === 0) {
-    return (
-      <p className="text-sm text-center py-12" style={{ color: colors.textTertiary }}>
-        No teacher data found.
-      </p>
-    )
+    return <EmptyState emoji="🧑‍🏫" title="No teacher data found." />
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+    <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
       {teacherStats.map((t) => (
-        <div
+        <li
           key={t.teacher_id}
-          className="rounded-xl p-4 flex flex-col gap-3"
-          style={{
-            background: colors.elevated,
-            border: `1px solid ${colors.border}`,
-            borderRadius: radius.lg,
-          }}
+          className="flex flex-col gap-3 rounded-[24px] bg-white p-4 shadow-[0_4px_0_0_rgba(43,42,38,0.06)] ring-1 ring-[var(--sf-ink)]/[0.06]"
         >
           {/* Header */}
           <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-sm font-semibold truncate" style={{ color: colors.textPrimary }}>
-                {t.teacher_name ?? '—'}
-              </p>
-              <p className="text-xs truncate mt-0.5" style={{ color: colors.textSecondary }}>
-                {t.teacher_email}
-              </p>
+            <div className="flex min-w-0 items-center gap-2.5">
+              <PersonAvatar id={t.teacher_id} name={t.teacher_name ?? t.teacher_email} />
+              <div className="min-w-0">
+                <p className="truncate text-[15px] font-extrabold">{t.teacher_name ?? '—'}</p>
+                <p className="truncate text-sm font-semibold text-[var(--sf-soft)]">{t.teacher_email}</p>
+              </div>
             </div>
             {t.pendingCount > 0 ? (
-              <span
-                className="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border"
-                style={{ color: colors.warning, backgroundColor: colors.warningBg, borderColor: colors.warningBorder }}
-              >
+              <StatusPill tint="butter" size="xs" className="shrink-0 whitespace-nowrap">
                 {t.pendingCount} pending
-              </span>
+              </StatusPill>
             ) : (
-              <span
-                className="shrink-0 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium border"
-                style={{ color: colors.textTertiary, backgroundColor: 'transparent', borderColor: colors.border }}
-              >
+              <span className="shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold text-[var(--sf-soft)] ring-1 ring-[var(--sf-ink)]/10">
                 All clear
               </span>
             )}
           </div>
 
           {/* Stats */}
-          <div
-            className="rounded-lg divide-y text-xs"
-            style={{ border: `1px solid ${colors.border}` }}
-          >
+          <dl className="flex flex-col divide-y divide-[var(--sf-ink)]/[0.06] overflow-hidden rounded-[16px] bg-[var(--sf-cream)] text-sm">
             {[
               { label: 'Total Paid', value: fmtMoney(t.totalPaidGross), highlight: false },
               { label: 'Hours Paid', value: formatHours(t.totalPaidHours), highlight: false },
@@ -122,21 +105,15 @@ export function TeacherOverviewTab({ paystubs, teachers }: Props) {
             ].map(({ label, value, highlight }) => (
               <div
                 key={label}
-                className="flex justify-between items-center px-3 py-2"
-                style={highlight ? { backgroundColor: colors.warningBg } : undefined}
+                className={`flex items-center justify-between gap-3 px-3.5 py-2 ${highlight ? 'bg-[var(--sf-butter)]/60' : ''}`}
               >
-                <span style={{ color: colors.textSecondary }}>{label}</span>
-                <span
-                  className="font-semibold"
-                  style={{ color: highlight ? colors.warning : colors.textPrimary }}
-                >
-                  {value}
-                </span>
+                <dt className="text-[var(--sf-soft)]">{label}</dt>
+                <dd className={`font-extrabold tabular-nums ${highlight ? 'text-[#7a5c00]' : ''}`}>{value}</dd>
               </div>
             ))}
-          </div>
-        </div>
+          </dl>
+        </li>
       ))}
-    </div>
+    </ul>
   )
 }

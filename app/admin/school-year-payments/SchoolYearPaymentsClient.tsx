@@ -2,8 +2,14 @@
 
 import { useState, useMemo } from 'react'
 import { ExternalLink, ChevronRight, ChevronDown } from 'lucide-react'
-import { cssColors as colors, radius, cssShadows as shadows } from '../design-system'
-import { DetailSidebar } from '../components/DetailSidebar'
+import AdminSheet from '../_garden/AdminSheet'
+import { AdminPageHeader } from '../_garden/AdminPage'
+import { DataTable, type DataColumn } from '../_garden/table'
+import { FilterBar, FilterChips, SearchField, StatTiles, ToggleSwitch } from '../_garden/filters'
+import { StatusPill, SY_PAYMENT_TYPE_TINT, tintFor } from '../_garden/status'
+import { PersonAvatar } from '../_garden/avatar'
+import { EmptyState } from '@/app/parent/_garden/states'
+import { linkSoft } from '@/app/parent/_garden/ui'
 import {
   buildSupplyFeeStudentLines,
   getSupplyFeeCheckoutStudentIds,
@@ -105,11 +111,29 @@ function getTypeLabel(tx: StripeTransaction): string {
   return 'HS Drop-In (SY)'
 }
 
-function getTypeBadge(tx: StripeTransaction): { bg: string; text: string; label: string } {
-  if (tx.payment_type === 'supply_fee') return { bg: colors.infoBg, text: colors.info, label: 'Supply Fee' }
-  if (tx.payment_type === 'school_year_tuition') return { bg: colors.purpleBg, text: colors.accent, label: 'SY Tuition' }
-  if (tx.payment_type === 'homeschool') return { bg: colors.warningBg, text: colors.warning, label: 'HS Drop-In (SY)' }
-  return { bg: colors.warningBg, text: colors.warning, label: 'HS Drop-In (SY)' }
+
+/** Type label for the badge (kept from the original `getTypeBadge`, minus its colours). */
+function getTypeBadge(tx: StripeTransaction): { label: string } {
+  if (tx.payment_type === 'supply_fee') return { label: 'Supply Fee' }
+  if (tx.payment_type === 'school_year_tuition') return { label: 'SY Tuition' }
+  return { label: 'HS Drop-In (SY)' }
+}
+
+function TypePill({ tx }: { tx: StripeTransaction }) {
+  return (
+    <StatusPill tint={tintFor(SY_PAYMENT_TYPE_TINT, tx.payment_type, 'butter')} size="xs" className="whitespace-nowrap">
+      {getTypeBadge(tx).label}
+    </StatusPill>
+  )
+}
+
+function PaidPill({ status }: { status: string }) {
+  const paid = isPaid(status)
+  return (
+    <StatusPill tint={paid ? 'mint' : 'butter'} size="xs" className="whitespace-nowrap">
+      {paid ? 'Paid' : 'Pending'}
+    </StatusPill>
+  )
 }
 
 function getDetails(tx: StripeTransaction): string {
@@ -161,57 +185,36 @@ function getParentBundleDetails(tx: StripeTransaction): string {
   return monthLabel ? `Supply Fee + ${monthLabel} tuition` : 'Supply Fee (bundled)'
 }
 
-const sectionLabelStyle: React.CSSProperties = {
-  fontSize: 10,
-  fontWeight: 600,
-  textTransform: 'uppercase',
-  letterSpacing: '0.07em',
-  color: colors.textTertiary,
-  marginBottom: 6,
-}
-
 function MetadataAccordion({ metadata }: { metadata: Record<string, unknown> | null }) {
   const [open, setOpen] = useState(false)
   const entries = metadata ? Object.entries(metadata) : []
 
   return (
-    <div style={{ border: `1px solid ${colors.border}`, borderRadius: radius.lg, overflow: 'hidden' }}>
+    <div className="overflow-hidden rounded-[20px] ring-1 ring-[var(--sf-ink)]/[0.06]">
       <button
+        type="button"
         onClick={() => setOpen(o => !o)}
-        style={{
-          width: '100%',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '10px 14px',
-          background: colors.elevated,
-          border: 'none',
-          cursor: 'pointer',
-          fontSize: 10,
-          fontWeight: 600,
-          textTransform: 'uppercase',
-          letterSpacing: '0.07em',
-          color: colors.textTertiary,
-        }}
+        aria-expanded={open}
+        className="flex min-h-11 w-full items-center justify-between bg-white px-4 text-xs font-extrabold text-[var(--sf-soft)] transition hover:text-[var(--sf-ink)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[var(--sf-sky)] cursor-pointer"
       >
         <span>Metadata</span>
-        {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+        {open ? <ChevronDown className="h-4 w-4" aria-hidden="true" /> : <ChevronRight className="h-4 w-4" aria-hidden="true" />}
       </button>
       {open && (
-        <div style={{ padding: '12px 14px', background: colors.surface, borderTop: `1px solid ${colors.border}` }}>
+        <div className="border-t border-[var(--sf-ink)]/[0.06] bg-[var(--sf-cream)]/50 px-4 py-3">
           {entries.length === 0 ? (
-            <span style={{ fontSize: 12, color: colors.textTertiary }}>No metadata</span>
+            <span className="text-xs text-[var(--sf-soft)]">No metadata</span>
           ) : (
-            <div style={{ fontFamily: 'monospace', fontSize: 11, display: 'flex', flexDirection: 'column', gap: 5 }}>
+            <dl className="flex flex-col gap-1.5 font-mono text-[11px]">
               {entries.map(([k, v]) => (
-                <div key={k} style={{ display: 'flex', gap: 8 }}>
-                  <span style={{ color: colors.textTertiary, flexShrink: 0, minWidth: 140 }}>{k}</span>
-                  <span style={{ color: colors.textPrimary, wordBreak: 'break-all' }}>
+                <div key={k} className="flex flex-col gap-0.5 sm:flex-row sm:gap-2">
+                  <dt className="shrink-0 text-[var(--sf-soft)] sm:min-w-[140px]">{k}</dt>
+                  <dd className="break-all text-[var(--sf-ink)]">
                     {typeof v === 'object' ? JSON.stringify(v) : String(v ?? '—')}
-                  </span>
+                  </dd>
                 </div>
               ))}
-            </div>
+            </dl>
           )}
         </div>
       )}
@@ -226,7 +229,6 @@ export function SchoolYearPaymentsClient({ transactions, studentMap, gradeMap, p
   const [dateRange, setDateRange] = useState<7 | 30 | 90 | 0>(0)
   const [filterEpoch, setFilterEpoch] = useState(() => Date.now())
   const [selectedTx, setSelectedTx] = useState<StripeTransaction | null>(null)
-  const [hoveredRow, setHoveredRow] = useState<string | null>(null)
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set())
   const [excludeTest, setExcludeTest] = useState(true)
 
@@ -354,358 +356,249 @@ export function SchoolYearPaymentsClient({ transactions, studentMap, gradeMap, p
     })
   }
 
-  const TABLE_HEADERS = ['Date', 'Student', 'Payer', 'Type', 'Details', 'Amount', 'Status', 'Stripe']
+  const typeOptions = [
+    { value: 'supply_fee', label: 'Supply Fee' },
+    { value: 'school_year_tuition', label: 'SY Tuition' },
+    { value: 'homeschool_dropin', label: 'HS Drop-In (SY)' },
+    { value: 'homeschool', label: 'HS Drop-In (SY Bundle)' },
+  ] as const
+
+  const activeFilterCount =
+    (typeFilter !== 'all' ? 1 : 0) + (statusFilter !== 'all' ? 1 : 0) + (dateRange !== 0 ? 1 : 0) + (excludeTest ? 0 : 1)
+
+  const clearFilters = () => {
+    setSearch('')
+    setTypeFilter('all')
+    setStatusFilter('all')
+    setDateRange(0)
+    setFilterEpoch(Date.now())
+    setExcludeTest(true)
+  }
+
+  const studentNameOf = (tx: StripeTransaction) =>
+    tx.student_id ? (studentMap[tx.student_id] ?? tx.student_id.slice(0, 8)) : '—'
+  const payerNameOf = (tx: StripeTransaction) =>
+    tx.payer_name ?? (tx.parent_id ? parentNameMap[tx.parent_id] : null) ?? '—'
+  const detailsOf = (row: TableRow) => (row.kind === 'parent' ? getParentBundleDetails(row.tx) : getDetails(row.tx))
+
+  const expander = (row: TableRow) => {
+    if (row.kind !== 'parent') return null
+    const expanded = expandedGroups.has(row.tx.id)
+    return (
+      <button
+        type="button"
+        data-row-stop
+        onClick={(e) => {
+          e.stopPropagation()
+          toggleGroup(row.tx.id)
+        }}
+        aria-expanded={expanded}
+        aria-label={`${expanded ? 'Hide' : 'Show'} bundled payment · ${payerNameOf(row.tx)}`}
+        className="relative z-[1] inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--sf-soft)] transition hover:bg-[var(--sf-mint)] hover:text-[var(--sf-sage-deep)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] cursor-pointer"
+      >
+        {expanded ? <ChevronDown className="h-4 w-4" aria-hidden="true" /> : <ChevronRight className="h-4 w-4" aria-hidden="true" />}
+      </button>
+    )
+  }
+
+  const stripeCell = (tx: StripeTransaction) => {
+    const link = stripeUrl(tx)
+    return link ? (
+      <a
+        href={link}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-row-stop
+        aria-label={`View in Stripe · ${payerNameOf(tx)} (opens in a new tab)`}
+        title="View in Stripe"
+        className="relative z-[1] inline-flex h-8 w-8 items-center justify-center rounded-full text-[var(--sf-sage-deep)] transition hover:bg-[var(--sf-mint)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)]"
+      >
+        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+      </a>
+    ) : (
+      <span className="text-[var(--sf-soft)]/70">—</span>
+    )
+  }
+
+  const activeRow = selectedTx ? tableRows.find((r) => r.tx.id === selectedTx.id) : undefined
+  const activeRowKey = activeRow ? `${activeRow.kind}-${activeRow.tx.id}` : null
+
+  const columns: DataColumn<TableRow>[] = [
+    {
+      key: 'date',
+      label: 'Date',
+      width: '17%',
+      render: (row) => (
+        <span className={`flex items-center gap-1 whitespace-nowrap text-[13px] font-semibold text-[var(--sf-soft)] ${row.kind === 'child' ? 'pl-8' : ''}`}>
+          {row.kind === 'child' && <span aria-hidden="true">↳</span>}
+          {expander(row)}
+          {formatDate(row.tx.created_at)}
+        </span>
+      ),
+    },
+    {
+      key: 'student',
+      label: 'Student',
+      width: '13%',
+      render: (row) => {
+        const name = studentNameOf(row.tx)
+        return name === '—' ? <span className="text-[var(--sf-soft)]/70">—</span> : <span className="font-bold">{name}</span>
+      },
+    },
+    {
+      key: 'payer',
+      label: 'Payer',
+      render: (row) => (
+        <span className="block min-w-0">
+          <span className="block truncate font-bold">{payerNameOf(row.tx)}</span>
+          {row.tx.payer_email && <span className="block truncate text-xs font-semibold text-[var(--sf-soft)]">{row.tx.payer_email}</span>}
+        </span>
+      ),
+    },
+    {
+      key: 'type',
+      label: 'Type',
+      width: '14%',
+      render: (row) => (
+        <span className="flex flex-wrap items-center gap-1.5">
+          <TypePill tx={row.tx} />
+          {isManualCheckPayment(row.tx) && <StatusPill tint="peach" size="xs">Check</StatusPill>}
+        </span>
+      ),
+    },
+    {
+      key: 'details',
+      label: 'Details',
+      width: '16%',
+      render: (row) => (
+        <span title={detailsOf(row)} className="block truncate text-[13px] text-[var(--sf-soft)]">
+          {detailsOf(row)}
+        </span>
+      ),
+    },
+    { key: 'amount', label: 'Amount', width: '9%', render: (row) => <span className="whitespace-nowrap font-extrabold tabular-nums">{formatCents(row.tx.amount_cents)}</span> },
+    { key: 'status', label: 'Status', width: '8%', render: (row) => <PaidPill status={row.tx.status} /> },
+    { key: 'stripe', label: 'Stripe', width: '6%', render: (row) => stripeCell(row.tx) },
+  ]
 
   return (
-    <div style={{ padding: 32, color: colors.textPrimary, maxWidth: 1300 }}>
-      {/* Header */}
-      <div style={{ marginBottom: 24 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 700, marginBottom: 4 }}>
-          School Year Payments
-        </h1>
-        <p style={{ fontSize: 13, color: colors.textSecondary }}>
-          Supply fees, SY tuition, and SY homeschool drop-in transactions
-        </p>
-      </div>
+    <div className="flex flex-col gap-6">
+      <AdminPageHeader title="School Year Payments" subtitle="Supply fees, SY tuition, and SY homeschool drop-in transactions" />
 
       {/* Stat Cards */}
-      <div style={{ display: 'flex', gap: 12, marginBottom: 28, flexWrap: 'wrap' }}>
-        {[
-          { label: 'Supply Fees', value: stats.supplyTotal, bg: colors.infoBg, text: colors.info, border: colors.infoBorder },
-          { label: 'SY Tuition', value: stats.tuitionTotal, bg: colors.purpleBg, text: colors.accent, border: colors.purpleBorder },
-          { label: 'SY Homeschool', value: stats.hsTotal, bg: colors.warningBg, text: colors.warning, border: colors.warningBorder },
-          { label: 'Combined Total', value: stats.combined, bg: colors.successBg, text: colors.success, border: colors.successBorder },
-        ].map(card => (
-          <div
-            key={card.label}
-            style={{
-              padding: '14px 20px',
-              borderRadius: radius.lg,
-              backgroundColor: card.bg,
-              border: `1px solid ${card.border}`,
-              minWidth: 160,
-            }}
-          >
-            <div style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: card.text, marginBottom: 6 }}>
-              {card.label}
-            </div>
-            <div style={{ fontSize: 20, fontWeight: 700, color: card.text }}>
-              {formatCents(card.value)}
-            </div>
-          </div>
-        ))}
-      </div>
+      <StatTiles
+        label="School year totals"
+        valueSize="sm"
+        tiles={[
+          { value: 'supply', label: 'Supply Fees', count: formatCents(stats.supplyTotal), tint: 'sky' },
+          { value: 'tuition', label: 'SY Tuition', count: formatCents(stats.tuitionTotal), tint: 'lav' },
+          { value: 'hs', label: 'SY Homeschool', count: formatCents(stats.hsTotal), tint: 'butter' },
+          { value: 'combined', label: 'Combined Total', count: formatCents(stats.combined), tint: 'mint' },
+        ]}
+      />
 
       {/* Filters */}
-      <div style={{ display: 'flex', gap: 10, marginBottom: 20, flexWrap: 'wrap', alignItems: 'center' }}>
-        <input
-          type="text"
-          placeholder="Search payer, email, student…"
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          style={{
-            padding: '7px 12px',
-            fontSize: 13,
-            borderRadius: radius.md,
-            border: `1px solid ${colors.border}`,
-            backgroundColor: colors.surface,
-            color: colors.textPrimary,
-            outline: 'none',
-            minWidth: 220,
-          }}
+      <FilterBar
+        search={<SearchField value={search} onChange={setSearch} placeholder="Search payer, email, student…" label="Search payments" />}
+        activeCount={activeFilterCount}
+        resultCount={visibleResultCount}
+        resultNoun="result"
+        onClear={clearFilters}
+      >
+        <FilterChips
+          label="Type"
+          options={typeOptions.map((o) => ({ value: o.value, label: o.label, tint: SY_PAYMENT_TYPE_TINT[o.value] }))}
+          isActive={(v) => typeFilter === v}
+          onToggle={(v) => setTypeFilter(typeFilter === v ? 'all' : (v as typeof typeFilter))}
+          onClear={() => setTypeFilter('all')}
+          clearLabel="All Types"
         />
-
-        <select
-          value={typeFilter}
-          onChange={e => setTypeFilter(e.target.value as typeof typeFilter)}
-          style={{
-            padding: '7px 10px',
-            fontSize: 13,
-            borderRadius: radius.md,
-            border: `1px solid ${colors.border}`,
-            backgroundColor: colors.surface,
-            color: colors.textPrimary,
-            cursor: 'pointer',
+        <FilterChips
+          label="Status"
+          options={[
+            { value: 'paid', label: 'Paid', tint: 'mint' },
+            { value: 'pending', label: 'Pending', tint: 'butter' },
+          ]}
+          isActive={(v) => statusFilter === v}
+          onToggle={(v) => setStatusFilter(statusFilter === v ? 'all' : (v as typeof statusFilter))}
+          onClear={() => setStatusFilter('all')}
+          clearLabel="All Statuses"
+        />
+        <FilterChips
+          label="Date"
+          options={([7, 30, 90] as const).map((d) => ({ value: String(d), label: `${d}d` }))}
+          isActive={(v) => String(dateRange) === v}
+          onToggle={(v) => {
+            const d = Number(v) as 7 | 30 | 90
+            setDateRange(dateRange === d ? 0 : d)
+            setFilterEpoch(Date.now())
           }}
-        >
-          <option value="all">All Types</option>
-          <option value="supply_fee">Supply Fee</option>
-          <option value="school_year_tuition">SY Tuition</option>
-          <option value="homeschool_dropin">HS Drop-In (SY)</option>
-          <option value="homeschool">HS Drop-In (SY Bundle)</option>
-        </select>
-
-        <select
-          value={statusFilter}
-          onChange={e => setStatusFilter(e.target.value as typeof statusFilter)}
-          style={{
-            padding: '7px 10px',
-            fontSize: 13,
-            borderRadius: radius.md,
-            border: `1px solid ${colors.border}`,
-            backgroundColor: colors.surface,
-            color: colors.textPrimary,
-            cursor: 'pointer',
+          onClear={() => {
+            setDateRange(0)
+            setFilterEpoch(Date.now())
           }}
-        >
-          <option value="all">All Statuses</option>
-          <option value="paid">Paid</option>
-          <option value="pending">Pending</option>
-        </select>
+          clearLabel="All"
+        />
+        <ToggleSwitch checked={excludeTest} onChange={setExcludeTest} label="Exclude test" />
+      </FilterBar>
 
-        <div style={{ display: 'flex', gap: 6 }}>
-          {([7, 30, 90, 0] as const).map(d => (
-            <button
-              key={d}
-              onClick={() => { setDateRange(d); setFilterEpoch(Date.now()); }}
-              style={{
-                padding: '6px 12px',
-                fontSize: 12,
-                fontWeight: 600,
-                borderRadius: radius.md,
-                border: `1px solid ${dateRange === d ? colors.accent : colors.border}`,
-                backgroundColor: dateRange === d ? colors.accentLight : 'transparent',
-                color: dateRange === d ? colors.accent : colors.textSecondary,
-                cursor: 'pointer',
-              }}
-            >
-              {d === 0 ? 'All' : `${d}d`}
-            </button>
-          ))}
-        </div>
-
-        <button
-          onClick={() => setExcludeTest(v => !v)}
-          style={{
-            padding: '6px 12px',
-            fontSize: 12,
-            fontWeight: 600,
-            borderRadius: radius.md,
-            border: `1px solid ${excludeTest ? colors.accent : colors.border}`,
-            backgroundColor: excludeTest ? colors.accentLight : 'transparent',
-            color: excludeTest ? colors.accent : colors.textSecondary,
-            cursor: 'pointer',
-          }}
-        >
-          Exclude test
-        </button>
-
-        <span style={{ fontSize: 12, color: colors.textTertiary, marginLeft: 4 }}>
-          {visibleResultCount} result{visibleResultCount !== 1 ? 's' : ''}
-        </span>
-      </div>
+      <p className="sr-only" aria-live="polite">
+        {visibleResultCount} result{visibleResultCount !== 1 ? 's' : ''}
+      </p>
 
       {/* Table */}
-      <div
-        style={{
-          backgroundColor: colors.surface,
-          borderRadius: radius.xl,
-          border: `1px solid ${colors.border}`,
-          boxShadow: shadows.soft,
-          overflow: 'hidden',
-        }}
-      >
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-            <thead>
-              <tr style={{ borderBottom: `1px solid ${colors.border}` }}>
-                {TABLE_HEADERS.map(h => (
-                  <th
-                    key={h}
-                    style={{
-                      padding: '12px 16px',
-                      textAlign: 'left',
-                      fontSize: 11,
-                      fontWeight: 600,
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.05em',
-                      color: colors.textTertiary,
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {tableRows.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={TABLE_HEADERS.length}
-                    style={{ padding: '48px 16px', textAlign: 'center', color: colors.textTertiary, fontSize: 13 }}
-                  >
-                    No transactions found.
-                  </td>
-                </tr>
-              ) : (
-                tableRows.map((row, i) => {
-                  const { tx } = row
-                  const isChild = row.kind === 'child'
-                  const isParent = row.kind === 'parent'
-                  const isExpanded = isParent && expandedGroups.has(tx.id)
-                  const badge = getTypeBadge(tx)
-                  const paid = isPaid(tx.status)
-                  const studentName = tx.student_id ? (studentMap[tx.student_id] ?? tx.student_id.slice(0, 8)) : '—'
-                  const payerName = tx.payer_name ?? (tx.parent_id ? parentNameMap[tx.parent_id] : null) ?? '—'
-                  const stripeLink = stripeUrl(tx)
-                  const isHovered = hoveredRow === tx.id
-
-                  const displayAmount = tx.amount_cents
-
-                  const details = isParent ? getParentBundleDetails(tx) : getDetails(tx)
-
-                  return (
-                    <tr
-                      key={`${row.kind}-${tx.id}`}
-                      onClick={() => setSelectedTx(tx)}
-                      onMouseEnter={() => setHoveredRow(tx.id)}
-                      onMouseLeave={() => setHoveredRow(null)}
-                      style={{
-                        borderBottom: i < tableRows.length - 1 ? `1px solid ${colors.border}` : 'none',
-                        backgroundColor: isChild
-                          ? colors.elevated
-                          : isHovered
-                          ? colors.elevated
-                          : 'transparent',
-                        cursor: 'pointer',
-                        transition: 'background-color 0.1s',
-                      }}
-                    >
-                      {/* Date */}
-                      <td style={{ padding: '12px 16px', color: colors.textSecondary, whiteSpace: 'nowrap' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 4, paddingLeft: isChild ? 32 : 0 }}>
-                          {isParent && (
-                            <button
-                              onClick={e => { e.stopPropagation(); toggleGroup(tx.id) }}
-                              style={{
-                                background: 'none',
-                                border: 'none',
-                                cursor: 'pointer',
-                                padding: '2px',
-                                color: colors.textTertiary,
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                flexShrink: 0,
-                              }}
-                            >
-                              {isExpanded ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
-                            </button>
-                          )}
-                          {formatDate(tx.created_at)}
-                        </div>
-                      </td>
-
-                      {/* Student */}
-                      <td style={{ padding: '12px 16px', fontWeight: 500, whiteSpace: 'nowrap' }}>
-                        {studentName === '—'
-                          ? <span style={{ color: colors.textTertiary }}>—</span>
-                          : studentName}
-                      </td>
-
-                      {/* Payer */}
-                      <td style={{ padding: '12px 16px' }}>
-                        <div style={{ fontWeight: 500 }}>{payerName}</div>
-                        {tx.payer_email && (
-                          <div style={{ fontSize: 11, color: colors.textTertiary }}>{tx.payer_email}</div>
-                        )}
-                      </td>
-
-                      {/* Type badge */}
-                      <td style={{ padding: '12px 16px', whiteSpace: 'nowrap' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <span
-                            style={{
-                              display: 'inline-block',
-                              padding: '3px 10px',
-                              borderRadius: 999,
-                              fontSize: 12,
-                              fontWeight: 600,
-                              backgroundColor: badge.bg,
-                              color: badge.text,
-                            }}
-                          >
-                            {badge.label}
-                          </span>
-                          {isManualCheckPayment(tx) && (
-                            <span
-                              style={{
-                                display: 'inline-block',
-                                padding: '2px 8px',
-                                borderRadius: 999,
-                                fontSize: 11,
-                                fontWeight: 600,
-                                backgroundColor: '#FEF3C7',
-                                color: '#92400E',
-                              }}
-                            >
-                              Check
-                            </span>
-                          )}
-                        </div>
-                      </td>
-
-                      {/* Details */}
-                      <td style={{ padding: '12px 16px', color: colors.textSecondary, maxWidth: 220 }}>
-                        <span
-                          title={details}
-                          style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-                        >
-                          {details}
-                        </span>
-                      </td>
-
-                      {/* Amount */}
-                      <td style={{ padding: '12px 16px', fontWeight: 600, whiteSpace: 'nowrap' }}>
-                        {formatCents(displayAmount)}
-                      </td>
-
-                      {/* Status */}
-                      <td style={{ padding: '12px 16px', whiteSpace: 'nowrap' }}>
-                        <span
-                          style={{
-                            display: 'inline-block',
-                            padding: '3px 10px',
-                            borderRadius: 999,
-                            fontSize: 12,
-                            fontWeight: 600,
-                            backgroundColor: paid ? colors.successBg : colors.warningBg,
-                            color: paid ? colors.success : colors.warning,
-                          }}
-                        >
-                          {paid ? 'Paid' : 'Pending'}
-                        </span>
-                      </td>
-
-                      {/* Stripe link */}
-                      <td style={{ padding: '12px 16px' }} onClick={e => e.stopPropagation()}>
-                        {stripeLink ? (
-                          <a
-                            href={stripeLink}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            style={{ color: colors.accent, display: 'inline-flex', alignItems: 'center' }}
-                          >
-                            <ExternalLink className="w-3.5 h-3.5" />
-                          </a>
-                        ) : (
-                          <span style={{ color: colors.textTertiary }}>—</span>
-                        )}
-                      </td>
-                    </tr>
-                  )
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      {tableRows.length === 0 ? (
+        <EmptyState emoji="🎒" title="No transactions found." />
+      ) : (
+        <DataTable
+          caption="School year payments"
+          columns={columns}
+          rows={tableRows}
+          rowKey={(row) => `${row.kind}-${row.tx.id}`}
+          rowLabel={(row) => `Open ${getTypeLabel(row.tx)} · ${payerNameOf(row.tx)}`}
+          onRowClick={(row) => setSelectedTx(row.tx)}
+          activeKey={activeRowKey}
+          rowTone={(row) => (row.kind === 'child' ? 'bg-[var(--sf-cream)]' : undefined)}
+          cardsBelow="lg"
+          renderCard={(row) => (
+            <span className={`flex min-w-0 flex-col gap-1.5 ${row.kind === 'child' ? 'pl-4' : ''}`}>
+              <span className="flex min-w-0 items-start justify-between gap-3">
+                <span className="min-w-0">
+                  <span className="block truncate text-[15px] font-extrabold">
+                    {row.kind === 'child' && <span aria-hidden="true">↳ </span>}
+                    {payerNameOf(row.tx)}
+                  </span>
+                  <span className="block truncate text-sm font-semibold text-[var(--sf-soft)]">
+                    {studentNameOf(row.tx) !== '—' ? studentNameOf(row.tx) : row.tx.payer_email}
+                  </span>
+                </span>
+                <span className="shrink-0 text-[15px] font-extrabold tabular-nums">{formatCents(row.tx.amount_cents)}</span>
+              </span>
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold text-[var(--sf-soft)]">
+                <PaidPill status={row.tx.status} />
+                <TypePill tx={row.tx} />
+                {isManualCheckPayment(row.tx) && <StatusPill tint="peach" size="xs">Check</StatusPill>}
+                <span>{formatDate(row.tx.created_at)}</span>
+              </span>
+              <span className="flex min-w-0 items-center justify-between gap-2">
+                <span className="truncate text-xs font-semibold text-[var(--sf-soft)]">{detailsOf(row)}</span>
+                <span className="flex shrink-0 items-center gap-1">
+                  {expander(row)}
+                  {stripeUrl(row.tx) ? stripeCell(row.tx) : null}
+                </span>
+              </span>
+            </span>
+          )}
+        />
+      )}
 
       {/* Detail Sidebar */}
-      <DetailSidebar
+      <AdminSheet
         isOpen={!!selectedTx}
         onClose={() => setSelectedTx(null)}
         title={selectedTx ? (selectedTx.payer_name ?? selectedTx.payer_email ?? getTypeLabel(selectedTx)) : ''}
+        icon="🎒"
+        note={selectedTx ? `${getTypeBadge(selectedTx).label} · ${formatCents(selectedTx.amount_cents)}` : undefined}
       >
         {selectedTx && (
           <SidebarReceipt
@@ -715,7 +608,7 @@ export function SchoolYearPaymentsClient({ transactions, studentMap, gradeMap, p
             parentNameMap={parentNameMap}
           />
         )}
-      </DetailSidebar>
+      </AdminSheet>
     </div>
   )
 }
@@ -739,6 +632,9 @@ function formatSupplyLineLabel(
   return line.label
 }
 
+const boxCls = 'rounded-[20px] bg-white px-4 py-3.5 ring-1 ring-[var(--sf-ink)]/[0.06]'
+const boxLabelCls = 'mb-1.5 text-xs font-extrabold text-[var(--sf-soft)]'
+
 function SidebarReceipt({
   tx,
   studentMap,
@@ -750,8 +646,6 @@ function SidebarReceipt({
   gradeMap: Record<string, string>
   parentNameMap: Record<string, string>
 }) {
-  const badge = getTypeBadge(tx)
-  const paid = isPaid(tx.status)
   const payerName = tx.payer_name ?? (tx.parent_id ? parentNameMap[tx.parent_id] : null) ?? '—'
   const meta = (tx.metadata ?? {}) as Record<string, string>
   const stripeLink = stripeUrl(tx)
@@ -763,185 +657,86 @@ function SidebarReceipt({
         : []
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-
+    <div className="flex flex-col gap-3">
       {/* ① Receipt Header */}
-      <div
-        style={{
-          background: colors.elevated,
-          border: `1px solid ${colors.border}`,
-          borderRadius: radius.lg,
-          padding: '20px 20px 16px',
-          textAlign: 'center',
-        }}
-      >
-        <div style={{ fontSize: 32, fontWeight: 700, color: colors.textPrimary, marginBottom: 10 }}>
-          {formatCents(tx.amount_cents)}
+      <div className="flex flex-col items-center gap-2.5 rounded-[24px] bg-[var(--sf-butter)]/45 px-5 pb-4 pt-5 text-center">
+        <div className="sf-display text-4xl leading-none tabular-nums">{formatCents(tx.amount_cents)}</div>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <TypePill tx={tx} />
+          <PaidPill status={tx.status} />
         </div>
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'center', alignItems: 'center', marginBottom: 10, flexWrap: 'wrap' }}>
-          <span
-            style={{
-              padding: '4px 12px',
-              borderRadius: 999,
-              fontSize: 12,
-              fontWeight: 600,
-              backgroundColor: badge.bg,
-              color: badge.text,
-            }}
-          >
-            {badge.label}
-          </span>
-          <span
-            style={{
-              padding: '4px 12px',
-              borderRadius: 999,
-              fontSize: 12,
-              fontWeight: 600,
-              backgroundColor: paid ? colors.successBg : colors.warningBg,
-              color: paid ? colors.success : colors.warning,
-            }}
-          >
-            {paid ? 'Paid' : 'Pending'}
-          </span>
-        </div>
-        <div style={{ fontSize: 12, color: colors.textTertiary }}>
-          {formatDate(tx.created_at)}
-        </div>
+        <div className="text-xs font-semibold text-[var(--sf-soft)]">{formatDate(tx.created_at)}</div>
       </div>
 
-      {/* ② Two-column payer + student grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-        <div
-          style={{
-            background: colors.elevated,
-            border: `1px solid ${colors.border}`,
-            borderRadius: radius.lg,
-            padding: '12px 14px',
-          }}
-        >
-          <div style={sectionLabelStyle}>Payer</div>
-          <div style={{ fontWeight: 500, fontSize: 13 }}>{payerName}</div>
-          {tx.payer_email && (
-            <div style={{ fontSize: 11, color: colors.textTertiary, marginTop: 3, wordBreak: 'break-all' }}>
-              {tx.payer_email}
-            </div>
-          )}
+      {/* ② Payer + student */}
+      <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2">
+        <div className={boxCls}>
+          <div className={boxLabelCls}>Payer</div>
+          <div className="text-sm font-bold">{payerName}</div>
+          {tx.payer_email && <div className="mt-0.5 break-all text-xs font-semibold text-[var(--sf-soft)]">{tx.payer_email}</div>}
         </div>
-        <div
-          style={{
-            background: colors.elevated,
-            border: `1px solid ${colors.border}`,
-            borderRadius: radius.lg,
-            padding: '12px 14px',
-          }}
-        >
-          <div style={sectionLabelStyle}>
-            {checkoutStudentIds.length > 1 ? 'Students' : 'Student'}
-          </div>
+        <div className={boxCls}>
+          <div className={boxLabelCls}>{checkoutStudentIds.length > 1 ? 'Students' : 'Student'}</div>
           {checkoutStudentIds.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div className="flex flex-col gap-2">
               {checkoutStudentIds.map((id) => (
-                <div key={id}>
-                  <div style={{ fontWeight: 500, fontSize: 13 }}>
-                    {studentMap[id] ?? id.slice(0, 8)}
+                <div key={id} className="flex min-w-0 items-center gap-2">
+                  <PersonAvatar id={id} name={studentMap[id] ?? id.slice(0, 8)} size="sm" />
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-bold">{studentMap[id] ?? id.slice(0, 8)}</div>
+                    {gradeMap[id] && <div className="text-xs font-semibold text-[var(--sf-soft)]">{gradeMap[id]}</div>}
                   </div>
-                  {gradeMap[id] && (
-                    <div
-                      style={{
-                        fontSize: 11,
-                        color: colors.textTertiary,
-                        marginTop: 3,
-                      }}
-                    >
-                      {gradeMap[id]}
-                    </div>
-                  )}
                 </div>
               ))}
             </div>
           ) : (
-            <span style={{ color: colors.textTertiary }}>—</span>
+            <span className="text-[var(--sf-soft)]/70">—</span>
           )}
         </div>
       </div>
 
-      {/* ③ Payment Details card */}
-      <div
-        style={{
-          background: colors.elevated,
-          border: `1px solid ${colors.border}`,
-          borderRadius: radius.lg,
-          padding: '14px 16px',
-        }}
-      >
-        <div style={sectionLabelStyle}>Payment Details</div>
+      {/* ③ Payment Details */}
+      <div className={boxCls}>
+        <div className={boxLabelCls}>Payment Details</div>
 
         {/* Supply fee */}
         {tx.payment_type === 'supply_fee' && meta.bundle_type && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, fontSize: 13 }}>
+          <div className="flex flex-col gap-3 text-sm">
             {checkoutStudentIds.map((studentId) => {
               const isPrimary = studentId === tx.student_id
               const lines = buildSupplyFeeStudentLines(meta, studentId, isPrimary)
               return (
                 <div key={studentId}>
-                  <div
-                    style={{
-                      fontWeight: 600,
-                      fontSize: 12,
-                      marginBottom: 6,
-                      color: colors.textPrimary,
-                    }}
-                  >
+                  <div className="mb-1.5 text-xs font-extrabold text-[var(--sf-ink)]">
                     {studentMap[studentId] ?? studentId.slice(0, 8)}
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+                  <dl className="flex flex-col gap-1.5">
                     {lines.map((line) => (
-                      <div
-                        key={`${studentId}-${line.label}`}
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          gap: 12,
-                        }}
-                      >
-                        <span style={{ color: colors.textSecondary }}>
-                          {formatSupplyLineLabel(line, meta)}
-                        </span>
-                        <span style={{ fontWeight: 500 }}>
-                          {formatCents(line.amountCents)}
-                        </span>
+                      <div key={`${studentId}-${line.label}`} className="flex justify-between gap-3">
+                        <dt className="text-[var(--sf-soft)]">{formatSupplyLineLabel(line, meta)}</dt>
+                        <dd className="font-bold tabular-nums">{formatCents(line.amountCents)}</dd>
                       </div>
                     ))}
-                  </div>
+                  </dl>
                 </div>
               )
             })}
             {tx.cover_fees &&
               tx.intended_amount_cents != null &&
               tx.amount_cents > tx.intended_amount_cents && (
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <span style={{ color: colors.textSecondary }}>Card fee</span>
-                  <span style={{ fontWeight: 500 }}>
-                    {formatCents(tx.amount_cents - tx.intended_amount_cents)}
-                  </span>
+                <div className="flex justify-between">
+                  <span className="text-[var(--sf-soft)]">Card fee</span>
+                  <span className="font-bold tabular-nums">{formatCents(tx.amount_cents - tx.intended_amount_cents)}</span>
                 </div>
               )}
-            <div
-              style={{
-                borderTop: `1px solid ${colors.border}`,
-                paddingTop: 7,
-                display: 'flex',
-                justifyContent: 'space-between',
-                fontWeight: 600,
-              }}
-            >
+            <div className="flex justify-between border-t border-[var(--sf-ink)]/10 pt-2 font-extrabold">
               <span>Total</span>
-              <span>{formatCents(tx.amount_cents)}</span>
+              <span className="tabular-nums">{formatCents(tx.amount_cents)}</span>
             </div>
           </div>
         )}
         {tx.payment_type === 'supply_fee' && !meta.bundle_type && (
-          <div style={{ fontSize: 13, color: colors.textSecondary }}>Base fee</div>
+          <div className="text-sm text-[var(--sf-soft)]">Base fee</div>
         )}
 
         {/* SY Tuition — month pills */}
@@ -951,25 +746,13 @@ function SidebarReceipt({
             .map(m => m.trim())
             .filter(Boolean) ?? []
           return months.length > 0 ? (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            <div className="flex flex-wrap gap-1.5">
               {months.map(m => (
-                <span
-                  key={m}
-                  style={{
-                    padding: '4px 10px',
-                    borderRadius: 999,
-                    fontSize: 12,
-                    fontWeight: 600,
-                    backgroundColor: colors.purpleBg,
-                    color: colors.accent,
-                  }}
-                >
-                  {MONTH_LABELS[m] ?? m}
-                </span>
+                <StatusPill key={m} tint="lav" size="xs">{MONTH_LABELS[m] ?? m}</StatusPill>
               ))}
             </div>
           ) : (
-            <span style={{ fontSize: 13, color: colors.textTertiary }}>No months selected</span>
+            <span className="text-sm text-[var(--sf-soft)]">No months selected</span>
           )
         })()}
 
@@ -978,29 +761,17 @@ function SidebarReceipt({
           const months = (meta.selected_months ?? '')
             .split(',').map(m => MONTH_LABELS[m.trim()] ?? m.trim()).filter(Boolean)
           return (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <div style={{ fontSize: 13, fontWeight: 500 }}>Homeschool Drop-In Plan</div>
+            <div className="flex flex-col gap-2">
+              <div className="text-sm font-bold">Homeschool Drop-In Plan</div>
               {months.length > 0 && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                <div className="flex flex-wrap gap-1.5">
                   {months.map(m => (
-                    <span
-                      key={m}
-                      style={{
-                        padding: '4px 10px',
-                        borderRadius: 999,
-                        fontSize: 12,
-                        fontWeight: 600,
-                        backgroundColor: colors.warningBg,
-                        color: colors.warning,
-                      }}
-                    >
-                      {m}
-                    </span>
+                    <StatusPill key={m} tint="butter" size="xs">{m}</StatusPill>
                   ))}
                 </div>
               )}
-              <div style={{ fontSize: 12, color: colors.textTertiary }}>Bundled with supply fee</div>
-              <div style={{ fontSize: 13, fontWeight: 600 }}>{formatCents(tx.amount_cents)}</div>
+              <div className="text-xs font-semibold text-[var(--sf-soft)]">Bundled with supply fee</div>
+              <div className="text-sm font-extrabold tabular-nums">{formatCents(tx.amount_cents)}</div>
             </div>
           )
         })()}
@@ -1011,34 +782,22 @@ function SidebarReceipt({
           const days = meta.selected_days?.split(',').map(d => d.trim().toLowerCase()).filter(Boolean) ?? []
           const weekCount = meta.selected_weeks?.split(',').filter(Boolean).length ?? 0
           return (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div className="flex flex-col gap-2">
               {tier && (
-                <div style={{ fontSize: 13 }}>
-                  <span style={{ color: colors.textTertiary }}>Tier </span>
-                  <span style={{ fontWeight: 500 }}>{tier}</span>
+                <div className="text-sm">
+                  <span className="text-[var(--sf-soft)]">Tier </span>
+                  <span className="font-bold">{tier}</span>
                 </div>
               )}
               {days.length > 0 && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                <div className="flex flex-wrap gap-1.5">
                   {days.map(d => (
-                    <span
-                      key={d}
-                      style={{
-                        padding: '4px 10px',
-                        borderRadius: 999,
-                        fontSize: 12,
-                        fontWeight: 600,
-                        backgroundColor: colors.warningBg,
-                        color: colors.warning,
-                      }}
-                    >
-                      {DAY_LABELS[d] ?? d}
-                    </span>
+                    <StatusPill key={d} tint="butter" size="xs">{DAY_LABELS[d] ?? d}</StatusPill>
                   ))}
                 </div>
               )}
               {weekCount > 0 && (
-                <div style={{ fontSize: 13, color: colors.textSecondary }}>
+                <div className="text-sm text-[var(--sf-soft)]">
                   {weekCount} week{weekCount !== 1 ? 's' : ''}
                 </div>
               )}
@@ -1049,37 +808,13 @@ function SidebarReceipt({
 
       {/* ④ Stripe section */}
       {stripeLink && (
-        <div
-          style={{
-            background: colors.elevated,
-            border: `1px solid ${colors.border}`,
-            borderRadius: radius.lg,
-            padding: '12px 16px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 12,
-          }}
-        >
-          <div style={{ fontSize: 11, color: colors.textTertiary, fontFamily: 'monospace', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <div className={`${boxCls} flex items-center justify-between gap-3`}>
+          <div className="min-w-0 truncate font-mono text-[11px] text-[var(--sf-soft)]">
             {tx.stripe_payment_intent_id ?? tx.stripe_session_id ?? ''}
           </div>
-          <a
-            href={stripeLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5,
-              fontSize: 13,
-              fontWeight: 500,
-              color: colors.accent,
-              textDecoration: 'none',
-              flexShrink: 0,
-            }}
-          >
-            View in Stripe <ExternalLink size={13} />
+          <a href={stripeLink} target="_blank" rel="noopener noreferrer" className={`${linkSoft} shrink-0`}>
+            View in Stripe <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="sr-only">(opens in a new tab)</span>
           </a>
         </div>
       )}

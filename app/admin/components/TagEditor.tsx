@@ -1,10 +1,13 @@
 "use client";
 
-import { useState, useRef, useTransition, KeyboardEvent } from "react";
-import {
-  updateWaitlistTags,
-  updateContactTags,
-} from "../../actions/updateLeadTags";
+import { useRef, useState, useTransition, type KeyboardEvent } from "react";
+import { Plus } from "lucide-react";
+import { updateWaitlistTags, updateContactTags } from "../../actions/updateLeadTags";
+import { useToast } from "@/app/_garden/toast";
+import { Spinner, btnSageSm } from "@/app/parent/_garden/ui";
+import { inputCls } from "@/app/parent/_garden/fields";
+import { AdminDialog } from "../_garden/AdminSheet";
+import { TINT_HEX, TINT_PILL, TagChip, tagTint } from "../_garden/status";
 
 export const PREDEFINED_TAGS = [
   "facebook lead",
@@ -26,205 +29,158 @@ interface TagEditorProps {
   leadId: string;
   leadType: "waitlist" | "contact";
   onTagsChange?: (leadId: string, newTags: string[]) => void;
+  /** Used in the dialog title and toasts. */
+  leadName?: string;
 }
 
-const TAG_COLORS = [
-  { bg: "#EFF6FF", text: "#1D4ED8", border: "#BFDBFE" },
-  { bg: "#F0FDF4", text: "#15803D", border: "#BBF7D0" },
-  { bg: "#FFF7ED", text: "#C2410C", border: "#FED7AA" },
-  { bg: "#FDF4FF", text: "#7E22CE", border: "#E9D5FF" },
-  { bg: "#FFF1F2", text: "#BE123C", border: "#FECDD3" },
-  { bg: "#F0FDFA", text: "#0F766E", border: "#99F6E4" },
-];
-
+/** Inline-style colours for a tag (Garden palette). Garden UI should use `TagChip` / `tagTint` instead. */
 export function getTagColor(tag: string) {
-  let hash = 0;
-  for (let i = 0; i < tag.length; i++) {
-    hash = tag.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  return TAG_COLORS[Math.abs(hash) % TAG_COLORS.length];
+  return TINT_HEX[tagTint(tag)];
 }
 
-export function TagEditor({
-  tags,
-  leadId,
-  leadType,
-  onTagsChange,
-}: TagEditorProps) {
-  const [currentTags, setCurrentTags] = useState<string[]>(tags);
+export function TagEditor({ tags, leadId, leadType, onTagsChange, leadName }: TagEditorProps) {
+  // Optimistic tags while a save runs; otherwise the prop is the source of truth.
+  const [pendingTags, setPendingTags] = useState<string[] | null>(null);
   const [inputValue, setInputValue] = useState("");
-  const [isEditing, setIsEditing] = useState(false);
+  const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
+  const toast = useToast();
+  const currentTags = pendingTags ?? tags;
 
-  const saveTags = (newTags: string[]) => {
+  const saveTags = (newTags: string[], previous: string[]) => {
+    setPendingTags(newTags);
     startTransition(async () => {
-      const action =
-        leadType === "waitlist" ? updateWaitlistTags : updateContactTags;
-      await action(leadId, newTags);
-      if (onTagsChange) onTagsChange(leadId, newTags);
+      const action = leadType === "waitlist" ? updateWaitlistTags : updateContactTags;
+      const result = await action(leadId, newTags);
+      if (result?.success === false) {
+        setPendingTags(previous);
+        toast.show({
+          tone: "error",
+          title: "Couldn't save tags",
+          message: result.error || "Please try again.",
+          action: { label: "Try again", onClick: () => saveTags(newTags, previous) },
+        });
+        return;
+      }
+      if (onTagsChange) {
+        onTagsChange(leadId, newTags);
+        setPendingTags(null);
+      }
     });
   };
 
   const addTag = (raw: string) => {
     const tag = raw.trim().toLowerCase();
     if (!tag || currentTags.includes(tag)) return;
-    const newTags = [...currentTags, tag];
-    setCurrentTags(newTags);
     setInputValue("");
-    saveTags(newTags);
+    saveTags([...currentTags, tag], currentTags);
   };
 
   const removeTag = (tag: string) => {
-    const newTags = currentTags.filter((t) => t !== tag);
-    setCurrentTags(newTags);
-    saveTags(newTags);
+    saveTags(
+      currentTags.filter((t) => t !== tag),
+      currentTags,
+    );
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" || e.key === ",") {
       e.preventDefault();
       addTag(inputValue);
-      setIsEditing(false);
-    } else if (e.key === "Escape") {
-      setIsEditing(false);
-      setInputValue("");
-    } else if (
-      e.key === "Backspace" &&
-      inputValue === "" &&
-      currentTags.length > 0
-    ) {
+    } else if (e.key === "Backspace" && inputValue === "" && currentTags.length > 0) {
       removeTag(currentTags[currentTags.length - 1]);
     }
   };
 
-  const handleBlur = () => {
-    if (inputValue.trim()) addTag(inputValue);
-    setIsEditing(false);
+  // Closing (Esc, ×, backdrop) discards an unsubmitted tag, like Escape did in the old inline editor.
+  const close = () => {
     setInputValue("");
+    setOpen(false);
   };
 
-  return (
-    <div
-      className="flex flex-wrap items-center gap-1"
-      onClick={(e) => {
-        e.stopPropagation();
-        setIsEditing(true);
-        setTimeout(() => inputRef.current?.focus(), 0);
-      }}
-    >
-      {currentTags.map((tag) => {
-        const color = getTagColor(tag);
-        return (
-          <span
-            key={tag}
-            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-xs font-medium rounded-full border"
-            style={{
-              backgroundColor: color.bg,
-              color: color.text,
-              borderColor: color.border,
-            }}
-          >
-            {tag}
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                removeTag(tag);
-              }}
-              className="ml-0.5 hover:opacity-70 transition-opacity leading-none"
-              style={{
-                color: color.text,
-                background: "none",
-                border: "none",
-                cursor: "pointer",
-                padding: 0,
-              }}
-              aria-label={`Remove tag ${tag}`}
-            >
-              ×
-            </button>
-          </span>
-        );
-      })}
+  const suggestions = PREDEFINED_TAGS.filter(
+    (t) => !currentTags.includes(t) && (inputValue === "" || t.includes(inputValue.toLowerCase())),
+  );
 
-      {isEditing ? (
-        <div className="relative">
-          <input
-            ref={inputRef}
-            value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
-            onKeyDown={handleKeyDown}
-            onBlur={handleBlur}
-            onClick={(e) => e.stopPropagation()}
-            placeholder="add tag…"
-            className="text-xs outline-none bg-transparent"
-            style={{
-              width: Math.max(60, inputValue.length * 8 + 60) + "px",
-              color: "#6B7280",
-              border: "none",
-              padding: "2px 0",
-            }}
-            disabled={isPending}
-          />
-          {(() => {
-            const suggestions = PREDEFINED_TAGS.filter(
-              (t) =>
-                !currentTags.includes(t) &&
-                (inputValue === "" || t.includes(inputValue.toLowerCase())),
-            );
-            if (suggestions.length === 0) return null;
-            return (
-              <div
-                className="absolute left-0 top-full mt-0.5 z-50 bg-white py-1"
-                style={{
-                  border: "1px solid #E8E4DF",
-                  borderRadius: "6px",
-                  boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
-                  minWidth: "140px",
-                }}
-                onClick={(e) => e.stopPropagation()}
-              >
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-1" data-row-stop onClick={(e) => e.stopPropagation()}>
+      {currentTags.map((tag) => (
+        <TagChip key={tag} tag={tag} size="xs" onRemove={() => removeTag(tag)} disabled={isPending} />
+      ))}
+      <button
+        type="button"
+        onClick={() => {
+          setOpen(true);
+        }}
+        aria-label={`Add tag${leadName ? ` for ${leadName}` : ""}`}
+        className="inline-flex min-h-8 items-center gap-1 rounded-full px-2 text-xs font-extrabold text-[var(--sf-soft)]/80 ring-1 ring-dashed ring-[var(--sf-ink)]/20 transition hover:bg-[var(--sf-mint)]/60 hover:text-[var(--sf-sage-deep)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] cursor-pointer"
+      >
+        {isPending ? <Spinner className="h-3 w-3" /> : <Plus className="h-3 w-3" aria-hidden="true" />}
+        {currentTags.length === 0 ? "tag" : null}
+      </button>
+
+      <AdminDialog open={open} onClose={close} title={leadName ? `Tags · ${leadName}` : "Tags"} layer="top">
+        <div className="mt-4 flex flex-col gap-4">
+          <div className="flex min-h-8 flex-wrap gap-1.5" aria-live="polite">
+            {currentTags.length === 0 ? (
+              <p className="text-sm font-semibold text-[var(--sf-soft)]">No tags yet.</p>
+            ) : (
+              currentTags.map((tag) => <TagChip key={tag} tag={tag} onRemove={() => removeTag(tag)} disabled={isPending} />)
+            )}
+          </div>
+          <div className="flex gap-2">
+            <label htmlFor={`tag-input-${leadId}`} className="sr-only">
+              New tag
+            </label>
+            <input
+              id={`tag-input-${leadId}`}
+              ref={inputRef}
+              value={inputValue}
+              onChange={(e) => setInputValue(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="add tag…"
+              className={inputCls}
+              data-autofocus
+              disabled={isPending}
+            />
+            <button
+              type="button"
+              onClick={() => {
+                addTag(inputValue);
+                inputRef.current?.focus();
+              }}
+              disabled={!inputValue.trim() || isPending}
+              className={`${btnSageSm} shrink-0`}
+            >
+              Add
+            </button>
+          </div>
+          {suggestions.length > 0 ? (
+            <div>
+              <p className="mb-2 text-xs font-extrabold text-[var(--sf-soft)]">Suggestions</p>
+              <div className="flex flex-wrap gap-1.5">
                 {suggestions.map((s) => (
                   <button
                     key={s}
-                    onMouseDown={(e) => {
-                      e.preventDefault();
+                    type="button"
+                    onClick={() => {
                       addTag(s);
-                      setIsEditing(false);
+                      inputRef.current?.focus();
                     }}
-                    className="w-full text-left px-3 py-1.5 text-xs hover:bg-gray-50 transition-colors"
-                    style={{
-                      color: "#3D3D3D",
-                      background: "none",
-                      border: "none",
-                      cursor: "pointer",
-                    }}
+                    disabled={isPending}
+                    className={`inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-xs font-extrabold opacity-80 transition hover:opacity-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] disabled:opacity-50 cursor-pointer ${TINT_PILL[tagTint(s)]}`}
                   >
+                    <Plus className="h-3 w-3" aria-hidden="true" />
                     {s}
                   </button>
                 ))}
               </div>
-            );
-          })()}
+            </div>
+          ) : null}
+          <p className="text-xs font-semibold text-[var(--sf-soft)]">Press Enter or comma to add. Tags save right away.</p>
         </div>
-      ) : (
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            setIsEditing(true);
-            setTimeout(() => inputRef.current?.focus(), 0);
-          }}
-          className="text-xs text-gray-300 hover:text-gray-400 transition-colors"
-          style={{
-            background: "none",
-            border: "none",
-            cursor: "pointer",
-            padding: "2px 0",
-          }}
-        >
-          {currentTags.length === 0 ? "+ tag" : "+"}
-        </button>
-      )}
+      </AdminDialog>
     </div>
   );
 }

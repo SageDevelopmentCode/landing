@@ -1,9 +1,6 @@
 import { createAdminClient } from '@/app/lib/supabase-server'
-import { Poppins } from 'next/font/google'
-import { cssColors as colors } from '../design-system'
 import { ManualPaymentClient } from './ManualPaymentClient'
-
-const poppins = Poppins({ weight: ['300', '400', '700', '900'], subsets: ['latin'] })
+import { AdminPage, AdminPageHeader } from '../_garden/AdminPage'
 
 export type EnrolledStudentOption = {
   studentId: string
@@ -295,24 +292,12 @@ export default async function ManualPaymentsPage() {
   }
 
   return (
-    <div className={poppins.className}>
-      <div
-        className="px-6 pt-6 pb-2"
-        style={{ borderBottom: `1px solid ${colors.border}` }}
-      >
-        <h1 className="text-xl font-bold" style={{ color: colors.textPrimary }}>
-          Manual Payments
-        </h1>
-        <p className="text-sm mt-0.5" style={{ color: colors.textTertiary }}>
-          Record check or cash payments for enrolled students.
-        </p>
-      </div>
-      <div className="p-6">
-        <ManualPaymentClient
-          enrolledStudents={enrolledStudents}
-          existingPaymentsByStudent={existingPaymentsByStudent}
-        />
-      </div>
-    </div>
+    <AdminPage width="wide">
+      <AdminPageHeader title="Manual Payments" subtitle="Record check or cash payments for enrolled students." />
+      <ManualPaymentClient
+        enrolledStudents={enrolledStudents}
+        existingPaymentsByStudent={existingPaymentsByStudent}
+      />
+    </AdminPage>
   )
 }

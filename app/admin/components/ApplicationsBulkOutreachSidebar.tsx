@@ -1,20 +1,40 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { DetailSidebar } from "./DetailSidebar";
-import { sendBulkOutreachEmail } from "@/app/actions/sendBulkOutreachEmail";
+import AdminSheet, { AdminConfirm } from "../_garden/AdminSheet";
+import { PillTabs } from "@/app/parent/_garden/tabs";
+import { Spinner, btnGhostSm } from "@/app/parent/_garden/ui";
+import { useToast } from "@/app/_garden/toast";
+import {
+  sendBulkOutreachEmail,
+  type BulkOutreachSendResult,
+} from "@/app/actions/sendBulkOutreachEmail";
 import {
   OUTREACH_CATEGORY_LABELS,
   OUTREACH_EMAIL_CATALOG,
   type OutreachEmailCategory,
 } from "@/app/admin/constants/outreachEmails";
 
-type BulkOutreachResult = {
-  sent: number;
-  failed: number;
-  skipped: number;
-  errors: string[];
-};
+type BulkOutreachResult = BulkOutreachSendResult;
+
+const MAX_ERRORS = 10;
+
+function mergeRetryResult(
+  previous: BulkOutreachResult,
+  retry: BulkOutreachResult,
+): BulkOutreachResult {
+  const retrySucceeded = retry.failedIds.length === 0;
+  return {
+    sent: previous.sent + retry.sent,
+    failed: retry.failed,
+    skipped: previous.skipped + retry.skipped,
+    errors: (retrySucceeded ? retry.errors : [...previous.errors, ...retry.errors]).slice(
+      0,
+      MAX_ERRORS,
+    ),
+    failedIds: retry.failedIds,
+  };
+}
 
 export function ApplicationsBulkOutreachSidebar({
   isOpen,
@@ -30,6 +50,8 @@ export function ApplicationsBulkOutreachSidebar({
   const [activeTab, setActiveTab] = useState<OutreachEmailCategory>("enrollment");
   const [sendingEmailId, setSendingEmailId] = useState<string | null>(null);
   const [result, setResult] = useState<BulkOutreachResult | null>(null);
+  const [pending, setPending] = useState<{ id: string; label: string } | null>(null);
+  const toast = useToast();
 
   const selectedCount = selectedAppIds.size;
   const emailsForTab = useMemo(
@@ -37,32 +59,74 @@ export function ApplicationsBulkOutreachSidebar({
     [activeTab],
   );
 
-  const handleSend = async (emailId: string, label: string) => {
+  const handleSend = (emailId: string, label: string) => {
     if (selectedCount === 0 || sendingEmailId) return;
+    setPending({ id: emailId, label });
+  };
 
-    const confirmed = window.confirm(
-      `Send "${label}" to ${selectedCount} selected application${selectedCount === 1 ? "" : "s"}?`,
-    );
-    if (!confirmed) return;
+  const sendConfirmed = async (
+    emailId: string,
+    label: string,
+    applicationIds: string[] = Array.from(selectedAppIds),
+    previous: BulkOutreachResult | null = null,
+  ) => {
+    setPending(null);
+    if (applicationIds.length === 0 || sendingEmailId) return;
 
     setSendingEmailId(emailId);
-    setResult(null);
+    if (!previous) setResult(null);
 
     try {
       const response = await sendBulkOutreachEmail({
         emailKey: emailId,
-        applicationIds: Array.from(selectedAppIds),
+        applicationIds,
       });
-      setResult(response);
-      if (response.sent > 0 && response.failed === 0) {
+      const next = previous ? mergeRetryResult(previous, response) : response;
+      setResult(next);
+      if (next.failedIds.length > 0) {
+        toast.show({
+          tone: "error",
+          title: `${label} · ${next.sent} sent, ${next.failed} failed`,
+          message: next.errors[0] ?? `${next.skipped} skipped`,
+          action: {
+            label: "Try again",
+            onClick: () => void sendConfirmed(emailId, label, next.failedIds, next),
+          },
+        });
+      } else if (next.sent === 0) {
+        toast.show({
+          tone: "error",
+          title: `${label} · ${next.sent} sent, ${next.failed} failed`,
+          message: next.errors[0] ?? `${next.skipped} skipped`,
+        });
+      } else {
+        const noun = `application${next.sent === 1 ? "" : "s"}`;
+        toast.show({
+          tone: "success",
+          title: `${label} sent · ${next.sent} ${noun}`,
+          message: next.skipped > 0 ? `${next.skipped} skipped` : undefined,
+        });
+      }
+      if (next.sent > 0 && next.failed === 0) {
         onClearSelection();
       }
     } catch (err) {
+      const retryIds = previous?.failedIds.length ? previous.failedIds : applicationIds;
+      toast.show({
+        tone: "error",
+        title: `Couldn't send ${label}`,
+        message: String(err),
+        action: {
+          label: "Try again",
+          onClick: () => void sendConfirmed(emailId, label, retryIds, previous),
+        },
+      });
       setResult({
-        sent: 0,
-        failed: selectedCount,
-        skipped: 0,
+        sent: previous?.sent ?? 0,
+        failed: retryIds.length,
+        skipped: previous?.skipped ?? 0,
         errors: [String(err)],
+        failedIds: retryIds,
       });
     } finally {
       setSendingEmailId(null);
@@ -70,20 +134,23 @@ export function ApplicationsBulkOutreachSidebar({
   };
 
   return (
-    <DetailSidebar
+    <>
+    <AdminSheet
       isOpen={isOpen}
       onClose={onClose}
       title="Bulk Outreach"
+      icon="📣"
+      note={selectedCount > 0 ? `${selectedCount} selected` : undefined}
       footer={
         result ? (
-          <div className="text-xs text-gray-600 space-y-2">
+          <div className="flex flex-col gap-2 text-sm font-bold text-[var(--sf-soft)]" role="status">
             <p>
               Sent {result.sent}
               {result.failed > 0 ? ` · ${result.failed} failed` : ""}
               {result.skipped > 0 ? ` · ${result.skipped} skipped` : ""}
             </p>
             {result.errors.length > 0 && (
-              <ul className="list-disc pl-4 space-y-1 text-red-600">
+              <ul className="list-disc space-y-1 pl-4 text-xs text-[var(--sf-coral-deep)]">
                 {result.errors.map((error) => (
                   <li key={error}>{error}</li>
                 ))}
@@ -93,31 +160,26 @@ export function ApplicationsBulkOutreachSidebar({
         ) : undefined
       }
     >
-      <div className="space-y-4">
-        <p className="text-sm text-gray-600">
+      <div className="flex flex-col gap-4">
+        <p className="rounded-[18px] bg-white px-4 py-3 text-sm font-semibold text-[var(--sf-soft)] ring-1 ring-[var(--sf-ink)]/[0.06]">
           {selectedCount === 0
             ? "Select applications from the table, board, or pipeline, then choose an email below."
             : `${selectedCount} application${selectedCount === 1 ? "" : "s"} selected`}
         </p>
 
-        <div className="flex gap-1 flex-wrap">
-          {(Object.keys(OUTREACH_CATEGORY_LABELS) as OutreachEmailCategory[]).map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => setActiveTab(tab)}
-              className={`px-2.5 py-1 text-xs font-medium rounded-md capitalize transition-colors ${
-                activeTab === tab
-                  ? "bg-[#2C5F2E] text-white"
-                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"
-              }`}
-            >
-              {OUTREACH_CATEGORY_LABELS[tab]}
-            </button>
-          ))}
-        </div>
+        <PillTabs
+          label="Email category"
+          size="sm"
+          value={activeTab}
+          onChange={setActiveTab}
+          className="!mx-0 !px-0"
+          options={(Object.keys(OUTREACH_CATEGORY_LABELS) as OutreachEmailCategory[]).map((tab) => ({
+            value: tab,
+            label: OUTREACH_CATEGORY_LABELS[tab],
+          }))}
+        />
 
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2">
           {emailsForTab.map((entry) => {
             const isSending = sendingEmailId === entry.id;
             const isDisabled = selectedCount === 0 || sendingEmailId !== null;
@@ -128,15 +190,27 @@ export function ApplicationsBulkOutreachSidebar({
                 type="button"
                 onClick={() => handleSend(entry.id, entry.label)}
                 disabled={isDisabled}
-                className="px-3 py-2 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed text-left"
-                style={{ backgroundColor: "#2C5F2E", border: "none", borderRadius: "8px" }}
+                aria-busy={isSending || undefined}
+                className={`${btnGhostSm} w-full justify-start text-left`}
               >
-                {isSending ? "Sending…" : entry.label}
+                {isSending ? <Spinner /> : <span aria-hidden="true">✉️</span>}
+                <span className="min-w-0 flex-1">{isSending ? "Sending…" : entry.label}</span>
               </button>
             );
           })}
         </div>
       </div>
-    </DetailSidebar>
+    </AdminSheet>
+    <AdminConfirm
+      open={!!pending}
+      onClose={() => setPending(null)}
+      onConfirm={() => {
+        if (pending) void sendConfirmed(pending.id, pending.label);
+      }}
+      tone="neutral"
+      title={pending ? `Send "${pending.label}" to ${selectedCount} selected application${selectedCount === 1 ? "" : "s"}?` : ""}
+      confirmLabel="Send"
+    />
+    </>
   );
 }

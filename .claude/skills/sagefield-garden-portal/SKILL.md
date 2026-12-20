@@ -1,11 +1,13 @@
 ---
 name: sagefield-garden-portal
-description: The Sage Field "Garden" design system for the signed-in web parent portal (any page under app/parent/*, such as Home, My Children, Tuition/Billing, Calendar, Messages, Newsletters, Preferences, Rewards and Forms, plus the admin "view as parent" pages that reuse them). Use whenever building, redesigning or restyling a parent portal page, sheet or dialog, when asked to "match the new parent Home", or when adding toasts, step-by-step sheets or feedback to a portal page. Builds on the sagefield-garden tokens; covers the shared portal kit in app/parent/_garden, page anatomy, feedback, sheets, admin preview and gotchas learned building the parent Home.
+description: The Sage Field "Garden" design system for the signed-in web parent portal (any page under app/parent/*, such as Home, My Children, Tuition/Billing, Calendar, Messages, Newsletters, Preferences, Rewards and Forms, plus the admin "view as parent" pages that reuse them) and for the super-admin portal under app/admin/* (sidebar, Dashboard, any admin page being moved to Garden; see admin.md). Use whenever building, redesigning or restyling a parent portal or admin page, sheet or dialog, when asked to "match the new parent Home", or when adding toasts, step-by-step sheets or feedback to a portal page. Builds on the sagefield-garden tokens; covers the shared portal kit in app/parent/_garden, page anatomy, feedback, sheets, admin preview and gotchas learned building the parent Home.
 ---
 
 # Sage Field Garden for the parent portal (web)
 
 The parent Home (`app/parent/home/`) is the reference build. Its page-specific parts are in `app/parent/home/garden/`.
+
+> **Admin pages (`app/admin/*`)** use this skill plus its companion **`admin.md`** (in this folder): the admin flavour, the Garden sidebar, the Dashboard reference build, the `app/admin/_garden` kit and how to migrate a legacy admin page.
 
 > **Tokens, fonts and the overall feel come from `sagefield-garden`.** Read its *Tokens* and *Type* sections first. This skill overrides the marketing parts: no Lenis, no Navbar/Footer shell, no hero-sized section headings, no GSAP showpieces.
 > For the Expo app use `sagefield-garden-mobile`. The portal mirrors it closely, so check the matching mobile screen for copy and section order.

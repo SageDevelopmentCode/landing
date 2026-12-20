@@ -1,12 +1,6 @@
 import { createAdminClient } from '@/app/lib/supabase-server'
-import { cssColors as colors } from '../design-system'
-import { Poppins } from 'next/font/google'
+import { AdminPage, AdminPageHeader } from '../_garden/AdminPage'
 import { ParentsClient } from './ParentsClient'
-
-const merriweather = Poppins({
-  weight: ['300', '400', '700', '900'],
-  subsets: ['latin'],
-})
 
 type Parent = {
   id: string
@@ -76,20 +70,13 @@ export default async function ParentsPage() {
   const rows = (parents ?? []) as Parent[]
 
   return (
-    <div className="space-y-6 pt-6">
-      <div>
-        <h1
-          className={`text-2xl font-bold ${merriweather.className}`}
-          style={{ color: colors.mistyForest }}
-        >
-          Parents
-        </h1>
-        <p className="mt-2" style={{ color: colors.textSecondary }}>
-          {rows.length} parent{rows.length !== 1 ? 's' : ''}
-        </p>
-      </div>
+    <AdminPage width="wide">
+      <AdminPageHeader
+        title="Parents"
+        subtitle={`${rows.length} parent${rows.length !== 1 ? 's' : ''}`}
+      />
 
       <ParentsClient parents={rows} fetchParentDetail={fetchParentDetail} />
-    </div>
+    </AdminPage>
   )
 }

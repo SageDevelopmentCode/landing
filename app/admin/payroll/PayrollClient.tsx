@@ -1,10 +1,19 @@
 'use client'
 
 import { useState, useMemo, useTransition } from 'react'
-import { Table, TableRow, TableCell } from '../components/Table'
-import { DetailSidebar } from '../components/DetailSidebar'
-import { cssColors as colors, radius } from '../design-system'
-import { Check, DollarSign, Save, Search } from 'lucide-react'
+import { Check, DollarSign, Save } from 'lucide-react'
+import AdminSheet from '../_garden/AdminSheet'
+import { SheetSection } from '../_garden/sheetParts'
+import { DataTable, type DataColumn } from '../_garden/table'
+import { FilterBar, FilterChips, SearchField } from '../_garden/filters'
+import { StatusPill, PAYMENT_STATUS_TINT, tintFor } from '../_garden/status'
+import { PersonAvatar } from '../_garden/avatar'
+import { useNotify } from '../_garden/feedback'
+import { gardenColors as colors } from '../_garden/tokens'
+import { PillTabs } from '@/app/parent/_garden/tabs'
+import { EmptyState } from '@/app/parent/_garden/states'
+import { TextArea, inputCls } from '@/app/parent/_garden/fields'
+import { Spinner, btnGhostSm, btnSageSm, btnSheetPrimary } from '@/app/parent/_garden/ui'
 import {
   approvePaystub,
   markPaystubPaid,
@@ -63,19 +72,16 @@ export function formatHours(h: number) {
 export function StatusBadge({ status }: { status: 'pending' | 'approved' | 'paid' }) {
   const cfg = STATUS_CFG[status]
   return (
-    <span
-      className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border"
-      style={{ color: cfg.color, backgroundColor: cfg.bg, borderColor: cfg.border }}
-    >
+    <StatusPill tint={tintFor(PAYMENT_STATUS_TINT, status, 'butter')} size="xs" className="whitespace-nowrap">
       {cfg.label}
-    </span>
+    </StatusPill>
   )
 }
 
 // ─── Detail Sidebar ───────────────────────────────────────────────────────────
 
 function PaystubDetailSidebar({
-  stub,
+  stub: openStub,
   onClose,
   onApprove,
   onMarkPaid,
@@ -85,9 +91,16 @@ function PaystubDetailSidebar({
   onApprove: (id: string, note: string) => void
   onMarkPaid: (id: string, note: string) => void
 }) {
-  const [note, setNote] = useState(stub?.admin_note ?? '')
+  // Keep the last paystub on screen while the sheet animates closed (and returns focus).
+  const [stub, setStub] = useState(openStub)
+  const [note, setNote] = useState(openStub?.admin_note ?? '')
+  if (openStub && openStub !== stub) {
+    if (openStub.id !== stub?.id) setNote(openStub.admin_note ?? '')
+    setStub(openStub)
+  }
   const [saving, setSaving] = useState(false)
   const [isPending, startTransition] = useTransition()
+  const notify = useNotify()
 
   // Reset note when stub changes
   const currentNote = stub?.admin_note ?? ''
@@ -96,7 +109,12 @@ function PaystubDetailSidebar({
     if (!stub || note === currentNote) return
     setSaving(true)
     startTransition(async () => {
-      await updatePaystubNote(stub.id, note)
+      const result = await updatePaystubNote(stub.id, note)
+      notify(result, {
+        success: `Note saved · ${stub.teacher_name ?? 'Paystub'}`,
+        error: `Couldn't save note · ${stub.teacher_name ?? 'Paystub'}`,
+        retry: handleNoteBlur,
+      })
       setSaving(false)
     })
   }
@@ -107,32 +125,29 @@ function PaystubDetailSidebar({
     <div className="flex gap-2">
       {stub.status === 'pending' && (
         <button
+          type="button"
           disabled={isPending}
           onClick={() => onApprove(stub.id, note)}
-          className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50"
-          style={{ backgroundColor: colors.infoBg, color: colors.info, border: `1px solid ${colors.infoBorder}` }}
+          className={`${btnSheetPrimary} flex-1`}
         >
-          <Check className="w-3.5 h-3.5" />
+          <Check className="h-4 w-4" aria-hidden="true" />
           Approve
         </button>
       )}
       {stub.status === 'approved' && (
         <button
+          type="button"
           disabled={isPending}
           onClick={() => onMarkPaid(stub.id, note)}
-          className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold transition-colors disabled:opacity-50"
-          style={{ backgroundColor: colors.successBg, color: colors.success, border: `1px solid ${colors.successBorder}` }}
+          className={`${btnSheetPrimary} flex-1`}
         >
-          <DollarSign className="w-3.5 h-3.5" />
+          <DollarSign className="h-4 w-4" aria-hidden="true" />
           Mark as Paid
         </button>
       )}
       {stub.status === 'paid' && (
-        <div
-          className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-semibold"
-          style={{ backgroundColor: colors.successBg, color: colors.success, border: `1px solid ${colors.successBorder}` }}
-        >
-          <Check className="w-3.5 h-3.5" />
+        <div className="flex min-h-[52px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[var(--sf-mint)] text-sm font-extrabold text-[var(--sf-sage-deep)]">
+          <Check className="h-4 w-4" aria-hidden="true" />
           Paid
         </div>
       )}
@@ -140,96 +155,91 @@ function PaystubDetailSidebar({
   )
 
   return (
-    <DetailSidebar
-      isOpen={!!stub}
+    <AdminSheet
+      isOpen={!!openStub}
       onClose={onClose}
       title="Paystub Detail"
+      icon="💵"
+      note={`${stub.teacher_name ?? '—'} · ${fmtMoney(stub.gross_pay)}`}
       footer={footer}
     >
-      <div className="space-y-5">
+      <div className="flex flex-col gap-3">
         {/* Teacher */}
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: colors.textTertiary }}>Teacher</p>
-          <p className="text-sm font-medium" style={{ color: colors.textPrimary }}>{stub.teacher_name ?? '—'}</p>
-          <p className="text-xs mt-0.5" style={{ color: colors.textSecondary }}>{stub.teacher_email ?? '—'}</p>
-        </div>
+        <SheetSection title="Teacher">
+          <div className="flex min-w-0 items-center gap-3">
+            <PersonAvatar id={stub.teacher_id} name={stub.teacher_name ?? stub.teacher_email ?? '?'} />
+            <div className="min-w-0">
+              <p className="truncate text-[15px] font-extrabold">{stub.teacher_name ?? '—'}</p>
+              <p className="truncate text-sm font-semibold text-[var(--sf-soft)]">{stub.teacher_email ?? '—'}</p>
+            </div>
+          </div>
+        </SheetSection>
 
-        {/* Period */}
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: colors.textTertiary }}>Pay Period</p>
-          <p className="text-sm" style={{ color: colors.textPrimary }}>{fmtDate(stub.period_start)} – {fmtDate(stub.period_end)}</p>
-        </div>
-
-        {/* Status */}
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: colors.textTertiary }}>Status</p>
-          <StatusBadge status={stub.status} />
-        </div>
+        {/* Period + Status */}
+        <SheetSection title="Pay Period">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[15px] font-semibold">{fmtDate(stub.period_start)} – {fmtDate(stub.period_end)}</p>
+            <span className="flex items-center gap-2">
+              <span className="sr-only">Status</span>
+              <StatusBadge status={stub.status} />
+            </span>
+          </div>
+        </SheetSection>
 
         {/* Financials */}
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: colors.textTertiary }}>Summary</p>
-          <div
-            className="rounded-lg divide-y"
-            style={{ border: `1px solid ${colors.border}` }}
-          >
+        <SheetSection title="Summary">
+          <dl className="flex flex-col divide-y divide-[var(--sf-ink)]/[0.06]">
             {[
               ['Hours Worked', formatHours(stub.total_hours)],
               ['Hourly Rate', `$${stub.hourly_rate_snapshot}/hr`],
               ['Gross Pay', fmtMoney(stub.gross_pay)],
             ].map(([label, value]) => (
-              <div key={label} className="flex justify-between items-center px-3 py-2">
-                <span className="text-xs" style={{ color: colors.textSecondary }}>{label}</span>
-                <span className="text-xs font-semibold" style={{ color: colors.textPrimary }}>{value}</span>
+              <div key={label} className="flex items-center justify-between gap-3 py-2">
+                <dt className="text-sm text-[var(--sf-soft)]">{label}</dt>
+                <dd className="text-sm font-extrabold tabular-nums">{value}</dd>
               </div>
             ))}
-          </div>
-        </div>
+          </dl>
+        </SheetSection>
 
         {/* Timestamps */}
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: colors.textTertiary }}>Timeline</p>
-          <div className="space-y-1 text-xs" style={{ color: colors.textSecondary }}>
-            <div className="flex justify-between">
-              <span>Submitted</span>
-              <span style={{ color: colors.textPrimary }}>{fmtTs(stub.submitted_at)}</span>
+        <SheetSection title="Timeline">
+          <dl className="flex flex-col gap-1.5 text-sm">
+            <div className="flex justify-between gap-3">
+              <dt className="text-[var(--sf-soft)]">Submitted</dt>
+              <dd className="font-semibold">{fmtTs(stub.submitted_at)}</dd>
             </div>
             {stub.approved_at && (
-              <div className="flex justify-between">
-                <span>Approved</span>
-                <span style={{ color: colors.textPrimary }}>{fmtTs(stub.approved_at)}</span>
+              <div className="flex justify-between gap-3">
+                <dt className="text-[var(--sf-soft)]">Approved</dt>
+                <dd className="font-semibold">{fmtTs(stub.approved_at)}</dd>
               </div>
             )}
             {stub.paid_at && (
-              <div className="flex justify-between">
-                <span>Paid</span>
-                <span style={{ color: colors.textPrimary }}>{fmtTs(stub.paid_at)}</span>
+              <div className="flex justify-between gap-3">
+                <dt className="text-[var(--sf-soft)]">Paid</dt>
+                <dd className="font-semibold">{fmtTs(stub.paid_at)}</dd>
               </div>
             )}
-          </div>
-        </div>
+          </dl>
+        </SheetSection>
 
         {/* Admin note */}
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: colors.textTertiary }}>
-            Admin Note {saving && <span style={{ color: colors.textTertiary }}>(saving…)</span>}
-          </p>
-          <textarea
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-            onBlur={handleNoteBlur}
-            rows={3}
-            placeholder="Add a note visible to the teacher…"
-            className="w-full rounded-lg text-xs px-3 py-2 resize-none focus:outline-none focus:ring-1"
-            style={{
-              background: colors.elevated,
-              border: `1px solid ${colors.border}`,
-              color: colors.textPrimary,
-            }}
-          />
-        </div>
+        <SheetSection
+          title={<>Admin Note {saving && <span className="font-semibold text-[var(--sf-soft)]">(saving…)</span>}</>}
+        >
+          <div onBlur={handleNoteBlur}>
+            <TextArea
+              label={<span className="sr-only">Admin Note</span>}
+              value={note}
+              onChange={setNote}
+              rows={3}
+              placeholder="Add a note visible to the teacher…"
+            />
+          </div>
+        </SheetSection>
       </div>
-    </DetailSidebar>
+    </AdminSheet>
   )
 }
 
@@ -243,6 +253,7 @@ function TeacherRatesTab({ teachers: initial }: { teachers: TeacherRate[] }) {
   const [saving, setSaving] = useState<Record<string, boolean>>({})
   const [saved, setSaved] = useState<Record<string, boolean>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const notify = useNotify()
 
   async function handleSave(teacherId: string) {
     const rateStr = rates[teacherId]
@@ -251,10 +262,17 @@ function TeacherRatesTab({ teachers: initial }: { teachers: TeacherRate[] }) {
       setErrors((e) => ({ ...e, [teacherId]: 'Enter a valid rate > 0' }))
       return
     }
+    const name = teachers.find((t) => t.id === teacherId)?.full_name ?? 'Teacher'
     setErrors((e) => ({ ...e, [teacherId]: '' }))
     setSaving((s) => ({ ...s, [teacherId]: true }))
     const result = await setTeacherHourlyRate(teacherId, rate)
     setSaving((s) => ({ ...s, [teacherId]: false }))
+    notify(result, {
+      success: `Rate saved · ${name}`,
+      successMessage: `$${rate}/hr`,
+      error: `Couldn't save rate · ${name}`,
+      retry: () => handleSave(teacherId),
+    })
     if (result.error) {
       setErrors((e) => ({ ...e, [teacherId]: result.error! }))
     } else {
@@ -264,70 +282,87 @@ function TeacherRatesTab({ teachers: initial }: { teachers: TeacherRate[] }) {
     }
   }
 
+  const rateInput = (t: TeacherRate) => (
+    <span className="flex flex-wrap items-center gap-2" data-row-stop>
+      <span className="relative">
+        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-[var(--sf-soft)]">$</span>
+        <input
+          type="number"
+          min="0"
+          step="0.01"
+          inputMode="decimal"
+          value={rates[t.id] ?? ''}
+          onChange={(e) => setRates((r) => ({ ...r, [t.id]: e.target.value }))}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') handleSave(t.id)
+          }}
+          aria-label={`Hourly rate · ${t.full_name ?? t.email}`}
+          aria-invalid={!!errors[t.id] || undefined}
+          className={`${inputCls} !w-28 !pl-7`}
+          placeholder="0.00"
+        />
+      </span>
+      {errors[t.id] && (
+        <span role="alert" className="text-xs font-bold text-[var(--sf-coral-deep)]">{errors[t.id]}</span>
+      )}
+    </span>
+  )
+
+  const saveButton = (t: TeacherRate) => (
+    <button
+      type="button"
+      onClick={() => handleSave(t.id)}
+      disabled={saving[t.id]}
+      data-row-stop
+      className={saved[t.id] ? btnGhostSm : btnSageSm}
+    >
+      {saving[t.id] ? <Spinner /> : saved[t.id] ? <Check className="h-4 w-4" aria-hidden="true" /> : <Save className="h-4 w-4" aria-hidden="true" />}
+      {saving[t.id] ? 'Saving…' : saved[t.id] ? 'Saved' : 'Save'}
+    </button>
+  )
+
+  const columns: DataColumn<TeacherRate>[] = [
+    { key: 'teacher', label: 'Teacher', width: '26%', render: (t) => <span className="font-bold">{t.full_name ?? '—'}</span> },
+    { key: 'email', label: 'Email', render: (t) => <span className="block truncate text-[var(--sf-soft)]">{t.email}</span> },
+    { key: 'rate', label: 'Hourly Rate', width: '30%', render: rateInput },
+    { key: 'save', label: 'Save', hideLabel: true, width: '120px', render: saveButton },
+  ]
+
   return (
-    <Table headers={['Teacher', 'Email', 'Hourly Rate', '']}>
-      {teachers.map((t, i) => (
-        <TableRow key={t.id} index={i}>
-          <TableCell>
-            <span style={{ color: colors.textPrimary, fontWeight: 500 }}>
-              {t.full_name ?? '—'}
-            </span>
-          </TableCell>
-          <TableCell>{t.email}</TableCell>
-          <TableCell>
-            <div className="flex items-center gap-2">
-              <div className="relative">
-                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs" style={{ color: colors.textTertiary }}>$</span>
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={rates[t.id] ?? ''}
-                  onChange={(e) => setRates((r) => ({ ...r, [t.id]: e.target.value }))}
-                  className="pl-5 pr-2 py-1 rounded-md text-xs w-24 focus:outline-none focus:ring-1"
-                  style={{
-                    background: colors.elevated,
-                    border: `1px solid ${colors.border}`,
-                    color: colors.textPrimary,
-                  }}
-                  placeholder="0.00"
-                />
-              </div>
-              {errors[t.id] && (
-                <span className="text-[10px]" style={{ color: colors.error }}>{errors[t.id]}</span>
-              )}
-            </div>
-          </TableCell>
-          <TableCell>
-            <button
-              onClick={() => handleSave(t.id)}
-              disabled={saving[t.id]}
-              className="flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-colors disabled:opacity-50"
-              style={{
-                background: saved[t.id] ? colors.successBg : colors.accentLight,
-                color: saved[t.id] ? colors.success : colors.accent,
-                border: `1px solid ${saved[t.id] ? colors.successBorder : 'transparent'}`,
-              }}
-            >
-              {saved[t.id] ? <Check className="w-3 h-3" /> : <Save className="w-3 h-3" />}
-              {saving[t.id] ? 'Saving…' : saved[t.id] ? 'Saved' : 'Save'}
-            </button>
-          </TableCell>
-        </TableRow>
-      ))}
-    </Table>
+    <DataTable
+      caption="Teacher rates"
+      columns={columns}
+      rows={teachers}
+      rowKey={(t) => t.id}
+      rowLabel={(t) => t.full_name ?? t.email}
+      renderCard={(t) => (
+        <span className="flex min-w-0 flex-col gap-2.5">
+          <span className="min-w-0">
+            <span className="block truncate text-[15px] font-extrabold">{t.full_name ?? '—'}</span>
+            <span className="block truncate text-sm font-semibold text-[var(--sf-soft)]">{t.email}</span>
+          </span>
+          <span className="flex flex-wrap items-center justify-between gap-2">
+            {rateInput(t)}
+            {saveButton(t)}
+          </span>
+        </span>
+      )}
+    />
   )
 }
 
 // ─── Main PayrollClient ───────────────────────────────────────────────────────
 
+type PayrollTab = 'paystubs' | 'overview' | 'periods' | 'rates' | 'codes' | 'clock-sessions'
+
 export function PayrollClient({ paystubs: initial, teachers, clockSessions, clockSessionsDate }: Props) {
   const [paystubs, setPaystubs] = useState<PaystubWithTeacher[]>(initial)
-  const [tab, setTab] = useState<'paystubs' | 'overview' | 'periods' | 'rates' | 'codes' | 'clock-sessions'>('paystubs')
+  const [tab, setTab] = useState<PayrollTab>('paystubs')
   const [search, setSearch] = useState('')
   const [filterStatus, setFilterStatus] = useState<string>('all')
   const [selectedStub, setSelectedStub] = useState<PaystubWithTeacher | null>(null)
   const [isPending, startTransition] = useTransition()
+  const notify = useNotify()
 
   const filtered = useMemo(() => {
     return paystubs.filter((s) => {
@@ -338,8 +373,14 @@ export function PayrollClient({ paystubs: initial, teachers, clockSessions, cloc
   }, [paystubs, search, filterStatus])
 
   function handleApprove(id: string, note: string) {
+    const name = paystubs.find((s) => s.id === id)?.teacher_name ?? 'Paystub'
     startTransition(async () => {
       const result = await approvePaystub(id, note || undefined)
+      notify(result, {
+        success: `Paystub approved · ${name}`,
+        error: `Couldn't approve · ${name}`,
+        retry: () => handleApprove(id, note),
+      })
       if (!result.error) {
         const now = new Date().toISOString()
         setPaystubs((prev) =>
@@ -351,8 +392,14 @@ export function PayrollClient({ paystubs: initial, teachers, clockSessions, cloc
   }
 
   function handleMarkPaid(id: string, note: string) {
+    const name = paystubs.find((s) => s.id === id)?.teacher_name ?? 'Paystub'
     startTransition(async () => {
       const result = await markPaystubPaid(id, note || undefined)
+      notify(result, {
+        success: `Marked paid · ${name}`,
+        error: `Couldn't mark paid · ${name}`,
+        retry: () => handleMarkPaid(id, note),
+      })
       if (!result.error) {
         const now = new Date().toISOString()
         setPaystubs((prev) =>
@@ -363,133 +410,145 @@ export function PayrollClient({ paystubs: initial, teachers, clockSessions, cloc
     })
   }
 
-  const tabStyle = (active: boolean) => ({
-    padding: '6px 14px',
-    borderRadius: radius.md,
-    fontSize: '13px',
-    fontWeight: active ? 600 : 400,
-    cursor: 'pointer',
-    border: 'none',
-    backgroundColor: active ? colors.accentLight : 'transparent',
-    color: active ? colors.accent : colors.textSecondary,
-    transition: 'all 0.15s',
-  })
+  const rowAction = (stub: PaystubWithTeacher) => (
+    <span className="flex gap-1.5" data-row-stop>
+      {stub.status === 'pending' && (
+        <button
+          type="button"
+          disabled={isPending}
+          onClick={() => handleApprove(stub.id, stub.admin_note ?? '')}
+          className={btnGhostSm}
+          aria-label={`Approve · ${stub.teacher_name ?? 'paystub'}`}
+        >
+          Approve
+        </button>
+      )}
+      {stub.status === 'approved' && (
+        <button
+          type="button"
+          disabled={isPending}
+          onClick={() => handleMarkPaid(stub.id, stub.admin_note ?? '')}
+          className={btnSageSm}
+          aria-label={`Mark Paid · ${stub.teacher_name ?? 'paystub'}`}
+        >
+          Mark Paid
+        </button>
+      )}
+    </span>
+  )
+
+  const columns: DataColumn<PaystubWithTeacher>[] = [
+    { key: 'teacher', label: 'Teacher', render: (s) => <span className="block truncate font-bold">{s.teacher_name ?? '—'}</span> },
+    {
+      key: 'period',
+      label: 'Period',
+      width: '22%',
+      render: (s) => <span className="text-[13px] text-[var(--sf-soft)]">{fmtDate(s.period_start)} – {fmtDate(s.period_end)}</span>,
+    },
+    { key: 'hours', label: 'Hours', width: '8%', render: (s) => <span className="tabular-nums">{formatHours(s.total_hours)}</span> },
+    { key: 'rate', label: 'Rate', width: '8%', render: (s) => <span className="tabular-nums text-[var(--sf-soft)]">${s.hourly_rate_snapshot}/hr</span> },
+    { key: 'gross', label: 'Gross Pay', width: '11%', render: (s) => <span className="font-extrabold tabular-nums">{fmtMoney(s.gross_pay)}</span> },
+    { key: 'status', label: 'Status', width: '10%', render: (s) => <StatusBadge status={s.status} /> },
+    { key: 'submitted', label: 'Submitted', width: '11%', render: (s) => <span className="whitespace-nowrap text-[var(--sf-soft)]">{fmtTs(s.submitted_at)}</span> },
+    { key: 'actions', label: 'Actions', width: '120px', render: rowAction },
+  ]
+
+  const statusOptions = (['pending', 'approved', 'paid'] as const).map((s) => ({
+    value: s,
+    label: STATUS_CFG[s].label,
+    tint: PAYMENT_STATUS_TINT[s],
+  }))
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-5">
       {/* Tabs */}
-      <div className="flex gap-1">
-        <button style={tabStyle(tab === 'paystubs')}  onClick={() => setTab('paystubs')}>Paystubs</button>
-        <button style={tabStyle(tab === 'overview')}  onClick={() => setTab('overview')}>Teacher Overview</button>
-        <button style={tabStyle(tab === 'periods')}   onClick={() => setTab('periods')}>Pay Period Hours</button>
-        <button style={tabStyle(tab === 'rates')}     onClick={() => setTab('rates')}>Teacher Rates</button>
-        <button style={tabStyle(tab === 'codes')}          onClick={() => setTab('codes')}>Employee Codes</button>
-        <button style={tabStyle(tab === 'clock-sessions')} onClick={() => setTab('clock-sessions')}>Clock Sessions</button>
-      </div>
+      <PillTabs
+        label="Payroll sections"
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: 'paystubs', label: 'Paystubs' },
+          { value: 'overview', label: 'Teacher Overview' },
+          { value: 'periods', label: 'Pay Period Hours' },
+          { value: 'rates', label: 'Teacher Rates' },
+          { value: 'codes', label: 'Employee Codes' },
+          { value: 'clock-sessions', label: 'Clock Sessions' },
+        ]}
+      />
 
-      {tab === 'paystubs' && (
-        <>
-          {/* Filters */}
-          <div className="flex gap-3 items-center">
-            <div className="relative flex-1 max-w-xs">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5" style={{ color: colors.textTertiary }} />
-              <input
-                type="text"
-                placeholder="Search teacher…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="pl-8 pr-3 py-1.5 rounded-lg text-xs w-full focus:outline-none focus:ring-1"
-                style={{
-                  background: colors.surface,
-                  border: `1px solid ${colors.border}`,
-                  color: colors.textPrimary,
-                }}
+      <div role="tabpanel" className="min-w-0">
+        {tab === 'paystubs' && (
+          <div className="flex flex-col gap-4">
+            {/* Filters */}
+            <FilterBar
+              search={<SearchField value={search} onChange={setSearch} placeholder="Search teacher…" label="Search teacher" />}
+              activeCount={filterStatus === 'all' ? 0 : 1}
+              resultCount={filtered.length}
+              resultNoun="paystubs"
+              onClear={() => {
+                setSearch('')
+                setFilterStatus('all')
+              }}
+            >
+              <FilterChips
+                label="Status"
+                options={statusOptions}
+                isActive={(v) => filterStatus === v}
+                onToggle={(v) => setFilterStatus(filterStatus === v ? 'all' : v)}
+                onClear={() => setFilterStatus('all')}
+                clearLabel="All"
               />
-            </div>
-            <div className="flex gap-1">
-              {(['all', 'pending', 'approved', 'paid'] as const).map((s) => (
-                <button
-                  key={s}
-                  onClick={() => setFilterStatus(s)}
-                  className="px-2.5 py-1 rounded-md text-xs font-medium transition-colors"
-                  style={{
-                    background: filterStatus === s ? colors.accentLight : colors.elevated,
-                    color: filterStatus === s ? colors.accent : colors.textSecondary,
-                    border: `1px solid ${filterStatus === s ? 'transparent' : colors.border}`,
-                  }}
-                >
-                  {s === 'all' ? 'All' : STATUS_CFG[s].label}
-                </button>
-              ))}
-            </div>
+            </FilterBar>
+
+            {filtered.length === 0 ? (
+              <EmptyState emoji="💵" title="No paystubs found." />
+            ) : (
+              <DataTable
+                caption="Paystubs"
+                columns={columns}
+                rows={filtered}
+                rowKey={(s) => s.id}
+                rowLabel={(s) => `Open paystub · ${s.teacher_name ?? '—'}`}
+                onRowClick={(s) => setSelectedStub(s)}
+                activeKey={selectedStub?.id ?? null}
+                cardsBelow="lg"
+                renderCard={(s) => (
+                  <span className="flex min-w-0 flex-col gap-2">
+                    <span className="flex min-w-0 items-start justify-between gap-3">
+                      <span className="min-w-0">
+                        <span className="block truncate text-[15px] font-extrabold">{s.teacher_name ?? '—'}</span>
+                        <span className="block truncate text-sm font-semibold text-[var(--sf-soft)]">
+                          {fmtDate(s.period_start)} – {fmtDate(s.period_end)}
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-[15px] font-extrabold tabular-nums">{fmtMoney(s.gross_pay)}</span>
+                    </span>
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold text-[var(--sf-soft)]">
+                      <StatusBadge status={s.status} />
+                      <span>{formatHours(s.total_hours)} · ${s.hourly_rate_snapshot}/hr</span>
+                      <span>Submitted {fmtTs(s.submitted_at)}</span>
+                    </span>
+                    {s.status !== 'paid' ? <span className="relative z-[1] self-start">{rowAction(s)}</span> : null}
+                  </span>
+                )}
+              />
+            )}
+
+            <PaystubDetailSidebar
+              stub={selectedStub}
+              onClose={() => setSelectedStub(null)}
+              onApprove={handleApprove}
+              onMarkPaid={handleMarkPaid}
+            />
           </div>
+        )}
 
-          {filtered.length === 0 ? (
-            <p className="text-sm text-center py-12" style={{ color: colors.textTertiary }}>
-              No paystubs found.
-            </p>
-          ) : (
-            <Table headers={['Teacher', 'Period', 'Hours', 'Rate', 'Gross Pay', 'Status', 'Submitted', 'Actions']}>
-              {filtered.map((stub, i) => (
-                <TableRow key={stub.id} index={i} onClick={() => setSelectedStub(stub)}>
-                  <TableCell style={{ color: colors.textPrimary, fontWeight: 500 }}>
-                    {stub.teacher_name ?? '—'}
-                  </TableCell>
-                  <TableCell>
-                    {fmtDate(stub.period_start)} – {fmtDate(stub.period_end)}
-                  </TableCell>
-                  <TableCell>{formatHours(stub.total_hours)}</TableCell>
-                  <TableCell>${stub.hourly_rate_snapshot}/hr</TableCell>
-                  <TableCell style={{ color: colors.textPrimary, fontWeight: 500 }}>
-                    {fmtMoney(stub.gross_pay)}
-                  </TableCell>
-                  <TableCell>
-                    <StatusBadge status={stub.status} />
-                  </TableCell>
-                  <TableCell>{fmtTs(stub.submitted_at)}</TableCell>
-                  <TableCell>
-                    <div className="flex gap-1.5" onClick={(e) => e.stopPropagation()}>
-                      {stub.status === 'pending' && (
-                        <button
-                          disabled={isPending}
-                          onClick={() => handleApprove(stub.id, stub.admin_note ?? '')}
-                          className="px-2 py-0.5 rounded text-[10px] font-semibold transition-colors disabled:opacity-50"
-                          style={{ background: colors.infoBg, color: colors.info, border: `1px solid ${colors.infoBorder}` }}
-                        >
-                          Approve
-                        </button>
-                      )}
-                      {stub.status === 'approved' && (
-                        <button
-                          disabled={isPending}
-                          onClick={() => handleMarkPaid(stub.id, stub.admin_note ?? '')}
-                          className="px-2 py-0.5 rounded text-[10px] font-semibold transition-colors disabled:opacity-50"
-                          style={{ background: colors.successBg, color: colors.success, border: `1px solid ${colors.successBorder}` }}
-                        >
-                          Mark Paid
-                        </button>
-                      )}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </Table>
-          )}
-
-          <PaystubDetailSidebar
-            stub={selectedStub}
-            onClose={() => setSelectedStub(null)}
-            onApprove={handleApprove}
-            onMarkPaid={handleMarkPaid}
-          />
-        </>
-      )}
-
-      {tab === 'overview' && <TeacherOverviewTab paystubs={paystubs} teachers={teachers} />}
-      {tab === 'periods'  && <PayPeriodHoursTab paystubs={paystubs} />}
-      {tab === 'rates'    && <TeacherRatesTab teachers={teachers} />}
-      {tab === 'codes'          && <EmployeeCodesTab teachers={teachers as TeacherWithCode[]} />}
-      {tab === 'clock-sessions' && <ClockSessionsTab initialSessions={clockSessions} initialDate={clockSessionsDate} teachers={teachers} />}
+        {tab === 'overview' && <TeacherOverviewTab paystubs={paystubs} teachers={teachers} />}
+        {tab === 'periods'  && <PayPeriodHoursTab paystubs={paystubs} />}
+        {tab === 'rates'    && <TeacherRatesTab teachers={teachers} />}
+        {tab === 'codes'          && <EmployeeCodesTab teachers={teachers as TeacherWithCode[]} />}
+        {tab === 'clock-sessions' && <ClockSessionsTab initialSessions={clockSessions} initialDate={clockSessionsDate} teachers={teachers} />}
+      </div>
     </div>
   )
 }

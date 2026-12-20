@@ -8,36 +8,6 @@ import type { FaqItem } from "@/app/_garden/types";
 
 // ─── Image Arrays ─────────────────────────────────────────────────────────────
 
-export const WEEK13_IMAGES = [
-  "/assets/highlights/school_week_thirteen/E9592AC5-43E4-4FE2-A6DC-4252DEA66F3B.JPG",
-  "/assets/highlights/school_week_thirteen/115B841E-75B5-41E3-A4BC-CA918C7D8725.JPG",
-  "/assets/highlights/school_week_thirteen/D0093CD7-713C-477E-9152-780E53E67A19.JPG",
-  "/assets/highlights/school_week_thirteen/9441DD41-0FE0-4392-B6DB-02541E27E6B0.JPG",
-  "/assets/highlights/school_week_thirteen/A743F6DE-5FCB-47E0-9CBF-65DF8BC603A1.JPG",
-  "/assets/highlights/school_week_thirteen/E5B6CB15-19C7-489F-AE73-C389EFECD17A.JPG",
-  "/assets/highlights/school_week_thirteen/48037449-91EB-42CC-8BED-C223EEB8198F.JPG",
-  "/assets/highlights/school_week_thirteen/A3A4F91B-11BE-4522-8259-4ABCB31CA228.JPG",
-  "/assets/highlights/school_week_thirteen/1EFB779B-0CAF-4FBE-A77E-44A3D89668E1.JPG",
-  "/assets/highlights/school_week_thirteen/44E55189-C3EB-43A6-9C1C-0233F3D5A141.JPG",
-  "/assets/highlights/school_week_thirteen/36BBB44C-D2E2-4DA8-86BF-C299960DE9A4.JPG",
-  "/assets/highlights/school_week_thirteen/056BEB1D-0784-41FE-8BD7-29E59E4019CE.JPG",
-  "/assets/highlights/school_week_thirteen/81B80BAE-33DB-4006-BDCB-7A42CCA609AD.JPG",
-  "/assets/highlights/school_week_thirteen/BD4BCE83-CE43-45A4-B11B-014DD35D094C.JPG",
-  "/assets/highlights/school_week_thirteen/6ED75E80-4CB9-436E-AD21-71FE4E6AD500.JPG",
-  "/assets/highlights/school_week_thirteen/6E0F2732-89DC-45E0-895A-199D12052DA6.JPG",
-  "/assets/highlights/school_week_thirteen/735709B9-E1D0-451A-BE1C-099E5D87FA99.JPG",
-  "/assets/highlights/school_week_thirteen/F9619621-6639-4468-BD60-0732607EADED.JPG",
-  "/assets/highlights/school_week_thirteen/FFE7E564-32A0-4E6A-A969-B1CC68ED79F8.JPG",
-  "/assets/highlights/school_week_thirteen/2B1DEF94-2145-43F0-A2FA-CA5863298627.JPG",
-  "/assets/highlights/school_week_thirteen/137DB17C-8A7D-445F-AF37-FE5DB05DB926.JPG",
-  "/assets/highlights/school_week_thirteen/9699E3DD-9F06-482A-8ABB-A3F7BED974E2.JPG",
-  "/assets/highlights/school_week_thirteen/E96C67A6-7C01-4194-8C85-8D213E7B1AB0.JPG",
-  "/assets/highlights/school_week_thirteen/DECA4BDD-1EA1-487B-B64A-C701D5A81194.JPG",
-  "/assets/highlights/school_week_thirteen/D27F2E31-98B2-499D-BCB2-2E62AD9047DE.JPG",
-  "/assets/highlights/school_week_thirteen/99B16682-DC87-4EA5-82A4-99571A989C5D.JPG",
-  "/assets/highlights/school_week_thirteen/E21C7173-D6F2-4D7E-985B-A29D7DE25288.JPG",
-];
-
 export const WEEK15_IMAGES = [
   "/assets/highlights/school_week_fifteen/7986BF28-E392-46AC-AAB0-3EE857729A28.JPG",
   "/assets/highlights/school_week_fifteen/BEF47D31-8453-4315-8E22-8D3E54933148.JPG",
@@ -57,80 +27,35 @@ export const WEEK15_IMAGES = [
   "/assets/highlights/school_week_fifteen/6A671C8E-98F5-4B7D-8D36-14D42531C9F3.JPG",
 ];
 
-export const CAROUSEL_IMAGES = [...WEEK13_IMAGES, ...WEEK15_IMAGES];
+export const WEEK16_IMAGES = [
+  "/assets/highlights/school_week_sixteen/D3EFBB58-C7C7-419D-983E-D9F2674FE4CB.JPG",
+  "/assets/highlights/school_week_sixteen/8AF71738-4396-457E-AE33-BE869AF1F1B7.JPG",
+  "/assets/highlights/school_week_sixteen/375DA1B8-0895-4A3C-BC25-DA8D14FC1638.JPG",
+  "/assets/highlights/school_week_sixteen/DC569183-EDB5-4DA1-88C6-C2B13841814E.JPG",
+  "/assets/highlights/school_week_sixteen/2EA5CDA9-EE5A-41FB-B248-4520894E641D.JPG",
+  "/assets/highlights/school_week_sixteen/E50B5E0A-2506-4CB6-A14F-E3D869AF03BB.JPG",
+  "/assets/highlights/school_week_sixteen/7E9FF8E0-7241-49F9-A294-EB43018FDD3D.JPG",
+  "/assets/highlights/school_week_sixteen/7E4C56F3-028C-46EA-A1F2-2D998CA47EAE.JPG",
+  "/assets/highlights/school_week_sixteen/7F70E2F8-ED20-4B5B-AE88-A6C7A2250608.JPG",
+  "/assets/highlights/school_week_sixteen/EDF2EAF8-363A-459B-AD63-D66E47C96B90.JPG",
+  "/assets/highlights/school_week_sixteen/AE91DCE6-1B40-4A85-9216-EF38C62E083A.JPG",
+  "/assets/highlights/school_week_sixteen/FB75A7FE-8D8F-4820-ACEE-908C2289A66A.JPG",
+  "/assets/highlights/school_week_sixteen/F9526C10-B76E-4C1A-BBA3-C5079C550DD3.JPG",
+  "/assets/highlights/school_week_sixteen/4DEC33D5-89AF-402A-9DBA-BA46BC125347.JPG",
+  "/assets/highlights/school_week_sixteen/6EFD7265-7ECE-48F9-AF90-9760026F4C23.JPG",
+  "/assets/highlights/school_week_sixteen/ECDDCB64-5E46-444B-88DC-133E1E4F7BF2.JPG",
+  "/assets/highlights/school_week_sixteen/ECD1DCF8-A417-41E9-BB19-E50B775CA7D1.JPG",
+  "/assets/highlights/school_week_sixteen/FD583E47-F90B-4572-8899-6DFA8FD6021B.JPG",
+  "/assets/highlights/school_week_sixteen/8E103B94-7E30-4991-866C-45C376B76862.JPG",
+  "/assets/highlights/school_week_sixteen/62BBA0E7-541A-49DF-8AEB-9C226C8DC9A2.JPG",
+  "/assets/highlights/school_week_sixteen/62C491F3-A6B4-4D7C-B2CA-2E85075B452C.JPG",
+  "/assets/highlights/school_week_sixteen/2DE657B7-4371-4C73-82A3-DEA8DFC31D61.JPG",
+  "/assets/highlights/school_week_sixteen/FEBF1ADE-918F-4FAA-8839-13CCFCE0BBF1.JPG",
+];
+
+export const CAROUSEL_IMAGES = [...WEEK15_IMAGES, ...WEEK16_IMAGES];
 
 export const GALLERY_INITIAL_COUNT = 9;
-
-// ─── Week 13 Highlights ───────────────────────────────────────────────────────
-
-export const WEEK13_PRIMARY_HIGHLIGHTS = [
-  {
-    emoji: "🦃",
-    label: "Thanksgiving Gratitude",
-    desc: "Talked about what thankfulness looks and feels like every day",
-  },
-  {
-    emoji: "📖",
-    label: "Story Elements",
-    desc: "Named main characters and settings while retelling favorite tales",
-  },
-  {
-    emoji: "🌍",
-    label: "Earth & Space",
-    desc: "Ant inquiry sparked planet layers and big wondering about space",
-  },
-  {
-    emoji: "💡",
-    label: "Light & Energy",
-    desc: "November science on how light and energy show up around us",
-  },
-];
-
-export const WEEK13_LOWER_ELEM_HIGHLIGHTS = [
-  {
-    emoji: "🍕",
-    label: "Pizzeria Fractions",
-    desc: "Pizza orders and number lines built fraction fluency all week",
-  },
-  {
-    emoji: "🚀",
-    label: "Force & Motion Labs",
-    desc: "Catapults, friction road tests, and gravity ball drops outdoors",
-  },
-  {
-    emoji: "🦃",
-    label: "Disguise-a-Turkey",
-    desc: "Family creativity project packets sent home for November fun",
-  },
-  {
-    emoji: "🎨",
-    label: "Texture Collages",
-    desc: "Rainbow-ordered materials finished multimedia art pieces",
-  },
-];
-
-export const WEEK13_UPPER_ELEM_HIGHLIGHTS = [
-  {
-    emoji: "📊",
-    label: "Percentages",
-    desc: "100-grids linked fractions, diagrams, and real-life word problems",
-  },
-  {
-    emoji: "✍️",
-    label: "Introduction Writing",
-    desc: "Hooks, background, and thesis statements in persuasive drafts",
-  },
-  {
-    emoji: "🫁",
-    label: "Digestive System",
-    desc: "Notebooking on how our bodies process food from bite to energy",
-  },
-  {
-    emoji: "🏠",
-    label: "Stick House Build",
-    desc: "Engineering teams designed sturdy popsicle-stick structures",
-  },
-];
 
 // ─── Week 15 Highlights ───────────────────────────────────────────────────────
 
@@ -200,6 +125,77 @@ export const WEEK15_UPPER_ELEM_HIGHLIGHTS = [
     emoji: "✍️",
     label: "Gift Essays",
     desc: "A spider-web plan became a four-paragraph Christmas gift essay",
+  },
+];
+
+// ─── Week 16 Highlights ───────────────────────────────────────────────────────
+
+export const WEEK16_PRIMARY_HIGHLIGHTS = [
+  {
+    emoji: "🍪",
+    label: "Gingerbread Man",
+    desc: "A new story opened talk about how tales are built",
+  },
+  {
+    emoji: "🎨",
+    label: "Homemade Play-Doh",
+    desc: "Simple ingredients became shapes they created themselves",
+  },
+  {
+    emoji: "💛",
+    label: "Character Feelings",
+    desc: "Gingerbread faces helped name emotions in the story",
+  },
+  {
+    emoji: "🤝",
+    label: "Community Helpers",
+    desc: "Story helpers led to gratitude as the holidays arrived",
+  },
+];
+
+export const WEEK16_LOWER_ELEM_HIGHLIGHTS = [
+  {
+    emoji: "🪙",
+    label: "Mixed Coins",
+    desc: "Dimes, nickels, and pennies sorted greatest to least",
+  },
+  {
+    emoji: "🌍",
+    label: "Three Countries",
+    desc: "Writing about Saudi Arabia, Japan, and Australia",
+  },
+  {
+    emoji: "🔦",
+    label: "Light Energy",
+    desc: "A dark box, a flashlight, and a clear look at hidden objects",
+  },
+  {
+    emoji: "🐟",
+    label: "Koi Ponds",
+    desc: "Watercolor, oil pastel, and Japanese koi fish art",
+  },
+];
+
+export const WEEK16_UPPER_ELEM_HIGHLIGHTS = [
+  {
+    emoji: "✍️",
+    label: "Body Paragraphs",
+    desc: "Topic sentence, three details, and a closing line",
+  },
+  {
+    emoji: "🎄",
+    label: "Christmas Essays",
+    desc: "Where they would go in the world for Christmas",
+  },
+  {
+    emoji: "🔤",
+    label: "Word Parts",
+    desc: "-phon, -scope, non-, and over- in new words",
+  },
+  {
+    emoji: "⛄",
+    label: "Melted Snowmen",
+    desc: "Paint, cut, and glue led into weather and climates",
   },
 ];
 
@@ -317,28 +313,28 @@ export const HERO = {
   cta: "Book a Shadow Day →",
   secondary: "See a Day in Action",
   photos: [
+    "/assets/highlights/school_week_sixteen/D3EFBB58-C7C7-419D-983E-D9F2674FE4CB.JPG",
     "/assets/highlights/school_week_fifteen/7986BF28-E392-46AC-AAB0-3EE857729A28.JPG",
-    "/assets/highlights/school_week_thirteen/E9592AC5-43E4-4FE2-A6DC-4252DEA66F3B.JPG",
-    "/assets/highlights/school_week_fifteen/BEF47D31-8453-4315-8E22-8D3E54933148.JPG",
+    "/assets/highlights/school_week_sixteen/8AF71738-4396-457E-AE33-BE869AF1F1B7.JPG",
   ],
 };
 
 export const RECAP = {
-  badge: "Weeks 13 & 15 in Review",
+  badge: "Weeks 15 & 16 in Review",
   heading: "A Glimpse of What Kids Do Here",
-  sub: "Weeks thirteen and fifteen — November science labs and race cars meet city shapes, coins, gift essays, broccoli cheddar soup, and Robot Builders Field Friday.",
+  sub: "Weeks fifteen and sixteen — city shapes, coins, gift essays, and Robot Builders meet gingerbread stories, koi ponds, Christmas essays, loaded baked potato soup, and Santa's Workshop Field Friday.",
   showFewer: "Show fewer photos",
   seeAll: (n: number) => `See all ${n} photos →`,
-  week13: "Week 13",
   week15: "Week 15",
+  week16: "Week 16",
   bands: [
-    { emoji: "🌱", title: "Primary", subtitle: "Pre-K & Kindergarten", tint: "coral" as const, week13: WEEK13_PRIMARY_HIGHLIGHTS, week15: WEEK15_PRIMARY_HIGHLIGHTS },
-    { emoji: "✨", title: "Lower Elementary", subtitle: "1st & 2nd Grade", tint: "sage" as const, week13: WEEK13_LOWER_ELEM_HIGHLIGHTS, week15: WEEK15_LOWER_ELEM_HIGHLIGHTS },
-    { emoji: "📐", title: "Upper Elementary", subtitle: "3rd & 4th Grade", tint: "sky" as const, week13: WEEK13_UPPER_ELEM_HIGHLIGHTS, week15: WEEK15_UPPER_ELEM_HIGHLIGHTS },
+    { emoji: "🌱", title: "Primary", subtitle: "Pre-K & Kindergarten", tint: "coral" as const, week15: WEEK15_PRIMARY_HIGHLIGHTS, week16: WEEK16_PRIMARY_HIGHLIGHTS },
+    { emoji: "✨", title: "Lower Elementary", subtitle: "1st & 2nd Grade", tint: "sage" as const, week15: WEEK15_LOWER_ELEM_HIGHLIGHTS, week16: WEEK16_LOWER_ELEM_HIGHLIGHTS },
+    { emoji: "📐", title: "Upper Elementary", subtitle: "3rd & 4th Grade", tint: "sky" as const, week15: WEEK15_UPPER_ELEM_HIGHLIGHTS, week16: WEEK16_UPPER_ELEM_HIGHLIGHTS },
   ],
   links: [
-    { label: "View Full Week 13 Recap →", href: "/highlights/school-year/week-13" },
     { label: "View Full Week 15 Recap →", href: "/highlights/school-year/week-15" },
+    { label: "View Full Week 16 Recap →", href: "/highlights/school-year/week-16" },
   ],
 };
 

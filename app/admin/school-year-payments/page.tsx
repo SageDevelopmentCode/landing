@@ -1,5 +1,6 @@
 import { createAdminClient } from '@/app/lib/supabase-server'
 import { SchoolYearPaymentsClient } from './SchoolYearPaymentsClient'
+import { AdminPage } from '../_garden/AdminPage'
 
 type StripeTransaction = {
   id: string
@@ -62,11 +63,13 @@ export default async function SchoolYearPaymentsPage() {
   }
 
   return (
-    <SchoolYearPaymentsClient
-      transactions={rows}
-      studentMap={studentMap}
-      gradeMap={gradeMap}
-      parentNameMap={parentNameMap}
-    />
+    <AdminPage width="wide">
+      <SchoolYearPaymentsClient
+        transactions={rows}
+        studentMap={studentMap}
+        gradeMap={gradeMap}
+        parentNameMap={parentNameMap}
+      />
+    </AdminPage>
   )
 }

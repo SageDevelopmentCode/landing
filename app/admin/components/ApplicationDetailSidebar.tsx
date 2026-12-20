@@ -1,13 +1,20 @@
 'use client'
 
-import { DetailSidebar } from './DetailSidebar'
-import { SidebarField, SidebarSection } from '../../components/SidebarPrimitives'
+import AdminSheet from '../_garden/AdminSheet'
+import { SendButton, SheetField, SheetFileList, SheetSection } from '../_garden/sheetParts'
+import { useNotify } from '../_garden/feedback'
+import { TagChip, TINT_PILL, tagTint } from '../_garden/status'
+import { PillTabs } from '@/app/parent/_garden/tabs'
+import { Skeleton } from '@/app/parent/_garden/states'
+import { CheckIcon, Spinner, btnCoralSm, btnGhostSm, btnSageSm } from '@/app/parent/_garden/ui'
+import { inputCls } from '@/app/parent/_garden/fields'
+import { useToast } from '@/app/_garden/toast'
 import { approveApplication } from '../../actions/approveApplication'
 import { denyApplication } from '../../actions/denyApplication'
 import { deactivateApplication } from '../../actions/deactivateApplication'
 import { getApplicationNotes } from '../../actions/getApplicationNotes'
 import { addApplicationNote } from '../../actions/addApplicationNote'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import type { FileObject } from '@supabase/storage-js'
 import { listHealthInfoForms } from '../../actions/listHealthInfoForms'
 import { uploadHealthInfoForm } from '../../actions/uploadHealthInfoForm'
@@ -57,6 +64,7 @@ import { sendSchoolYearWeekElevenNewsletterEmail } from '../../actions/sendSchoo
 import { sendSchoolYearWeekTwelveNewsletterEmail } from '../../actions/sendSchoolYearWeekTwelveNewsletterEmail'
 import { sendSchoolYearWeekThirteenNewsletterEmail } from '../../actions/sendSchoolYearWeekThirteenNewsletterEmail'
 import { sendSchoolYearWeekFifteenNewsletterEmail } from '../../actions/sendSchoolYearWeekFifteenNewsletterEmail'
+import { sendSchoolYearWeekSixteenNewsletterEmail } from '../../actions/sendSchoolYearWeekSixteenNewsletterEmail'
 import { sendSchoolYearCommitmentEmail } from '../../actions/sendSchoolYearCommitmentEmail'
 import { sendFreeFridayAnnouncementEmail } from '../../actions/sendFreeFridayAnnouncementEmail'
 import { sendGoogleReviewIncentiveEmail } from '../../actions/sendGoogleReviewIncentiveEmail'
@@ -89,6 +97,7 @@ import { sendHomeschoolDropInTuitionReminderEmail } from '../../actions/sendHome
 import { sendHomeschoolDropInClarificationEmail } from '../../actions/sendHomeschoolDropInClarificationEmail'
 import { sendLaborDayReminderEmail } from '../../actions/sendLaborDayReminderEmail'
 import { sendAftercareTodayReminderEmail } from '../../actions/sendAftercareTodayReminderEmail'
+import { sendAftercareDecember17ReminderEmail } from '../../actions/sendAftercareDecember17ReminderEmail'
 import { sendActivityPreferenceReminderPreview } from '../../actions/sendActivityPreferenceReminderEmail'
 import { sendParentTeacherConferenceRescheduleEmail } from '../../actions/sendParentTeacherConferenceRescheduleEmail'
 import { enrollApplication } from '../../actions/enrollApplication'
@@ -226,6 +235,8 @@ export function ApplicationDetailSidebar({
   onHomeschoolPricingChanged,
   onTagsChanged,
 }: ApplicationDetailSidebarProps) {
+  const toast = useToast()
+  const notify = useNotify()
   const [notes, setNotes] = useState<{ id: string; content: string; created_at: string }[]>([])
   const [newNote, setNewNote] = useState('')
   const [isAddingNote, setIsAddingNote] = useState(false)
@@ -357,6 +368,9 @@ export function ApplicationDetailSidebar({
   const [schoolYearWeekFifteenNewsletterSending, setSchoolYearWeekFifteenNewsletterSending] = useState(false)
   const [schoolYearWeekFifteenNewsletterSent, setSchoolYearWeekFifteenNewsletterSent] = useState(false)
   const [schoolYearWeekFifteenNewsletterError, setSchoolYearWeekFifteenNewsletterError] = useState<string | null>(null)
+  const [schoolYearWeekSixteenNewsletterSending, setSchoolYearWeekSixteenNewsletterSending] = useState(false)
+  const [schoolYearWeekSixteenNewsletterSent, setSchoolYearWeekSixteenNewsletterSent] = useState(false)
+  const [schoolYearWeekSixteenNewsletterError, setSchoolYearWeekSixteenNewsletterError] = useState<string | null>(null)
   const [freeFridaySending, setFreeFridaySending] = useState(false)
   const [freeFridaySent, setFreeFridaySent] = useState(false)
   const [freeFridayError, setFreeFridayError] = useState<string | null>(null)
@@ -399,6 +413,9 @@ export function ApplicationDetailSidebar({
   const [aftercareTodaySending, setAftercareTodaySending] = useState(false)
   const [aftercareTodaySent, setAftercareTodaySent] = useState(false)
   const [aftercareTodayError, setAftercareTodayError] = useState<string | null>(null)
+  const [aftercareDecember17Sending, setAftercareDecember17Sending] = useState(false)
+  const [aftercareDecember17Sent, setAftercareDecember17Sent] = useState(false)
+  const [aftercareDecember17Error, setAftercareDecember17Error] = useState<string | null>(null)
   const [laborDayReminderSending, setLaborDayReminderSending] = useState(false)
   const [laborDayReminderSent, setLaborDayReminderSent] = useState(false)
   const [laborDayReminderError, setLaborDayReminderError] = useState<string | null>(null)
@@ -504,11 +521,9 @@ export function ApplicationDetailSidebar({
   const [healthForms, setHealthForms] = useState<FileObject[]>([])
   const [isLoadingHealthForms, setIsLoadingHealthForms] = useState(false)
   const [isUploadingHealthForm, setIsUploadingHealthForm] = useState(false)
-  const [isDraggingHealthForm, setIsDraggingHealthForm] = useState(false)
   const [deletingHealthFormPath, setDeletingHealthFormPath] = useState<string | null>(null)
   const [healthFormError, setHealthFormError] = useState<string | null>(null)
   const [loadingHealthFormPreviewPath, setLoadingHealthFormPreviewPath] = useState<string | null>(null)
-  const healthFormInputRef = useRef<HTMLInputElement>(null)
   const MAX_HEALTH_FORM_FILES = 10
   const HEALTH_FORM_MAX_FILE_SIZE = 10 * 1024 * 1024
   const HEALTH_FORM_ACCEPTED_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/heic']
@@ -653,6 +668,12 @@ export function ApplicationDetailSidebar({
     fd.append('studentId', application.student_id)
     fd.append('file', file)
     const result = await uploadHealthInfoForm(fd)
+    notify(result, {
+      success: `Health info form uploaded · ${application.child_legal_name ?? 'student'}`,
+      successMessage: file.name,
+      error: `Couldn't upload · ${file.name}`,
+      retry: () => void handleHealthFormUpload(file),
+    })
     if ('error' in result && result.error) setHealthFormError(result.error)
     else await loadHealthForms()
     setIsUploadingHealthForm(false)
@@ -661,6 +682,11 @@ export function ApplicationDetailSidebar({
   const handleHealthFormDelete = async (path: string) => {
     setDeletingHealthFormPath(path)
     const result = await deleteHealthInfoForm(path)
+    notify(result, {
+      success: `Health info form deleted · ${application.child_legal_name ?? 'student'}`,
+      error: "Couldn't delete the file",
+      retry: () => void handleHealthFormDelete(path),
+    })
     if ('error' in result && result.error) setHealthFormError(result.error)
     else await loadHealthForms()
     setDeletingHealthFormPath(null)
@@ -672,12 +698,34 @@ export function ApplicationDetailSidebar({
     setLoadingHealthFormPreviewPath(null)
     if ('error' in result) {
       setHealthFormError(result.error ?? 'Unknown error')
+      toast.show({
+        tone: 'error',
+        title: "Couldn't open the file",
+        message: result.error ?? 'Unknown error',
+        action: { label: 'Try again', onClick: () => void handleHealthFormDownload(path) },
+      })
       return
     }
     if ('url' in result && result.url) window.open(result.url, '_blank')
   }
 
   const isActioned = application.approved || application.denied
+  const who = application.child_legal_name || application.g1_full_name || 'this application'
+
+  /** Toast for an outreach email: names the email and the family. */
+  const emailToast = (result: { success: boolean; error?: string }, label: string, retry: () => void) => {
+    const what = label.replace(/^Send /, '')
+    if (result.success) {
+      toast.show({ tone: 'success', title: `${what} sent · ${who}`, message: application.g1_email ?? undefined })
+    } else {
+      toast.show({
+        tone: 'error',
+        title: `Couldn't send · ${who}`,
+        message: result.error ?? 'Failed to send',
+        action: { label: 'Try again', onClick: () => void retry() },
+      })
+    }
+  }
 
   const handleAddNote = async () => {
     if (!newNote.trim()) return
@@ -688,8 +736,15 @@ export function ApplicationDetailSidebar({
     if (result.note) {
       setNotes((prev) => [result.note!, ...prev])
       setNewNote('')
+      toast.show({ tone: 'success', title: `Note added · ${who}` })
     } else {
       setAddNoteError(result.error ?? 'Failed to add note')
+      toast.show({
+        tone: 'error',
+        title: `Couldn't add the note · ${who}`,
+        message: result.error ?? 'Failed to add note',
+        action: { label: 'Try again', onClick: () => void handleAddNote() },
+      })
     }
   }
 
@@ -699,6 +754,7 @@ export function ApplicationDetailSidebar({
     setApproveError(null)
     const result = await approveApplication(application.id)
     setIsApproving(false)
+    notify(result, { success: `Approved · ${who}`, error: `Couldn't approve · ${who}`, retry: () => void handleApprove() })
     if (result.success) {
       onApproved(application.id)
     } else {
@@ -711,6 +767,7 @@ export function ApplicationDetailSidebar({
     setIsDeactivating(true)
     const result = await deactivateApplication(application.id)
     setIsDeactivating(false)
+    notify(result, { success: `Marked inactive · ${who}`, error: `Couldn't mark inactive · ${who}`, retry: () => void handleDeactivate() })
     if (result.success) {
       onDeactivated(application.id)
     }
@@ -722,6 +779,7 @@ export function ApplicationDetailSidebar({
     setDenyError(null)
     const result = await denyApplication(application.id, denyReason.trim())
     setIsDenying(false)
+    notify(result, { success: `Denied · ${who}`, error: `Couldn't deny · ${who}`, retry: () => void handleDenyConfirm() })
     if (result.success) {
       onDenied(application.id, denyReason.trim())
       setIsDenyingMode(false)
@@ -737,6 +795,7 @@ export function ApplicationDetailSidebar({
     setEnrollError(null)
     const result = await enrollApplication(application.id)
     setIsEnrolling(false)
+    notify(result, { success: `Marked as enrolled · ${who}`, error: `Couldn't enroll · ${who}`, retry: () => void handleEnroll() })
     if (result.success) {
       onEnrolled(application.id)
     } else {
@@ -756,6 +815,12 @@ export function ApplicationDetailSidebar({
       selectedProgram as ProgramValue
     )
     setIsUpdatingProgram(false)
+    notify(result, {
+      success: `Program updated · ${who}`,
+      successMessage: formatProgram(selectedProgram),
+      error: `Couldn't update the program · ${who}`,
+      retry: () => void handleProgramChange(),
+    })
     if (result.success) {
       setIsEditingProgram(false)
       onProgramChanged?.(application.id, selectedProgram)
@@ -776,6 +841,12 @@ export function ApplicationDetailSidebar({
       selectedDropIn as DropInProgramValue
     )
     setIsUpdatingDropIn(false)
+    notify(result, {
+      success: `Drop-in program updated · ${who}`,
+      successMessage: formatProgram(selectedDropIn),
+      error: `Couldn't update the drop-in program · ${who}`,
+      retry: () => void handleDropInChange(),
+    })
     if (result.success) {
       setIsEditingDropIn(false)
       onDropInChanged?.(application.id, selectedDropIn)
@@ -790,6 +861,12 @@ export function ApplicationDetailSidebar({
     setHomeschoolPricingUpdateError(null)
     const result = await updateApplicationHomeschoolPricing(application.id, nextValue)
     setIsUpdatingHomeschoolPricing(false)
+    notify(result, {
+      success: `Pricing updated · ${who}`,
+      successMessage: nextValue ? 'Updated (tuition page)' : 'Founding family',
+      error: `Couldn't update pricing · ${who}`,
+      retry: () => void handleHomeschoolPricingToggle(),
+    })
     if (result.success) {
       onHomeschoolPricingChanged?.(application.id, nextValue)
     } else {
@@ -810,6 +887,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setRegFeeSending(false)
+    emailToast(result, 'Send Reg Fee Confirmation', handleSendRegFeeConfirmation)
     if (result.success) {
       setRegFeeSent(true)
       setEmailThreadKey(k => k + 1)
@@ -830,6 +908,7 @@ export function ApplicationDetailSidebar({
       applicationId: application.id,
     })
     setDropInConfirmSending(false)
+    emailToast(result, 'Send Drop-In Payment Confirmation', handleSendDropInConfirmation)
     if (result.success) {
       setDropInConfirmSent(true)
       setEmailThreadKey(k => k + 1)
@@ -850,6 +929,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setConfirmationSending(false)
+    emailToast(result, 'Send Enrollment Confirmation', handleSendEnrollmentConfirmation)
     if (result.success) {
       setConfirmationSent(true)
       setEmailThreadKey(k => k + 1)
@@ -868,6 +948,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setInfoSessionSending(false)
+    emailToast(result, 'Send Info Session Invite', handleSendInfoSessionInvite)
     if (result.success) {
       setInfoSessionSent(true)
       setEmailThreadKey(k => k + 1)
@@ -888,6 +969,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setReminderSending(false)
+    emailToast(result, 'Send Enrollment Reminder', handleSendEnrollmentReminder)
     if (result.success) {
       setReminderSent(true)
       setEmailThreadKey(k => k + 1)
@@ -908,6 +990,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setReminder2Sending(false)
+    emailToast(result, 'Send Enrollment Reminder 2', handleSendEnrollmentReminder2)
     if (result.success) {
       setReminder2Sent(true)
       setEmailThreadKey(k => k + 1)
@@ -928,6 +1011,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setReminder3Sending(false)
+    emailToast(result, 'Send Enrollment Reminder 3', handleSendEnrollmentReminder3)
     if (result.success) {
       setReminder3Sent(true)
       setEmailThreadKey(k => k + 1)
@@ -947,6 +1031,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setChecklistDeadlineReminderSending(false)
+    emailToast(result, 'Send Enrollment Checklist Reminder (Aug 17)', handleSendEnrollmentChecklistDeadlineReminder)
     if (result.success) {
       setChecklistDeadlineReminderSent(true)
       setEmailThreadKey(k => k + 1)
@@ -966,6 +1051,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSummerTuitionSending(false)
+    emailToast(result, 'Send Summer Week Selection', handleSendPaySummerTuition)
     if (result.success) {
       setSummerTuitionSent(true)
       setEmailThreadKey(k => k + 1)
@@ -985,6 +1071,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSummerTuition2Sending(false)
+    emailToast(result, 'Send Summer Week Selection 2', handleSendPaySummerTuition2)
     if (result.success) {
       setSummerTuition2Sent(true)
       setEmailThreadKey(k => k + 1)
@@ -1004,6 +1091,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSummerWelcomeSending(false)
+    emailToast(result, 'Send Summer Welcome', handleSendSummerWelcome)
     if (result.success) {
       setSummerWelcomeSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1023,6 +1111,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setTuitionDueSending(false)
+    emailToast(result, 'Send Summer Tuition Due Date Reminder', handleSendTuitionDueReminder)
     if (result.success) {
       setTuitionDueSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1042,6 +1131,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setTuitionDueTodaySending(false)
+    emailToast(result, 'Send Tuition Due Today Reminder', handleSendTuitionDueTodayReminder)
     if (result.success) {
       setTuitionDueTodaySent(true)
       setEmailThreadKey(k => k + 1)
@@ -1062,6 +1152,7 @@ export function ApplicationDetailSidebar({
       program: application.program,
     })
     setSummerStartingSending(false)
+    emailToast(result, 'Send Summer Starting Soon', handleSendSummerStarting)
     if (result.success) {
       setSummerStartingSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1081,6 +1172,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSummerFirstDaySending(false)
+    emailToast(result, 'Send Summer First Day', handleSendSummerFirstDay)
     if (result.success) {
       setSummerFirstDaySent(true)
       setEmailThreadKey(k => k + 1)
@@ -1100,6 +1192,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setFreeFridaySending(false)
+    emailToast(result, 'Send Free Friday Announcement', handleSendFreeFriday)
     if (result.success) {
       setFreeFridaySent(true)
       setEmailThreadKey(k => k + 1)
@@ -1121,6 +1214,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSummerTuitionConfirmSending(false)
+    emailToast(result, 'Send Summer Tuition Confirmation', handleSendSummerTuitionConfirmation)
     if (result.success) {
       setSummerTuitionConfirmSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1141,6 +1235,7 @@ export function ApplicationDetailSidebar({
       applicationId: application.id,
     })
     setFunFridayConfirmSending(false)
+    emailToast(result, 'Send Fun Friday Confirmation', handleSendFunFridayConfirmation)
     if (result.success) {
       setFunFridayConfirmSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1160,6 +1255,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearCommitmentSending(false)
+    emailToast(result, 'Send School Year Commitment Request', handleSendSchoolYearCommitment)
     if (result.success) {
       setSchoolYearCommitmentSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1179,6 +1275,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setGoogleReviewSending(false)
+    emailToast(result, 'Send Google Review Incentive', handleSendGoogleReviewIncentive)
     if (result.success) {
       setGoogleReviewSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1197,6 +1294,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setMeetJoySending(false)
+    emailToast(result, 'Send Meet Miss Joy Invite', handleSendMeetJoy)
     if (result.success) {
       setMeetJoySent(true)
       setEmailThreadKey(k => k + 1)
@@ -1215,6 +1313,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setMeetJoyReminderSending(false)
+    emailToast(result, 'Send Meet Miss Joy Reminder', handleSendMeetJoyReminder)
     if (result.success) {
       setMeetJoyReminderSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1234,6 +1333,7 @@ export function ApplicationDetailSidebar({
       childLegalName: application.child_legal_name ?? 'your child',
     })
     setActivityPrefReminderSending(false)
+    emailToast(result, 'Send Activity Preference Reminder', handleSendActivityPrefReminder)
     if (result.success) {
       setActivityPrefReminderSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1253,6 +1353,7 @@ export function ApplicationDetailSidebar({
       childLegalName: application.child_legal_name ?? 'your child',
     })
     setPtcRescheduleSending(false)
+    emailToast(result, 'Send PTC Reschedule Email', handleSendPtcReschedule)
     if (result.success) {
       setPtcRescheduleSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1271,6 +1372,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setGardenDayInviteSending(false)
+    emailToast(result, 'Send Community Garden Day Invite', handleSendGardenDayInvite)
     if (result.success) {
       setGardenDayInviteSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1290,6 +1392,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearTuitionInfoSending(false)
+    emailToast(result, 'Send School Year Tuition Info (Founding Rate)', handleSendSchoolYearTuitionInfo)
     if (result.success) {
       setSchoolYearTuitionInfoSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1309,6 +1412,7 @@ export function ApplicationDetailSidebar({
       useUpdatedHomeschoolPricing: true,
     })
     setSchoolYearTuitionInfoUpdatedSending(false)
+    emailToast(result, 'Send School Year Tuition Info (Updated Rate)', handleSendSchoolYearTuitionInfoUpdated)
     if (result.success) {
       setSchoolYearTuitionInfoUpdatedSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1327,6 +1431,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setHomeschoolDropInClarificationSending(false)
+    emailToast(result, 'Send Drop-In Clarification (Founding Rate)', handleSendHomeschoolDropInClarification)
     if (result.success) {
       setHomeschoolDropInClarificationSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1346,6 +1451,7 @@ export function ApplicationDetailSidebar({
       useUpdatedHomeschoolPricing: true,
     })
     setHomeschoolDropInClarificationUpdatedSending(false)
+    emailToast(result, 'Send Drop-In Clarification (Updated Rate)', handleSendHomeschoolDropInClarificationUpdated)
     if (result.success) {
       setHomeschoolDropInClarificationUpdatedSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1364,6 +1470,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearTuitionClarificationSending(false)
+    emailToast(result, 'Send Tuition Clarification (2nd–4th Grade, Founding Rate)', handleSendSchoolYearTuitionClarification)
     if (result.success) {
       setSchoolYearTuitionClarificationSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1383,6 +1490,7 @@ export function ApplicationDetailSidebar({
       useUpdatedHomeschoolPricing: true,
     })
     setSchoolYearTuitionClarificationUpdatedSending(false)
+    emailToast(result, 'Send Tuition Clarification (2nd–4th Grade, Updated Rate)', handleSendSchoolYearTuitionClarificationUpdated)
     if (result.success) {
       setSchoolYearTuitionClarificationUpdatedSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1401,6 +1509,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearTuitionReminderSending(false)
+    emailToast(result, 'Send August Tuition Reminder (School Year)', handleSendSchoolYearTuitionReminder)
     if (result.success) {
       setSchoolYearTuitionReminderSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1419,6 +1528,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearSeptemberTuitionReminderSending(false)
+    emailToast(result, 'Send September Tuition Reminder (School Year)', handleSendSchoolYearSeptemberTuitionReminder)
     if (result.success) {
       setSchoolYearSeptemberTuitionReminderSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1437,6 +1547,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearSeptemberDropInTuitionReminderSending(false)
+    emailToast(result, 'Send September Tuition Reminder (Homeschool Drop-In, Founding Rate)', handleSendSchoolYearSeptemberDropInTuitionReminder)
     if (result.success) {
       setSchoolYearSeptemberDropInTuitionReminderSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1456,6 +1567,7 @@ export function ApplicationDetailSidebar({
       useUpdatedHomeschoolPricing: true,
     })
     setSchoolYearSeptemberDropInTuitionReminderUpdatedSending(false)
+    emailToast(result, 'Send September Tuition Reminder (Homeschool Drop-In, Updated Rate)', handleSendSchoolYearSeptemberDropInTuitionReminderUpdated)
     if (result.success) {
       setSchoolYearSeptemberDropInTuitionReminderUpdatedSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1474,6 +1586,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearOctoberTuitionReminderSending(false)
+    emailToast(result, 'Send October Tuition Reminder (One Week Out, School Year)', handleSendSchoolYearOctoberTuitionReminder)
     if (result.success) {
       setSchoolYearOctoberTuitionReminderSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1492,6 +1605,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearOctoberDropInTuitionReminderSending(false)
+    emailToast(result, 'Send October Tuition Reminder (One Week Out, Homeschool Drop-In, Founding Rate)', handleSendSchoolYearOctoberDropInTuitionReminder)
     if (result.success) {
       setSchoolYearOctoberDropInTuitionReminderSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1511,6 +1625,7 @@ export function ApplicationDetailSidebar({
       useUpdatedHomeschoolPricing: true,
     })
     setSchoolYearOctoberDropInTuitionReminderUpdatedSending(false)
+    emailToast(result, 'Send October Tuition Reminder (One Week Out, Homeschool Drop-In, Updated Rate)', handleSendSchoolYearOctoberDropInTuitionReminderUpdated)
     if (result.success) {
       setSchoolYearOctoberDropInTuitionReminderUpdatedSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1529,6 +1644,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearOctoberTuitionReminderGeneralSending(false)
+    emailToast(result, 'Send October Tuition Reminder (One Week Out, General — Custom Pricing)', handleSendSchoolYearOctoberTuitionReminderGeneral)
     if (result.success) {
       setSchoolYearOctoberTuitionReminderGeneralSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1547,6 +1663,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearOctoberDueSoonTuitionReminderSending(false)
+    emailToast(result, 'Send October Tuition Reminder — Due Thursday (School Year)', handleSendSchoolYearOctoberDueSoonTuitionReminder)
     if (result.success) {
       setSchoolYearOctoberDueSoonTuitionReminderSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1565,6 +1682,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearOctoberDueSoonDropInTuitionReminderSending(false)
+    emailToast(result, 'Send October Tuition Reminder — Due Thursday (Homeschool Drop-In, Founding Rate)', handleSendSchoolYearOctoberDueSoonDropInTuitionReminder)
     if (result.success) {
       setSchoolYearOctoberDueSoonDropInTuitionReminderSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1584,6 +1702,7 @@ export function ApplicationDetailSidebar({
       useUpdatedHomeschoolPricing: true,
     })
     setSchoolYearOctoberDueSoonDropInTuitionReminderUpdatedSending(false)
+    emailToast(result, 'Send October Tuition Reminder — Due Thursday (Homeschool Drop-In, Updated Rate)', handleSendSchoolYearOctoberDueSoonDropInTuitionReminderUpdated)
     if (result.success) {
       setSchoolYearOctoberDueSoonDropInTuitionReminderUpdatedSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1602,6 +1721,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearOctoberDueSoonTuitionReminderGeneralSending(false)
+    emailToast(result, 'Send October Tuition Reminder — Due Thursday (General — Custom Pricing)', handleSendSchoolYearOctoberDueSoonTuitionReminderGeneral)
     if (result.success) {
       setSchoolYearOctoberDueSoonTuitionReminderGeneralSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1620,6 +1740,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearOctoberDueTomorrowTuitionReminderGeneralSending(false)
+    emailToast(result, 'Send October Tuition Reminder — Due Tonight at Midnight (General — Custom Pricing)', handleSendSchoolYearOctoberDueTomorrowTuitionReminderGeneral)
     if (result.success) {
       setSchoolYearOctoberDueTomorrowTuitionReminderGeneralSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1638,6 +1759,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearNovemberTuitionReminderGeneralSending(false)
+    emailToast(result, 'Send November Tuition Reminder — Due Sunday in 1 Day (General — Custom Pricing)', handleSendSchoolYearNovemberTuitionReminderGeneral)
     if (result.success) {
       setSchoolYearNovemberTuitionReminderGeneralSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1656,6 +1778,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearNovemberDueTonightTuitionReminderGeneralSending(false)
+    emailToast(result, 'Send November Tuition Reminder — Due Tonight at Midnight (General — Custom Pricing)', handleSendSchoolYearNovemberDueTonightTuitionReminderGeneral)
     if (result.success) {
       setSchoolYearNovemberDueTonightTuitionReminderGeneralSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1674,6 +1797,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearDecemberTuitionReminderGeneralSending(false)
+    emailToast(result, 'Send December Tuition Reminder — Due This Tuesday (General — Custom Pricing)', handleSendSchoolYearDecemberTuitionReminderGeneral)
     if (result.success) {
       setSchoolYearDecemberTuitionReminderGeneralSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1692,6 +1816,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearDecemberDueIn2DaysTuitionReminderGeneralSending(false)
+    emailToast(result, 'Send December Tuition Reminder — Due Tuesday in 2 Days (General — Custom Pricing)', handleSendSchoolYearDecemberDueIn2DaysTuitionReminderGeneral)
     if (result.success) {
       setSchoolYearDecemberDueIn2DaysTuitionReminderGeneralSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1710,6 +1835,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearDecemberDueTonightTuitionReminderGeneralSending(false)
+    emailToast(result, 'Send December Tuition Reminder — Due Tonight at Midnight, Tuesday December 1 (General — Custom Pricing)', handleSendSchoolYearDecemberDueTonightTuitionReminderGeneral)
     if (result.success) {
       setSchoolYearDecemberDueTonightTuitionReminderGeneralSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1728,6 +1854,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearDecemberOverdueTuitionReminderGeneralSending(false)
+    emailToast(result, 'Send December Tuition Reminder — Overdue, Due Tuesday December 1 — Late Fee Tomorrow, December 4 (General — Custom Pricing)', handleSendSchoolYearDecemberOverdueTuitionReminderGeneral)
     if (result.success) {
       setSchoolYearDecemberOverdueTuitionReminderGeneralSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1746,6 +1873,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearDecemberDueTomorrowTuitionReminderGeneralSending(false)
+    emailToast(result, 'Send December Tuition Reminder — Due Tomorrow, Tuesday December 1 (General — Custom Pricing)', handleSendSchoolYearDecemberDueTomorrowTuitionReminderGeneral)
     if (result.success) {
       setSchoolYearDecemberDueTomorrowTuitionReminderGeneralSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1764,12 +1892,33 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setAftercareTodaySending(false)
+    emailToast(result, 'Send Aftercare for Today ($35)', handleSendAftercareTodayReminder)
     if (result.success) {
       setAftercareTodaySent(true)
       setEmailThreadKey(k => k + 1)
       setTimeout(() => setAftercareTodaySent(false), 3000)
     } else {
       setAftercareTodayError(result.error ?? 'Failed to send')
+    }
+  }
+
+  const handleSendAftercareDecember17Reminder = async () => {
+    if (aftercareDecember17Sending || !application.g1_email) return
+    setAftercareDecember17Sending(true)
+    setAftercareDecember17Error(null)
+    const result = await sendAftercareDecember17ReminderEmail({
+      g1FullName: application.g1_full_name ?? '',
+      childLegalName: application.child_legal_name ?? '',
+      email: application.g1_email,
+    })
+    setAftercareDecember17Sending(false)
+    emailToast(result, 'Send Aftercare for Thursday, December 17 ($35)', handleSendAftercareDecember17Reminder)
+    if (result.success) {
+      setAftercareDecember17Sent(true)
+      setEmailThreadKey(k => k + 1)
+      setTimeout(() => setAftercareDecember17Sent(false), 3000)
+    } else {
+      setAftercareDecember17Error(result.error ?? 'Failed to send')
     }
   }
 
@@ -1782,6 +1931,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setLaborDayReminderSending(false)
+    emailToast(result, 'Send Labor Day Reminder', handleSendLaborDayReminder)
     if (result.success) {
       setLaborDayReminderSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1801,6 +1951,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearTuitionDueTodayReminderSending(false)
+    emailToast(result, 'Send August Tuition Due Tonight Reminder (School Year)', handleSendSchoolYearTuitionDueTodayReminder)
     if (result.success) {
       setSchoolYearTuitionDueTodayReminderSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1819,6 +1970,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setHomeschoolDropInTuitionReminderSending(false)
+    emailToast(result, 'Send August Tuition Reminder (Homeschool Drop-In, Founding Rate)', handleSendHomeschoolDropInTuitionReminder)
     if (result.success) {
       setHomeschoolDropInTuitionReminderSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1838,6 +1990,7 @@ export function ApplicationDetailSidebar({
       useUpdatedHomeschoolPricing: true,
     })
     setHomeschoolDropInTuitionReminderUpdatedSending(false)
+    emailToast(result, 'Send August Tuition Reminder (Homeschool Drop-In, Updated Rate)', handleSendHomeschoolDropInTuitionReminderUpdated)
     if (result.success) {
       setHomeschoolDropInTuitionReminderUpdatedSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1856,6 +2009,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setWeekOneNewsletterSending(false)
+    emailToast(result, 'Send Week One Newsletter', handleSendWeekOneNewsletter)
     if (result.success) {
       setWeekOneNewsletterSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1875,6 +2029,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setWeekTwoNewsletterSending(false)
+    emailToast(result, 'Send Week Two Newsletter', handleSendWeekTwoNewsletter)
     if (result.success) {
       setWeekTwoNewsletterSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1894,6 +2049,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setWeekThreeNewsletterSending(false)
+    emailToast(result, 'Send Week Three Newsletter', handleSendWeekThreeNewsletter)
     if (result.success) {
       setWeekThreeNewsletterSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1913,6 +2069,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setWeekFourNewsletterSending(false)
+    emailToast(result, 'Send Week Four Newsletter', handleSendWeekFourNewsletter)
     if (result.success) {
       setWeekFourNewsletterSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1932,6 +2089,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setWeekFiveNewsletterSending(false)
+    emailToast(result, 'Send Week Five Newsletter', handleSendWeekFiveNewsletter)
     if (result.success) {
       setWeekFiveNewsletterSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1951,6 +2109,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setWeekSixNewsletterSending(false)
+    emailToast(result, 'Send Week Six Newsletter', handleSendWeekSixNewsletter)
     if (result.success) {
       setWeekSixNewsletterSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1970,6 +2129,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setWeekSevenNewsletterSending(false)
+    emailToast(result, 'Send Week Seven Newsletter', handleSendWeekSevenNewsletter)
     if (result.success) {
       setWeekSevenNewsletterSent(true)
       setEmailThreadKey(k => k + 1)
@@ -1989,6 +2149,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setWeekEightNewsletterSending(false)
+    emailToast(result, 'Send Week Eight Newsletter', handleSendWeekEightNewsletter)
     if (result.success) {
       setWeekEightNewsletterSent(true)
       setEmailThreadKey(k => k + 1)
@@ -2008,6 +2169,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setWeekElevenNewsletterSending(false)
+    emailToast(result, 'Send Week Eleven Newsletter', handleSendWeekElevenNewsletter)
     if (result.success) {
       setWeekElevenNewsletterSent(true)
       setEmailThreadKey(k => k + 1)
@@ -2027,6 +2189,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setWeekTwelveNewsletterSending(false)
+    emailToast(result, 'Send Week Twelve Newsletter', handleSendWeekTwelveNewsletter)
     if (result.success) {
       setWeekTwelveNewsletterSent(true)
       setEmailThreadKey(k => k + 1)
@@ -2046,6 +2209,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearWeekOneNewsletterSending(false)
+    emailToast(result, 'Send School Year Week One Newsletter', handleSendSchoolYearWeekOneNewsletter)
     if (result.success) {
       setSchoolYearWeekOneNewsletterSent(true)
       setEmailThreadKey(k => k + 1)
@@ -2065,6 +2229,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearWeekTwoNewsletterSending(false)
+    emailToast(result, 'Send School Year Week Two Newsletter', handleSendSchoolYearWeekTwoNewsletter)
     if (result.success) {
       setSchoolYearWeekTwoNewsletterSent(true)
       setEmailThreadKey(k => k + 1)
@@ -2084,6 +2249,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearWeekThreeNewsletterSending(false)
+    emailToast(result, 'Send School Year Week Three Newsletter', handleSendSchoolYearWeekThreeNewsletter)
     if (result.success) {
       setSchoolYearWeekThreeNewsletterSent(true)
       setEmailThreadKey(k => k + 1)
@@ -2103,6 +2269,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearWeekFourNewsletterSending(false)
+    emailToast(result, 'Send School Year Week Four Newsletter', handleSendSchoolYearWeekFourNewsletter)
     if (result.success) {
       setSchoolYearWeekFourNewsletterSent(true)
       setEmailThreadKey(k => k + 1)
@@ -2122,6 +2289,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearWeekFiveNewsletterSending(false)
+    emailToast(result, 'Send School Year Week Five Newsletter', handleSendSchoolYearWeekFiveNewsletter)
     if (result.success) {
       setSchoolYearWeekFiveNewsletterSent(true)
       setEmailThreadKey(k => k + 1)
@@ -2141,6 +2309,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearWeekSixNewsletterSending(false)
+    emailToast(result, 'Send School Year Week Six Newsletter', handleSendSchoolYearWeekSixNewsletter)
     if (result.success) {
       setSchoolYearWeekSixNewsletterSent(true)
       setEmailThreadKey(k => k + 1)
@@ -2160,6 +2329,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearWeekSevenNewsletterSending(false)
+    emailToast(result, 'Send School Year Week Seven Newsletter', handleSendSchoolYearWeekSevenNewsletter)
     if (result.success) {
       setSchoolYearWeekSevenNewsletterSent(true)
       setEmailThreadKey(k => k + 1)
@@ -2179,6 +2349,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearWeekEightNewsletterSending(false)
+    emailToast(result, 'Send School Year Week Eight Newsletter', handleSendSchoolYearWeekEightNewsletter)
     if (result.success) {
       setSchoolYearWeekEightNewsletterSent(true)
       setEmailThreadKey(k => k + 1)
@@ -2198,6 +2369,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearWeekNineNewsletterSending(false)
+    emailToast(result, 'Send School Year Week Nine Newsletter', handleSendSchoolYearWeekNineNewsletter)
     if (result.success) {
       setSchoolYearWeekNineNewsletterSent(true)
       setEmailThreadKey(k => k + 1)
@@ -2217,6 +2389,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearWeekTenNewsletterSending(false)
+    emailToast(result, 'Send School Year Week Ten Newsletter', handleSendSchoolYearWeekTenNewsletter)
     if (result.success) {
       setSchoolYearWeekTenNewsletterSent(true)
       setEmailThreadKey(k => k + 1)
@@ -2236,6 +2409,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearWeekElevenNewsletterSending(false)
+    emailToast(result, 'Send School Year Week Eleven Newsletter', handleSendSchoolYearWeekElevenNewsletter)
     if (result.success) {
       setSchoolYearWeekElevenNewsletterSent(true)
       setEmailThreadKey(k => k + 1)
@@ -2255,6 +2429,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearWeekTwelveNewsletterSending(false)
+    emailToast(result, 'Send School Year Week Twelve Newsletter', handleSendSchoolYearWeekTwelveNewsletter)
     if (result.success) {
       setSchoolYearWeekTwelveNewsletterSent(true)
       setEmailThreadKey(k => k + 1)
@@ -2274,6 +2449,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearWeekThirteenNewsletterSending(false)
+    emailToast(result, 'Send School Year Week Thirteen Newsletter', handleSendSchoolYearWeekThirteenNewsletter)
     if (result.success) {
       setSchoolYearWeekThirteenNewsletterSent(true)
       setEmailThreadKey(k => k + 1)
@@ -2293,12 +2469,33 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setSchoolYearWeekFifteenNewsletterSending(false)
+    emailToast(result, 'Send School Year Week Fifteen Newsletter', handleSendSchoolYearWeekFifteenNewsletter)
     if (result.success) {
       setSchoolYearWeekFifteenNewsletterSent(true)
       setEmailThreadKey(k => k + 1)
       setTimeout(() => setSchoolYearWeekFifteenNewsletterSent(false), 3000)
     } else {
       setSchoolYearWeekFifteenNewsletterError(result.error ?? 'Failed to send')
+    }
+  }
+
+  const handleSendSchoolYearWeekSixteenNewsletter = async () => {
+    if (schoolYearWeekSixteenNewsletterSending || !application.g1_email) return
+    setSchoolYearWeekSixteenNewsletterSending(true)
+    setSchoolYearWeekSixteenNewsletterError(null)
+    const result = await sendSchoolYearWeekSixteenNewsletterEmail({
+      g1FullName: application.g1_full_name ?? '',
+      childLegalName: application.child_legal_name ?? '',
+      email: application.g1_email,
+    })
+    setSchoolYearWeekSixteenNewsletterSending(false)
+    emailToast(result, 'Send School Year Week Sixteen Newsletter', handleSendSchoolYearWeekSixteenNewsletter)
+    if (result.success) {
+      setSchoolYearWeekSixteenNewsletterSent(true)
+      setEmailThreadKey(k => k + 1)
+      setTimeout(() => setSchoolYearWeekSixteenNewsletterSent(false), 3000)
+    } else {
+      setSchoolYearWeekSixteenNewsletterError(result.error ?? 'Failed to send')
     }
   }
 
@@ -2313,6 +2510,7 @@ export function ApplicationDetailSidebar({
       email: application.g1_email,
     })
     setOpenHouseSending(false)
+    emailToast(result, 'Send Open House Follow-Up', handleSendOpenHouseEnrollment)
     if (result.success) {
       setOpenHouseSent(true)
       setEmailThreadKey(k => k + 1)
@@ -2336,6 +2534,12 @@ export function ApplicationDetailSidebar({
       setTagInput('')
     } else {
       setTagError(result.error ?? 'Failed to save')
+      toast.show({
+        tone: 'error',
+        title: `Couldn't save tags · ${who}`,
+        message: result.error ?? 'Failed to save',
+        action: { label: 'Try again', onClick: () => void handleAddTag(tag) },
+      })
     }
   }
 
@@ -2349,90 +2553,154 @@ export function ApplicationDetailSidebar({
       onTagsChanged?.(application!.id, next)
     } else {
       setTagError(result.error ?? 'Failed to save')
+      toast.show({
+        tone: 'error',
+        title: `Couldn't save tags · ${who}`,
+        message: result.error ?? 'Failed to save',
+        action: { label: 'Try again', onClick: () => void handleRemoveTag(tag) },
+      })
     }
   }
 
   const footer = isDenyingMode ? (
-    <div className="flex flex-col gap-3 w-full">
+    <div className="flex w-full flex-col gap-3">
+      <label htmlFor="deny-reason" className="sr-only">Reason for denial</label>
       <textarea
+        id="deny-reason"
         value={denyReason}
         onChange={(e) => setDenyReason(e.target.value)}
         placeholder="Enter reason for denial..."
         rows={3}
-        className="w-full text-sm resize-none border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#2C5F2E]/30 focus:border-[#2C5F2E] bg-gray-50"
+        className={`${inputCls} resize-none`}
+        autoFocus
       />
-      {denyError && <span className="text-xs text-red-600">{denyError}</span>}
-      <div className="flex gap-2 justify-end">
+      {denyError && <p role="alert" className="text-xs font-bold text-[var(--sf-coral-deep)]">{denyError}</p>}
+      <div className="flex justify-end gap-2">
         <button
+          type="button"
           onClick={() => { setIsDenyingMode(false); setDenyReason(''); setDenyError(null) }}
-          className="border border-gray-200 text-gray-600 rounded-lg px-3 py-1.5 text-sm hover:bg-gray-50 transition-colors"
+          className={btnGhostSm}
         >
           Cancel
         </button>
         <button
+          type="button"
           onClick={handleDenyConfirm}
           disabled={isDenying || !denyReason.trim()}
-          className="bg-red-600 text-white rounded-lg px-4 py-1.5 text-sm font-semibold hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className={btnCoralSm}
         >
+          {isDenying ? <Spinner /> : null}
           {isDenying ? 'Denying...' : 'Confirm Deny'}
         </button>
       </div>
     </div>
   ) : (
-    <div className="flex items-center gap-3 w-full">
+    <div className="flex w-full flex-wrap items-center gap-2">
       {application.is_active !== false && (
         <button
+          type="button"
           onClick={handleDeactivate}
           disabled={isDeactivating}
-          className="text-xs text-gray-400 hover:text-gray-600 transition-colors disabled:opacity-50 mr-auto"
+          className="mr-auto min-h-11 rounded-full px-2 text-sm font-extrabold text-[var(--sf-soft)] underline-offset-4 transition hover:text-[var(--sf-ink)] hover:underline focus-visible:underline focus-visible:outline-none disabled:opacity-50 cursor-pointer"
         >
           {isDeactivating ? 'Marking inactive...' : 'Mark Inactive'}
         </button>
       )}
-      <div className="flex items-center gap-3 ml-auto">
-        <div className="text-sm">
-          {approveError && <span className="text-red-600">{approveError}</span>}
-          {application.denied && (
-            <span className="inline-flex items-center px-2.5 py-1 text-xs font-semibold rounded-full bg-red-50 text-red-600 border border-red-200">
-              Denied {application.denied_at ? `on ${new Date(application.denied_at).toLocaleDateString()}` : ''}
-            </span>
-          )}
-        </div>
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+        {approveError && <span role="alert" className="text-xs font-bold text-[var(--sf-coral-deep)]">{approveError}</span>}
+        {application.denied && (
+          <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-extrabold ${TINT_PILL.coral}`}>
+            Denied {application.denied_at ? `on ${new Date(application.denied_at).toLocaleDateString()}` : ''}
+          </span>
+        )}
         <button
+          type="button"
           onClick={() => setIsDenyingMode(true)}
           disabled={isActioned}
-          className="border border-red-200 text-red-600 rounded-lg px-3 py-1.5 text-sm font-semibold hover:bg-red-50 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+          className={`${btnGhostSm} !text-[var(--sf-coral-deep)]`}
         >
           {application.denied ? 'Denied' : 'Deny'}
         </button>
         <button
+          type="button"
           onClick={handleApprove}
           disabled={isApproving || isActioned}
-          className="bg-[#2C5F2E] text-white rounded-lg px-4 py-2 text-sm font-semibold hover:bg-[#234d25] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+          className={btnSageSm}
         >
+          {isApproving ? <Spinner /> : application.approved ? <CheckIcon className="h-4 w-4" /> : null}
           {isApproving ? 'Approving...' : 'Approve'}
         </button>
       </div>
     </div>
   )
 
+  const notesPanel = (
+    <div className="flex flex-col gap-3">
+      <label htmlFor="admin-note" className="sr-only">Add a note</label>
+      <textarea
+        id="admin-note"
+        value={newNote}
+        onChange={(e) => { setNewNote(e.target.value); setAddNoteError(null) }}
+        placeholder="Add a note..."
+        rows={3}
+        className={`${inputCls} resize-y`}
+      />
+      <div className="flex items-center justify-between gap-2">
+        {addNoteError
+          ? <span role="alert" className="text-xs font-bold text-[var(--sf-coral-deep)]">{addNoteError}</span>
+          : <span />}
+        <button
+          type="button"
+          onClick={handleAddNote}
+          disabled={isAddingNote || !newNote.trim()}
+          className={btnSageSm}
+        >
+          {isAddingNote ? <Spinner /> : null}
+          {isAddingNote ? 'Adding...' : 'Add Note'}
+        </button>
+      </div>
+      {notes.length > 0 && (
+        <ul className="flex flex-col gap-2">
+          {notes.map((note) => (
+            <li key={note.id} className="rounded-[18px] bg-[var(--sf-butter)]/45 px-4 py-3">
+              <p className="whitespace-pre-wrap text-sm font-semibold text-[var(--sf-ink)]">{note.content}</p>
+              <p className="mt-1 text-xs font-bold text-[var(--sf-soft)]">
+                {new Date(note.created_at).toLocaleString()}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+
   return (
-    <DetailSidebar
+    <AdminSheet
       isOpen={true}
       onClose={onClose}
       title="Application Details"
+      icon="📝"
+      note={[application.child_legal_name, application.g1_full_name].filter(Boolean).join(' · ') || undefined}
       footer={footer}
+      size="wide"
+      aside={{
+        label: 'Admin Notes',
+        icon: '🗒️',
+        content: notesPanel,
+        attention: newNote.trim().length > 0,
+        attentionLabel: 'unsaved note',
+      }}
     >
-      <div className="space-y-4">
-        <SidebarSection title="Parent Info">
-          <SidebarField label="Full Name" value={application.g1_full_name} />
-          <SidebarField label="Email" value={application.g1_email} />
-        </SidebarSection>
+      <div>
+        <SheetSection title="Parent Info">
+          <SheetField label="Full Name" value={application.g1_full_name} />
+          <SheetField label="Email" value={application.g1_email} />
+        </SheetSection>
 
-        <SidebarSection title="Child Info">
-          <SidebarField label="Legal Name" value={application.child_legal_name} />
-          <SidebarField label="Preferred Name" value={application.preferred_name} />
-          <SidebarField
+        <SheetSection title="Child Info">
+          <SheetField label="Legal Name" value={application.child_legal_name} />
+          <SheetField label="Preferred Name" value={application.preferred_name} />
+          <SheetField
             label="Date of Birth"
             value={
               application.dob_month && application.dob_day && application.dob_year
@@ -2440,16 +2708,16 @@ export function ApplicationDetailSidebar({
                 : null
             }
           />
-          <SidebarField label="Age" value={application.child_age} />
-          <SidebarField label="Grade" value={application.child_grade} />
-          <SidebarField label="Program" value={formatProgram(application.program)} />
+          <SheetField label="Age" value={application.child_age} />
+          <SheetField label="Grade" value={application.child_grade} />
+          <SheetField label="Program" value={formatProgram(application.program)} />
           {application.program === 'homeschool_drop_in' && (
             <div className="flex flex-col gap-2">
-              <SidebarField label="Drop-In Program" value={formatProgram(application.drop_in_program)} />
+              <SheetField label="Drop-In Program" value={formatProgram(application.drop_in_program)} />
               {!isEditingDropIn ? (
                 <button
                   onClick={() => { setSelectedDropIn(application.drop_in_program ?? ''); setIsEditingDropIn(true) }}
-                  className="self-start text-xs text-[#2C5F2E] border border-[#2C5F2E]/30 rounded-lg px-2.5 py-1 hover:bg-[#2C5F2E]/5 transition-colors"
+                  type="button" className="self-start inline-flex min-h-9 items-center rounded-full bg-white px-3.5 text-xs font-extrabold text-[var(--sf-sage-deep)] ring-1 ring-[var(--sf-sage)]/40 transition hover:bg-[var(--sf-mint)]/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] disabled:opacity-50 cursor-pointer"
                 >
                   Edit Drop-In Program
                 </button>
@@ -2459,7 +2727,7 @@ export function ApplicationDetailSidebar({
                     value={selectedDropIn}
                     onChange={(e) => setSelectedDropIn(e.target.value)}
                     disabled={isUpdatingDropIn}
-                    className="text-sm text-gray-900 border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-[#2C5F2E]/30 focus:border-[#2C5F2E] disabled:opacity-60"
+                    className={`${inputCls} cursor-pointer disabled:opacity-60`}
                   >
                     <option value="">— select —</option>
                     {withCurrentOption(DROP_IN_PROGRAM_OPTIONS, application.drop_in_program).map(({ value, label }) => (
@@ -2468,19 +2736,19 @@ export function ApplicationDetailSidebar({
                       </option>
                     ))}
                   </select>
-                  {dropInUpdateError && <span className="text-xs text-red-600">{dropInUpdateError}</span>}
+                  {dropInUpdateError && <span role="alert" className="text-xs font-bold text-[var(--sf-coral-deep)]">{dropInUpdateError}</span>}
                   <div className="flex gap-2">
                     <button
                       onClick={handleDropInChange}
                       disabled={isUpdatingDropIn || !selectedDropIn || selectedDropIn === application.drop_in_program}
-                      className="text-xs bg-[#2C5F2E] text-white rounded-lg px-3 py-1.5 hover:bg-[#234d25] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      type="button" className={btnSageSm}
                     >
                       {isUpdatingDropIn ? 'Saving…' : 'Confirm'}
                     </button>
                     <button
                       onClick={() => { setIsEditingDropIn(false); setSelectedDropIn(application.drop_in_program ?? ''); setDropInUpdateError(null) }}
                       disabled={isUpdatingDropIn}
-                      className="text-xs border border-gray-200 text-gray-600 rounded-lg px-3 py-1.5 hover:bg-gray-50 transition-colors disabled:opacity-50"
+                      type="button" className={btnGhostSm}
                     >
                       Cancel
                     </button>
@@ -2488,9 +2756,9 @@ export function ApplicationDetailSidebar({
                 </div>
               )}
               <div className="flex flex-col gap-1.5 pt-1">
-                <span className="text-xs text-gray-500">
+                <span className="text-xs font-bold text-[var(--sf-soft)]">
                   School-year pricing:{' '}
-                  <span className="font-semibold text-gray-700">
+                  <span className="font-extrabold text-[var(--sf-ink)]">
                     {application.use_updated_homeschool_pricing
                       ? 'Updated (tuition page)'
                       : 'Founding family'}
@@ -2499,7 +2767,7 @@ export function ApplicationDetailSidebar({
                 <button
                   onClick={handleHomeschoolPricingToggle}
                   disabled={isUpdatingHomeschoolPricing}
-                  className="self-start text-xs text-[#2C5F2E] border border-[#2C5F2E]/30 rounded-lg px-2.5 py-1 hover:bg-[#2C5F2E]/5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  type="button" className="self-start inline-flex min-h-9 items-center rounded-full bg-white px-3.5 text-xs font-extrabold text-[var(--sf-sage-deep)] ring-1 ring-[var(--sf-sage)]/40 transition hover:bg-[var(--sf-mint)]/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] disabled:opacity-50 cursor-pointer"
                 >
                   {isUpdatingHomeschoolPricing
                     ? 'Saving…'
@@ -2508,7 +2776,7 @@ export function ApplicationDetailSidebar({
                       : 'Use updated homeschool pricing'}
                 </button>
                 {homeschoolPricingUpdateError && (
-                  <span className="text-xs text-red-600">{homeschoolPricingUpdateError}</span>
+                  <span role="alert" className="text-xs font-bold text-[var(--sf-coral-deep)]">{homeschoolPricingUpdateError}</span>
                 )}
               </div>
             </div>
@@ -2517,7 +2785,7 @@ export function ApplicationDetailSidebar({
               {!isEditingProgram ? (
                 <button
                   onClick={() => { setSelectedProgram(application.program ?? ''); setIsEditingProgram(true) }}
-                  className="self-start text-xs text-[#2C5F2E] border border-[#2C5F2E]/30 rounded-lg px-2.5 py-1 hover:bg-[#2C5F2E]/5 transition-colors"
+                  type="button" className="self-start inline-flex min-h-9 items-center rounded-full bg-white px-3.5 text-xs font-extrabold text-[var(--sf-sage-deep)] ring-1 ring-[var(--sf-sage)]/40 transition hover:bg-[var(--sf-mint)]/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] disabled:opacity-50 cursor-pointer"
                 >
                   Edit Program
                 </button>
@@ -2527,7 +2795,7 @@ export function ApplicationDetailSidebar({
                     value={selectedProgram}
                     onChange={(e) => setSelectedProgram(e.target.value)}
                     disabled={isUpdatingProgram}
-                    className="text-sm text-gray-900 border border-gray-200 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-[#2C5F2E]/30 focus:border-[#2C5F2E] disabled:opacity-60"
+                    className={`${inputCls} cursor-pointer disabled:opacity-60`}
                   >
                     {withCurrentOption(PROGRAM_OPTIONS, application.program).map(({ value, label }) => (
                       <option key={value} value={value}>
@@ -2535,19 +2803,19 @@ export function ApplicationDetailSidebar({
                       </option>
                     ))}
                   </select>
-                  {programUpdateError && <span className="text-xs text-red-600">{programUpdateError}</span>}
+                  {programUpdateError && <span role="alert" className="text-xs font-bold text-[var(--sf-coral-deep)]">{programUpdateError}</span>}
                   <div className="flex gap-2">
                     <button
                       onClick={handleProgramChange}
                       disabled={isUpdatingProgram || selectedProgram === application.program}
-                      className="text-xs bg-[#2C5F2E] text-white rounded-lg px-3 py-1.5 hover:bg-[#234d25] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      type="button" className={btnSageSm}
                     >
                       {isUpdatingProgram ? 'Saving…' : 'Confirm'}
                     </button>
                     <button
                       onClick={() => { setIsEditingProgram(false); setSelectedProgram(application.program ?? ''); setProgramUpdateError(null) }}
                       disabled={isUpdatingProgram}
-                      className="text-xs border border-gray-200 text-gray-600 rounded-lg px-3 py-1.5 hover:bg-gray-50 transition-colors disabled:opacity-50"
+                      type="button" className={btnGhostSm}
                     >
                       Cancel
                     </button>
@@ -2555,85 +2823,72 @@ export function ApplicationDetailSidebar({
                 </div>
               )}
             </div>
-        </SidebarSection>
+        </SheetSection>
 
-        <SidebarSection title="Address">
-          <SidebarField label="Street" value={application.address_street} />
-          <SidebarField label="City" value={application.address_city} />
-          <SidebarField label="State" value={application.address_state} />
-          <SidebarField label="ZIP" value={application.address_zip} />
-        </SidebarSection>
+        <SheetSection title="Address">
+          <SheetField label="Street" value={application.address_street} />
+          <SheetField label="City" value={application.address_city} />
+          <SheetField label="State" value={application.address_state} />
+          <SheetField label="ZIP" value={application.address_zip} />
+        </SheetSection>
 
-        <SidebarSection title="Health">
-          <SidebarField label="Has Allergies" value={application.has_allergies} />
-          <SidebarField label="Allergies Description" value={application.allergies_description} />
-          <SidebarField label="Has Medical Conditions" value={application.has_medical_conditions} />
-          <SidebarField label="Medical Conditions Description" value={application.medical_conditions_description} />
-          <SidebarField label="Has Emergency Medications" value={application.has_emergency_medications} />
-          <SidebarField label="Emergency Medications Description" value={application.emergency_medications_description} />
-          <SidebarField label="Needs Aide" value={application.needs_aide} />
-          <SidebarField label="Aide Description" value={application.needs_aide_description} />
-          <SidebarField label="Activities to Avoid" value={application.activities_to_avoid} />
-          <SidebarField label="Dysregulation Response" value={application.dysregulation_response} />
-          <SidebarField label="Regulation Strategies" value={application.regulation_strategies} />
-          <SidebarField label="History Flags" value={application.history_flags} />
-          <SidebarField label="History Explanation" value={application.history_explanation} />
-          <SidebarField label="Has Custody Orders" value={application.has_custody_orders} />
-          <SidebarField label="Custody Orders Description" value={application.custody_orders_description} />
-        </SidebarSection>
+        <SheetSection title="Health">
+          <SheetField label="Has Allergies" value={application.has_allergies} />
+          <SheetField label="Allergies Description" value={application.allergies_description} />
+          <SheetField label="Has Medical Conditions" value={application.has_medical_conditions} />
+          <SheetField label="Medical Conditions Description" value={application.medical_conditions_description} />
+          <SheetField label="Has Emergency Medications" value={application.has_emergency_medications} />
+          <SheetField label="Emergency Medications Description" value={application.emergency_medications_description} />
+          <SheetField label="Needs Aide" value={application.needs_aide} />
+          <SheetField label="Aide Description" value={application.needs_aide_description} />
+          <SheetField label="Activities to Avoid" value={application.activities_to_avoid} />
+          <SheetField label="Dysregulation Response" value={application.dysregulation_response} />
+          <SheetField label="Regulation Strategies" value={application.regulation_strategies} />
+          <SheetField label="History Flags" value={application.history_flags} />
+          <SheetField label="History Explanation" value={application.history_explanation} />
+          <SheetField label="Has Custody Orders" value={application.has_custody_orders} />
+          <SheetField label="Custody Orders Description" value={application.custody_orders_description} />
+        </SheetSection>
 
-        <SidebarSection title="Background">
-          <SidebarField label="Previously Homeschooled" value={application.is_homeschooled} />
-          <SidebarField label="Homeschool Explanation" value={application.homeschool_explanation} />
-          <SidebarField label="Previous Schools" value={application.previous_schools} />
-          <SidebarField label="Previous Schools List" value={application.previous_schools_list} />
-          <SidebarField label="Special Interests" value={application.special_interests} />
-          <SidebarField label="Learning Style" value={application.learning_style} />
-          <SidebarField label="Strengths & Interests" value={application.strengths_interests} />
-          <SidebarField label="Current Challenges" value={application.current_challenges} />
-        </SidebarSection>
+        <SheetSection title="Background">
+          <SheetField label="Previously Homeschooled" value={application.is_homeschooled} />
+          <SheetField label="Homeschool Explanation" value={application.homeschool_explanation} />
+          <SheetField label="Previous Schools" value={application.previous_schools} />
+          <SheetField label="Previous Schools List" value={application.previous_schools_list} />
+          <SheetField label="Special Interests" value={application.special_interests} />
+          <SheetField label="Learning Style" value={application.learning_style} />
+          <SheetField label="Strengths & Interests" value={application.strengths_interests} />
+          <SheetField label="Current Challenges" value={application.current_challenges} />
+        </SheetSection>
 
-        <SidebarSection title="Guardian 1">
-          <SidebarField label="Name" value={application.g1_full_name} />
-          <SidebarField label="Relationship" value={application.g1_relationship} />
-          <SidebarField label="Cell Phone" value={application.g1_cell_phone} />
-          <SidebarField label="Work Phone" value={application.g1_work_phone} />
-          <SidebarField label="Email" value={application.g1_email} />
-          <SidebarField label="Has Custody" value={application.g1_has_custody} />
-          <SidebarField label="Lives with Child" value={application.g1_lives_with_child} />
-          <SidebarField label="Preferred Contact" value={application.g1_preferred_contact} />
-        </SidebarSection>
+        <SheetSection title="Guardian 1">
+          <SheetField label="Name" value={application.g1_full_name} />
+          <SheetField label="Relationship" value={application.g1_relationship} />
+          <SheetField label="Cell Phone" value={application.g1_cell_phone} />
+          <SheetField label="Work Phone" value={application.g1_work_phone} />
+          <SheetField label="Email" value={application.g1_email} />
+          <SheetField label="Has Custody" value={application.g1_has_custody} />
+          <SheetField label="Lives with Child" value={application.g1_lives_with_child} />
+          <SheetField label="Preferred Contact" value={application.g1_preferred_contact} />
+        </SheetSection>
 
-        <SidebarSection title="Guardian 2">
-          <SidebarField label="Name" value={application.g2_full_name} />
-          <SidebarField label="Relationship" value={application.g2_relationship} />
-          <SidebarField label="Cell Phone" value={application.g2_cell_phone} />
-          <SidebarField label="Work Phone" value={application.g2_work_phone} />
-          <SidebarField label="Email" value={application.g2_email} />
-          <SidebarField label="Has Custody" value={application.g2_has_custody} />
-          <SidebarField label="Lives with Child" value={application.g2_lives_with_child} />
-          <SidebarField label="Preferred Contact" value={application.g2_preferred_contact} />
-        </SidebarSection>
+        <SheetSection title="Guardian 2">
+          <SheetField label="Name" value={application.g2_full_name} />
+          <SheetField label="Relationship" value={application.g2_relationship} />
+          <SheetField label="Cell Phone" value={application.g2_cell_phone} />
+          <SheetField label="Work Phone" value={application.g2_work_phone} />
+          <SheetField label="Email" value={application.g2_email} />
+          <SheetField label="Has Custody" value={application.g2_has_custody} />
+          <SheetField label="Lives with Child" value={application.g2_lives_with_child} />
+          <SheetField label="Preferred Contact" value={application.g2_preferred_contact} />
+        </SheetSection>
 
         {application.approved && (
           enrollmentLoading ? (
-            <div className="space-y-3">
-              {/* Header card skeleton */}
-              <div className="bg-white border border-gray-200 rounded-2xl px-5 py-4 shadow-sm animate-pulse">
-                <div className="h-4 bg-gray-200 rounded w-1/2 mb-2" />
-                <div className="h-3 bg-gray-100 rounded w-1/4 mb-3" />
-                <div className="h-2 bg-gray-200 rounded-full w-full" />
-              </div>
-              {/* Checklist row skeletons — 5 rows */}
+            <div className="mb-4 flex flex-col gap-2.5" role="status" aria-label="Loading enrollment">
+              <Skeleton className="h-24 w-full rounded-[24px]" />
               {Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className="bg-white border border-gray-200 rounded-2xl px-5 py-4 shadow-sm animate-pulse flex items-center gap-4">
-                  <div className="w-8 h-8 rounded-full bg-gray-200 flex-shrink-0" />
-                  <div className="flex-1 space-y-1.5">
-                    <div className="h-3 bg-gray-200 rounded w-3/4" />
-                    <div className="h-2.5 bg-gray-100 rounded w-1/2" />
-                  </div>
-                  <div className="h-5 w-16 bg-gray-200 rounded-full flex-shrink-0" />
-                </div>
+                <Skeleton key={i} className="h-16 w-full rounded-[20px]" />
               ))}
             </div>
           ) : enrollmentData ? (
@@ -2655,1167 +2910,240 @@ export function ApplicationDetailSidebar({
             href={`/admin/enrollment-summary/${application.id}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2C5F2E] border border-[#2C5F2E]/30 rounded-lg px-3 py-2 hover:bg-[#2C5F2E]/5 transition-colors w-fit"
+            className={`${btnGhostSm} mb-4 w-fit`}
           >
+            <span aria-hidden="true">⬇️</span>
             Download Enrollment Summary
           </a>
         )}
 
         {application.approved && application.status !== 'enrolled' && (
-          <div className="flex items-center gap-2">
+          <div className="mb-4 flex flex-wrap items-center gap-2">
             <button
+              type="button"
               onClick={handleEnroll}
               disabled={isEnrolling}
-              className="text-xs text-gray-500 border border-gray-200 rounded-lg px-3 py-1.5 hover:bg-gray-50 transition-colors disabled:opacity-50"
+              className={btnGhostSm}
             >
+              {isEnrolling ? <Spinner /> : null}
               {isEnrolling ? 'Enrolling…' : 'Mark as Enrolled'}
             </button>
-            {enrollError && <span className="text-xs text-red-600">{enrollError}</span>}
+            {enrollError && <span role="alert" className="text-xs font-bold text-[var(--sf-coral-deep)]">{enrollError}</span>}
           </div>
         )}
 
         {application.approved && application.student_id && (
-          <SidebarSection title="Health Info Forms">
-            {isLoadingHealthForms ? (
-              <p className="text-xs text-gray-400">Loading…</p>
-            ) : healthForms.length > 0 ? (
-              <div className="flex flex-col gap-1.5 mb-3">
-                {healthForms.map((f) => {
-                  const filePath = `forms/${application.student_id}/${f.name}`
-                  return (
-                    <div key={f.name} className="flex items-center gap-2 px-2.5 py-1.5 bg-gray-50 border border-gray-200 rounded-lg">
-                      <span className="text-xs text-gray-700 flex-1 truncate min-w-0">
-                        {f.name.replace(/^\d+-/, '')}
-                      </span>
-                      <button
-                        onClick={() => handleHealthFormDownload(filePath)}
-                        disabled={loadingHealthFormPreviewPath === filePath}
-                        className="text-gray-400 hover:text-gray-600 disabled:opacity-40 flex-shrink-0 text-xs underline"
-                        title="Open"
-                      >
-                        Open
-                      </button>
-                      <button
-                        onClick={() => handleHealthFormDelete(filePath)}
-                        disabled={deletingHealthFormPath === filePath}
-                        className="text-gray-400 hover:text-red-500 disabled:opacity-40 flex-shrink-0 text-xs"
-                        title="Delete"
-                      >
-                        {deletingHealthFormPath === filePath ? '…' : '✕'}
-                      </button>
-                    </div>
-                  )
-                })}
-              </div>
-            ) : null}
-
-            {healthForms.length < MAX_HEALTH_FORM_FILES && (
-              <div
-                onDragOver={(e) => { e.preventDefault(); setIsDraggingHealthForm(true) }}
-                onDragLeave={() => setIsDraggingHealthForm(false)}
-                onDrop={(e) => {
-                  e.preventDefault()
-                  setIsDraggingHealthForm(false)
-                  const f = e.dataTransfer.files[0]
-                  if (f) handleHealthFormUpload(f)
-                }}
-                onClick={() => { if (!isUploadingHealthForm) healthFormInputRef.current?.click() }}
-                className={[
-                  'border-2 border-dashed rounded-lg px-3 py-4 text-center transition-colors',
-                  isDraggingHealthForm ? 'border-[#2C5F2E] bg-green-50' : 'border-gray-200 bg-gray-50 hover:border-[#2C5F2E]/50',
-                  isUploadingHealthForm ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer',
-                ].join(' ')}
-              >
-                <p className="text-xs text-gray-400">
-                  {isUploadingHealthForm ? 'Uploading…' : 'Drop a file or click to upload'}
-                </p>
-                <p className="text-xs text-gray-300 mt-0.5">PDF, JPEG, PNG, WEBP, HEIC · max 10 MB</p>
-              </div>
-            )}
-
-            <input
-              ref={healthFormInputRef}
-              type="file"
+          <SheetSection title="Health Info Forms">
+            <SheetFileList
+              loading={isLoadingHealthForms}
+              files={healthForms.map((f) => ({ key: `forms/${application.student_id}/${f.name}`, name: f.name.replace(/^\d+-/, '') }))}
+              onOpen={(path) => void handleHealthFormDownload(path)}
+              openingKey={loadingHealthFormPreviewPath}
+              onDelete={(path) => void handleHealthFormDelete(path)}
+              deletingKey={deletingHealthFormPath}
+              onUpload={(file) => void handleHealthFormUpload(file)}
+              uploading={isUploadingHealthForm}
+              max={MAX_HEALTH_FORM_FILES}
               accept=".pdf,.jpg,.jpeg,.png,.webp,.heic"
-              className="hidden"
-              onChange={(e) => {
-                const f = e.target.files?.[0]
-                if (f) handleHealthFormUpload(f)
-                e.target.value = ''
-              }}
+              hint="PDF, JPEG, PNG, WEBP, HEIC · max 10 MB"
+              error={healthFormError}
             />
-            {healthFormError && <p className="text-xs text-red-500 mt-1">{healthFormError}</p>}
-          </SidebarSection>
+          </SheetSection>
         )}
 
-        <SidebarSection title="Tags">
-          <div className="flex flex-wrap gap-1.5 mb-3">
+        <SheetSection title="Tags">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Preset tags">
             {PRESET_TAGS.map(tag => {
               const active = currentTags.includes(tag)
               return (
                 <button
                   key={tag}
+                  type="button"
+                  aria-pressed={active}
                   onClick={() => active ? handleRemoveTag(tag) : handleAddTag(tag)}
                   disabled={tagSaving}
-                  className={`inline-flex items-center px-2.5 py-1 text-xs font-medium rounded-full border transition-colors disabled:opacity-50 ${
-                    active
-                      ? 'bg-violet-600 text-white border-violet-600'
-                      : 'bg-violet-50 text-violet-700 border-violet-200 hover:bg-violet-100'
+                  className={`inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-xs font-extrabold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] disabled:opacity-50 cursor-pointer ${
+                    active ? `${TINT_PILL[tagTint(tag)]} ring-2 ring-current/30` : 'bg-white text-[var(--sf-soft)] ring-1 ring-[var(--sf-ink)]/10 hover:text-[var(--sf-ink)]'
                   }`}
                 >
-                  {active ? '✓ ' : ''}{tag}
+                  {active ? <CheckIcon className="h-3 w-3" /> : null}
+                  {tag}
                 </button>
               )
             })}
           </div>
           {currentTags.filter(t => !PRESET_TAGS.includes(t)).length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mb-3">
+            <div className="flex flex-wrap gap-1.5">
               {currentTags.filter(t => !PRESET_TAGS.includes(t)).map(tag => (
-                <span
-                  key={tag}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-violet-50 text-violet-700 border border-violet-200"
-                >
-                  {tag}
-                  <button
-                    onClick={() => handleRemoveTag(tag)}
-                    disabled={tagSaving}
-                    className="ml-0.5 text-violet-400 hover:text-violet-700 transition-colors disabled:opacity-50"
-                    aria-label={`Remove tag ${tag}`}
-                  >
-                    ×
-                  </button>
-                </span>
+                <TagChip key={tag} tag={tag} onRemove={() => handleRemoveTag(tag)} disabled={tagSaving} />
               ))}
             </div>
           )}
           <div className="flex items-center gap-2">
+            <label htmlFor="custom-app-tag" className="sr-only">Custom tag</label>
             <input
+              id="custom-app-tag"
               type="text"
               value={tagInput}
               onChange={e => setTagInput(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAddTag(tagInput.trim()) } }}
               placeholder="Custom tag…"
-              className="flex-1 text-xs border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-violet-300 focus:border-violet-400 bg-white text-gray-900 placeholder:text-gray-400"
+              className={inputCls}
             />
             <button
+              type="button"
               onClick={() => handleAddTag(tagInput.trim())}
               disabled={tagSaving || !tagInput.trim()}
-              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-violet-600 text-white hover:bg-violet-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className={`${btnSageSm} shrink-0`}
             >
-              {tagSaving ? '…' : 'Add'}
+              {tagSaving ? <Spinner /> : 'Add'}
             </button>
           </div>
-          {tagError && <p className="text-xs text-red-600 mt-1">{tagError}</p>}
-        </SidebarSection>
+          {tagError && <p role="alert" className="text-xs font-bold text-[var(--sf-coral-deep)]">{tagError}</p>}
+        </SheetSection>
 
         {application.approved && application.g1_email && (
-          <SidebarSection title="Outreach">
-            {/* Tab bar */}
-            <div className="flex gap-1 mb-3 flex-wrap">
-              {(['enrollment', 'summer', 'newsletters', 'schoolYear', 'other'] as const).map(tab => (
-                <button
-                  key={tab}
-                  onClick={() => setOutreachTab(tab)}
-                  className={`px-2.5 py-1 text-xs font-medium rounded-md capitalize transition-colors ${
-                    outreachTab === tab
-                      ? 'bg-[#2C5F2E] text-white'
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                  }`}
-                >
-                  {tab === 'enrollment' ? 'Enrollment' : tab === 'summer' ? 'Summer' : tab === 'newsletters' ? 'Newsletters' : tab === 'schoolYear' ? 'School Year' : 'Other'}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex flex-col gap-3">
+          <SheetSection title="Outreach">
+            <PillTabs
+              label="Outreach emails"
+              size="sm"
+              value={outreachTab}
+              onChange={setOutreachTab}
+              className="!mx-0 !px-0"
+              options={[
+                { value: 'enrollment', label: 'Enrollment' },
+                { value: 'summer', label: 'Summer' },
+                { value: 'newsletters', label: 'Newsletters' },
+                { value: 'schoolYear', label: 'School Year' },
+                { value: 'other', label: 'Other' },
+              ]}
+            />
+            <div className="flex flex-col gap-2">
               {outreachTab === 'enrollment' && <>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendRegFeeConfirmation}
-                    disabled={regFeeSending || regFeeSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {regFeeSending ? 'Sending…' : regFeeSent ? '✓ Sent!' : 'Send Reg Fee Confirmation'}
-                  </button>
-                  {regFeeError && <span className="text-xs text-red-600">{regFeeError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendEnrollmentReminder}
-                    disabled={reminderSending || reminderSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {reminderSending ? 'Sending…' : reminderSent ? '✓ Sent!' : 'Send Enrollment Reminder'}
-                  </button>
-                  {reminderError && <span className="text-xs text-red-600">{reminderError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendEnrollmentReminder2}
-                    disabled={reminder2Sending || reminder2Sent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {reminder2Sending ? 'Sending…' : reminder2Sent ? '✓ Sent!' : 'Send Enrollment Reminder 2'}
-                  </button>
-                  {reminder2Error && <span className="text-xs text-red-600">{reminder2Error}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendEnrollmentReminder3}
-                    disabled={reminder3Sending || reminder3Sent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {reminder3Sending ? 'Sending…' : reminder3Sent ? '✓ Sent!' : 'Send Enrollment Reminder 3'}
-                  </button>
-                  {reminder3Error && <span className="text-xs text-red-600">{reminder3Error}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendEnrollmentChecklistDeadlineReminder}
-                    disabled={checklistDeadlineReminderSending || checklistDeadlineReminderSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {checklistDeadlineReminderSending ? 'Sending…' : checklistDeadlineReminderSent ? '✓ Sent!' : 'Send Enrollment Checklist Reminder (Aug 17)'}
-                  </button>
-                  {checklistDeadlineReminderError && <span className="text-xs text-red-600">{checklistDeadlineReminderError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendEnrollmentConfirmation}
-                    disabled={confirmationSending || confirmationSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {confirmationSending ? 'Sending…' : confirmationSent ? '✓ Sent!' : 'Send Enrollment Confirmation'}
-                  </button>
-                  {confirmationError && <span className="text-xs text-red-600">{confirmationError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendInfoSessionInvite}
-                    disabled={infoSessionSending || infoSessionSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {infoSessionSending ? 'Sending…' : infoSessionSent ? '✓ Sent!' : 'Send Info Session Invite'}
-                  </button>
-                  {infoSessionError && <span className="text-xs text-red-600">{infoSessionError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendOpenHouseEnrollment}
-                    disabled={openHouseSending || openHouseSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {openHouseSending ? 'Sending…' : openHouseSent ? '✓ Sent!' : 'Send Open House Follow-Up'}
-                  </button>
-                  {openHouseError && <span className="text-xs text-red-600">{openHouseError}</span>}
-                </div>
+                <SendButton label="Send Reg Fee Confirmation" sending={regFeeSending} sent={regFeeSent} error={regFeeError} onClick={handleSendRegFeeConfirmation} />
+                <SendButton label="Send Enrollment Reminder" sending={reminderSending} sent={reminderSent} error={reminderError} onClick={handleSendEnrollmentReminder} />
+                <SendButton label="Send Enrollment Reminder 2" sending={reminder2Sending} sent={reminder2Sent} error={reminder2Error} onClick={handleSendEnrollmentReminder2} />
+                <SendButton label="Send Enrollment Reminder 3" sending={reminder3Sending} sent={reminder3Sent} error={reminder3Error} onClick={handleSendEnrollmentReminder3} />
+                <SendButton label="Send Enrollment Checklist Reminder (Aug 17)" sending={checklistDeadlineReminderSending} sent={checklistDeadlineReminderSent} error={checklistDeadlineReminderError} onClick={handleSendEnrollmentChecklistDeadlineReminder} />
+                <SendButton label="Send Enrollment Confirmation" sending={confirmationSending} sent={confirmationSent} error={confirmationError} onClick={handleSendEnrollmentConfirmation} />
+                <SendButton label="Send Info Session Invite" sending={infoSessionSending} sent={infoSessionSent} error={infoSessionError} onClick={handleSendInfoSessionInvite} />
+                <SendButton label="Send Open House Follow-Up" sending={openHouseSending} sent={openHouseSent} error={openHouseError} onClick={handleSendOpenHouseEnrollment} />
                 {application.program === 'homeschool_drop_in' && (<>
-                  <div className="flex items-center gap-3">
-                    <button
-                      onClick={handleSendDropInConfirmation}
-                      disabled={dropInConfirmSending || dropInConfirmSent}
-                      className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                      style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                    >
-                      {dropInConfirmSending ? 'Sending…' : dropInConfirmSent ? '✓ Sent!' : 'Send Drop-In Payment Confirmation'}
-                    </button>
-                    {dropInConfirmError && <span className="text-xs text-red-600">{dropInConfirmError}</span>}
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <button
-                      onClick={handleSendHomeschoolDropInClarification}
-                      disabled={homeschoolDropInClarificationSending || homeschoolDropInClarificationSent}
-                      className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                      style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                    >
-                      {homeschoolDropInClarificationSending ? 'Sending…' : homeschoolDropInClarificationSent ? '✓ Sent!' : 'Send Drop-In Clarification (Founding Rate)'}
-                    </button>
-                    {homeschoolDropInClarificationError && <span className="text-xs text-red-600">{homeschoolDropInClarificationError}</span>}
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <button
-                      onClick={handleSendHomeschoolDropInClarificationUpdated}
-                      disabled={homeschoolDropInClarificationUpdatedSending || homeschoolDropInClarificationUpdatedSent}
-                      className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                      style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                    >
-                      {homeschoolDropInClarificationUpdatedSending ? 'Sending…' : homeschoolDropInClarificationUpdatedSent ? '✓ Sent!' : 'Send Drop-In Clarification (Updated Rate)'}
-                    </button>
-                    {homeschoolDropInClarificationUpdatedError && <span className="text-xs text-red-600">{homeschoolDropInClarificationUpdatedError}</span>}
-                  </div>
+                  <SendButton label="Send Drop-In Payment Confirmation" sending={dropInConfirmSending} sent={dropInConfirmSent} error={dropInConfirmError} onClick={handleSendDropInConfirmation} />
+                  <SendButton label="Send Drop-In Clarification (Founding Rate)" sending={homeschoolDropInClarificationSending} sent={homeschoolDropInClarificationSent} error={homeschoolDropInClarificationError} onClick={handleSendHomeschoolDropInClarification} />
+                  <SendButton label="Send Drop-In Clarification (Updated Rate)" sending={homeschoolDropInClarificationUpdatedSending} sent={homeschoolDropInClarificationUpdatedSent} error={homeschoolDropInClarificationUpdatedError} onClick={handleSendHomeschoolDropInClarificationUpdated} />
                 </>)}
               </>}
 
               {outreachTab === 'summer' && <>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearCommitment}
-                    disabled={schoolYearCommitmentSending || schoolYearCommitmentSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearCommitmentSending ? 'Sending…' : schoolYearCommitmentSent ? '✓ Sent!' : 'Send School Year Commitment Request'}
-                  </button>
-                  {schoolYearCommitmentError && (
-                    <span className="text-xs text-red-600">{schoolYearCommitmentError}</span>
-                  )}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendPaySummerTuition}
-                    disabled={summerTuitionSending || summerTuitionSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {summerTuitionSending ? 'Sending…' : summerTuitionSent ? '✓ Sent!' : 'Send Summer Week Selection'}
-                  </button>
-                  {summerTuitionError && <span className="text-xs text-red-600">{summerTuitionError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendPaySummerTuition2}
-                    disabled={summerTuition2Sending || summerTuition2Sent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {summerTuition2Sending ? 'Sending…' : summerTuition2Sent ? '✓ Sent!' : 'Send Summer Week Selection 2'}
-                  </button>
-                  {summerTuition2Error && <span className="text-xs text-red-600">{summerTuition2Error}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSummerWelcome}
-                    disabled={summerWelcomeSending || summerWelcomeSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {summerWelcomeSending ? 'Sending…' : summerWelcomeSent ? '✓ Sent!' : 'Send Summer Welcome'}
-                  </button>
-                  {summerWelcomeError && <span className="text-xs text-red-600">{summerWelcomeError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSummerTuitionConfirmation}
-                    disabled={summerTuitionConfirmSending || summerTuitionConfirmSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {summerTuitionConfirmSending ? 'Sending…' : summerTuitionConfirmSent ? '✓ Sent!' : 'Send Summer Tuition Confirmation'}
-                  </button>
-                  {summerTuitionConfirmError && <span className="text-xs text-red-600">{summerTuitionConfirmError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendTuitionDueReminder}
-                    disabled={tuitionDueSending || tuitionDueSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {tuitionDueSending ? 'Sending…' : tuitionDueSent ? '✓ Sent!' : 'Send Summer Tuition Due Date Reminder'}
-                  </button>
-                  {tuitionDueError && <span className="text-xs text-red-600">{tuitionDueError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendTuitionDueTodayReminder}
-                    disabled={tuitionDueTodaySending || tuitionDueTodaySent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {tuitionDueTodaySending ? 'Sending…' : tuitionDueTodaySent ? '✓ Sent!' : 'Send Tuition Due Today Reminder'}
-                  </button>
-                  {tuitionDueTodayError && <span className="text-xs text-red-600">{tuitionDueTodayError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSummerStarting}
-                    disabled={summerStartingSending || summerStartingSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {summerStartingSending ? 'Sending…' : summerStartingSent ? '✓ Sent!' : 'Send Summer Starting Soon'}
-                  </button>
-                  {summerStartingError && <span className="text-xs text-red-600">{summerStartingError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSummerFirstDay}
-                    disabled={summerFirstDaySending || summerFirstDaySent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {summerFirstDaySending ? 'Sending…' : summerFirstDaySent ? '✓ Sent!' : 'Send Summer First Day'}
-                  </button>
-                  {summerFirstDayError && <span className="text-xs text-red-600">{summerFirstDayError}</span>}
-                </div>
+                <SendButton label="Send School Year Commitment Request" sending={schoolYearCommitmentSending} sent={schoolYearCommitmentSent} error={schoolYearCommitmentError} onClick={handleSendSchoolYearCommitment} />
+                <SendButton label="Send Summer Week Selection" sending={summerTuitionSending} sent={summerTuitionSent} error={summerTuitionError} onClick={handleSendPaySummerTuition} />
+                <SendButton label="Send Summer Week Selection 2" sending={summerTuition2Sending} sent={summerTuition2Sent} error={summerTuition2Error} onClick={handleSendPaySummerTuition2} />
+                <SendButton label="Send Summer Welcome" sending={summerWelcomeSending} sent={summerWelcomeSent} error={summerWelcomeError} onClick={handleSendSummerWelcome} />
+                <SendButton label="Send Summer Tuition Confirmation" sending={summerTuitionConfirmSending} sent={summerTuitionConfirmSent} error={summerTuitionConfirmError} onClick={handleSendSummerTuitionConfirmation} />
+                <SendButton label="Send Summer Tuition Due Date Reminder" sending={tuitionDueSending} sent={tuitionDueSent} error={tuitionDueError} onClick={handleSendTuitionDueReminder} />
+                <SendButton label="Send Tuition Due Today Reminder" sending={tuitionDueTodaySending} sent={tuitionDueTodaySent} error={tuitionDueTodayError} onClick={handleSendTuitionDueTodayReminder} />
+                <SendButton label="Send Summer Starting Soon" sending={summerStartingSending} sent={summerStartingSent} error={summerStartingError} onClick={handleSendSummerStarting} />
+                <SendButton label="Send Summer First Day" sending={summerFirstDaySending} sent={summerFirstDaySent} error={summerFirstDayError} onClick={handleSendSummerFirstDay} />
               </>}
 
               {outreachTab === 'newsletters' && <>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendWeekOneNewsletter}
-                    disabled={weekOneNewsletterSending || weekOneNewsletterSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {weekOneNewsletterSending ? 'Sending…' : weekOneNewsletterSent ? '✓ Sent!' : 'Send Week One Newsletter'}
-                  </button>
-                  {weekOneNewsletterError && <span className="text-xs text-red-600">{weekOneNewsletterError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendWeekTwoNewsletter}
-                    disabled={weekTwoNewsletterSending || weekTwoNewsletterSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {weekTwoNewsletterSending ? 'Sending…' : weekTwoNewsletterSent ? '✓ Sent!' : 'Send Week Two Newsletter'}
-                  </button>
-                  {weekTwoNewsletterError && <span className="text-xs text-red-600">{weekTwoNewsletterError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendWeekThreeNewsletter}
-                    disabled={weekThreeNewsletterSending || weekThreeNewsletterSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {weekThreeNewsletterSending ? 'Sending…' : weekThreeNewsletterSent ? '✓ Sent!' : 'Send Week Three Newsletter'}
-                  </button>
-                  {weekThreeNewsletterError && <span className="text-xs text-red-600">{weekThreeNewsletterError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendWeekFourNewsletter}
-                    disabled={weekFourNewsletterSending || weekFourNewsletterSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {weekFourNewsletterSending ? 'Sending…' : weekFourNewsletterSent ? '✓ Sent!' : 'Send Week Four Newsletter'}
-                  </button>
-                  {weekFourNewsletterError && <span className="text-xs text-red-600">{weekFourNewsletterError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendWeekFiveNewsletter}
-                    disabled={weekFiveNewsletterSending || weekFiveNewsletterSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {weekFiveNewsletterSending ? 'Sending…' : weekFiveNewsletterSent ? '✓ Sent!' : 'Send Week Five Newsletter'}
-                  </button>
-                  {weekFiveNewsletterError && <span className="text-xs text-red-600">{weekFiveNewsletterError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendWeekSixNewsletter}
-                    disabled={weekSixNewsletterSending || weekSixNewsletterSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {weekSixNewsletterSending ? 'Sending…' : weekSixNewsletterSent ? '✓ Sent!' : 'Send Week Six Newsletter'}
-                  </button>
-                  {weekSixNewsletterError && <span className="text-xs text-red-600">{weekSixNewsletterError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendWeekSevenNewsletter}
-                    disabled={weekSevenNewsletterSending || weekSevenNewsletterSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {weekSevenNewsletterSending ? 'Sending…' : weekSevenNewsletterSent ? '✓ Sent!' : 'Send Week Seven Newsletter'}
-                  </button>
-                  {weekSevenNewsletterError && <span className="text-xs text-red-600">{weekSevenNewsletterError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendWeekEightNewsletter}
-                    disabled={weekEightNewsletterSending || weekEightNewsletterSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {weekEightNewsletterSending ? 'Sending…' : weekEightNewsletterSent ? '✓ Sent!' : 'Send Week Eight Newsletter'}
-                  </button>
-                  {weekEightNewsletterError && <span className="text-xs text-red-600">{weekEightNewsletterError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendWeekElevenNewsletter}
-                    disabled={weekElevenNewsletterSending || weekElevenNewsletterSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {weekElevenNewsletterSending ? 'Sending…' : weekElevenNewsletterSent ? '✓ Sent!' : 'Send Week Eleven Newsletter'}
-                  </button>
-                  {weekElevenNewsletterError && <span className="text-xs text-red-600">{weekElevenNewsletterError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendWeekTwelveNewsletter}
-                    disabled={weekTwelveNewsletterSending || weekTwelveNewsletterSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {weekTwelveNewsletterSending ? 'Sending…' : weekTwelveNewsletterSent ? '✓ Sent!' : 'Send Week Twelve Newsletter'}
-                  </button>
-                  {weekTwelveNewsletterError && <span className="text-xs text-red-600">{weekTwelveNewsletterError}</span>}
-                </div>
+                <SendButton label="Send Week One Newsletter" sending={weekOneNewsletterSending} sent={weekOneNewsletterSent} error={weekOneNewsletterError} onClick={handleSendWeekOneNewsletter} />
+                <SendButton label="Send Week Two Newsletter" sending={weekTwoNewsletterSending} sent={weekTwoNewsletterSent} error={weekTwoNewsletterError} onClick={handleSendWeekTwoNewsletter} />
+                <SendButton label="Send Week Three Newsletter" sending={weekThreeNewsletterSending} sent={weekThreeNewsletterSent} error={weekThreeNewsletterError} onClick={handleSendWeekThreeNewsletter} />
+                <SendButton label="Send Week Four Newsletter" sending={weekFourNewsletterSending} sent={weekFourNewsletterSent} error={weekFourNewsletterError} onClick={handleSendWeekFourNewsletter} />
+                <SendButton label="Send Week Five Newsletter" sending={weekFiveNewsletterSending} sent={weekFiveNewsletterSent} error={weekFiveNewsletterError} onClick={handleSendWeekFiveNewsletter} />
+                <SendButton label="Send Week Six Newsletter" sending={weekSixNewsletterSending} sent={weekSixNewsletterSent} error={weekSixNewsletterError} onClick={handleSendWeekSixNewsletter} />
+                <SendButton label="Send Week Seven Newsletter" sending={weekSevenNewsletterSending} sent={weekSevenNewsletterSent} error={weekSevenNewsletterError} onClick={handleSendWeekSevenNewsletter} />
+                <SendButton label="Send Week Eight Newsletter" sending={weekEightNewsletterSending} sent={weekEightNewsletterSent} error={weekEightNewsletterError} onClick={handleSendWeekEightNewsletter} />
+                <SendButton label="Send Week Eleven Newsletter" sending={weekElevenNewsletterSending} sent={weekElevenNewsletterSent} error={weekElevenNewsletterError} onClick={handleSendWeekElevenNewsletter} />
+                <SendButton label="Send Week Twelve Newsletter" sending={weekTwelveNewsletterSending} sent={weekTwelveNewsletterSent} error={weekTwelveNewsletterError} onClick={handleSendWeekTwelveNewsletter} />
               </>}
 
               {outreachTab === 'schoolYear' && <>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendAftercareTodayReminder}
-                    disabled={aftercareTodaySending || aftercareTodaySent || !application?.g1_email}
-                    title={!application?.g1_email ? 'No parent email on file' : undefined}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {aftercareTodaySending ? 'Sending…' : aftercareTodaySent ? '✓ Sent!' : 'Send Aftercare for Today ($35)'}
-                  </button>
-                  {aftercareTodayError && <span className="text-xs text-red-600">{aftercareTodayError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearWeekOneNewsletter}
-                    disabled={schoolYearWeekOneNewsletterSending || schoolYearWeekOneNewsletterSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearWeekOneNewsletterSending ? 'Sending…' : schoolYearWeekOneNewsletterSent ? '✓ Sent!' : 'Send School Year Week One Newsletter'}
-                  </button>
-                  {schoolYearWeekOneNewsletterError && <span className="text-xs text-red-600">{schoolYearWeekOneNewsletterError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearWeekTwoNewsletter}
-                    disabled={schoolYearWeekTwoNewsletterSending || schoolYearWeekTwoNewsletterSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearWeekTwoNewsletterSending ? 'Sending…' : schoolYearWeekTwoNewsletterSent ? '✓ Sent!' : 'Send School Year Week Two Newsletter'}
-                  </button>
-                  {schoolYearWeekTwoNewsletterError && <span className="text-xs text-red-600">{schoolYearWeekTwoNewsletterError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearWeekThreeNewsletter}
-                    disabled={schoolYearWeekThreeNewsletterSending || schoolYearWeekThreeNewsletterSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearWeekThreeNewsletterSending ? 'Sending…' : schoolYearWeekThreeNewsletterSent ? '✓ Sent!' : 'Send School Year Week Three Newsletter'}
-                  </button>
-                  {schoolYearWeekThreeNewsletterError && <span className="text-xs text-red-600">{schoolYearWeekThreeNewsletterError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearWeekFourNewsletter}
-                    disabled={schoolYearWeekFourNewsletterSending || schoolYearWeekFourNewsletterSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearWeekFourNewsletterSending ? 'Sending…' : schoolYearWeekFourNewsletterSent ? '✓ Sent!' : 'Send School Year Week Four Newsletter'}
-                  </button>
-                  {schoolYearWeekFourNewsletterError && <span className="text-xs text-red-600">{schoolYearWeekFourNewsletterError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearWeekFiveNewsletter}
-                    disabled={schoolYearWeekFiveNewsletterSending || schoolYearWeekFiveNewsletterSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearWeekFiveNewsletterSending ? 'Sending…' : schoolYearWeekFiveNewsletterSent ? '✓ Sent!' : 'Send School Year Week Five Newsletter'}
-                  </button>
-                  {schoolYearWeekFiveNewsletterError && <span className="text-xs text-red-600">{schoolYearWeekFiveNewsletterError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearWeekSixNewsletter}
-                    disabled={schoolYearWeekSixNewsletterSending || schoolYearWeekSixNewsletterSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearWeekSixNewsletterSending ? 'Sending…' : schoolYearWeekSixNewsletterSent ? '✓ Sent!' : 'Send School Year Week Six Newsletter'}
-                  </button>
-                  {schoolYearWeekSixNewsletterError && <span className="text-xs text-red-600">{schoolYearWeekSixNewsletterError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearWeekSevenNewsletter}
-                    disabled={schoolYearWeekSevenNewsletterSending || schoolYearWeekSevenNewsletterSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearWeekSevenNewsletterSending ? 'Sending…' : schoolYearWeekSevenNewsletterSent ? '✓ Sent!' : 'Send School Year Week Seven Newsletter'}
-                  </button>
-                  {schoolYearWeekSevenNewsletterError && <span className="text-xs text-red-600">{schoolYearWeekSevenNewsletterError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearWeekEightNewsletter}
-                    disabled={schoolYearWeekEightNewsletterSending || schoolYearWeekEightNewsletterSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearWeekEightNewsletterSending ? 'Sending…' : schoolYearWeekEightNewsletterSent ? '✓ Sent!' : 'Send School Year Week Eight Newsletter'}
-                  </button>
-                  {schoolYearWeekEightNewsletterError && <span className="text-xs text-red-600">{schoolYearWeekEightNewsletterError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearWeekNineNewsletter}
-                    disabled={schoolYearWeekNineNewsletterSending || schoolYearWeekNineNewsletterSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearWeekNineNewsletterSending ? 'Sending…' : schoolYearWeekNineNewsletterSent ? '✓ Sent!' : 'Send School Year Week Nine Newsletter'}
-                  </button>
-                  {schoolYearWeekNineNewsletterError && <span className="text-xs text-red-600">{schoolYearWeekNineNewsletterError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearWeekTenNewsletter}
-                    disabled={schoolYearWeekTenNewsletterSending || schoolYearWeekTenNewsletterSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearWeekTenNewsletterSending ? 'Sending…' : schoolYearWeekTenNewsletterSent ? '✓ Sent!' : 'Send School Year Week Ten Newsletter'}
-                  </button>
-                  {schoolYearWeekTenNewsletterError && <span className="text-xs text-red-600">{schoolYearWeekTenNewsletterError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearWeekElevenNewsletter}
-                    disabled={schoolYearWeekElevenNewsletterSending || schoolYearWeekElevenNewsletterSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearWeekElevenNewsletterSending ? 'Sending…' : schoolYearWeekElevenNewsletterSent ? '✓ Sent!' : 'Send School Year Week Eleven Newsletter'}
-                  </button>
-                  {schoolYearWeekElevenNewsletterError && <span className="text-xs text-red-600">{schoolYearWeekElevenNewsletterError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearWeekTwelveNewsletter}
-                    disabled={schoolYearWeekTwelveNewsletterSending || schoolYearWeekTwelveNewsletterSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearWeekTwelveNewsletterSending ? 'Sending…' : schoolYearWeekTwelveNewsletterSent ? '✓ Sent!' : 'Send School Year Week Twelve Newsletter'}
-                  </button>
-                  {schoolYearWeekTwelveNewsletterError && <span className="text-xs text-red-600">{schoolYearWeekTwelveNewsletterError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearWeekThirteenNewsletter}
-                    disabled={schoolYearWeekThirteenNewsletterSending || schoolYearWeekThirteenNewsletterSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearWeekThirteenNewsletterSending ? 'Sending…' : schoolYearWeekThirteenNewsletterSent ? '✓ Sent!' : 'Send School Year Week Thirteen Newsletter'}
-                  </button>
-                  {schoolYearWeekThirteenNewsletterError && <span className="text-xs text-red-600">{schoolYearWeekThirteenNewsletterError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearWeekFifteenNewsletter}
-                    disabled={schoolYearWeekFifteenNewsletterSending || schoolYearWeekFifteenNewsletterSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearWeekFifteenNewsletterSending ? 'Sending…' : schoolYearWeekFifteenNewsletterSent ? '✓ Sent!' : 'Send School Year Week Fifteen Newsletter'}
-                  </button>
-                  {schoolYearWeekFifteenNewsletterError && <span className="text-xs text-red-600">{schoolYearWeekFifteenNewsletterError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearSeptemberTuitionReminder}
-                    disabled={schoolYearSeptemberTuitionReminderSending || schoolYearSeptemberTuitionReminderSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearSeptemberTuitionReminderSending ? 'Sending…' : schoolYearSeptemberTuitionReminderSent ? '✓ Sent!' : 'Send September Tuition Reminder (School Year)'}
-                  </button>
-                  {schoolYearSeptemberTuitionReminderError && <span className="text-xs text-red-600">{schoolYearSeptemberTuitionReminderError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearSeptemberDropInTuitionReminder}
-                    disabled={schoolYearSeptemberDropInTuitionReminderSending || schoolYearSeptemberDropInTuitionReminderSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearSeptemberDropInTuitionReminderSending ? 'Sending…' : schoolYearSeptemberDropInTuitionReminderSent ? '✓ Sent!' : 'Send September Tuition Reminder (Homeschool Drop-In, Founding Rate)'}
-                  </button>
-                  {schoolYearSeptemberDropInTuitionReminderError && <span className="text-xs text-red-600">{schoolYearSeptemberDropInTuitionReminderError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearSeptemberDropInTuitionReminderUpdated}
-                    disabled={schoolYearSeptemberDropInTuitionReminderUpdatedSending || schoolYearSeptemberDropInTuitionReminderUpdatedSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearSeptemberDropInTuitionReminderUpdatedSending ? 'Sending…' : schoolYearSeptemberDropInTuitionReminderUpdatedSent ? '✓ Sent!' : 'Send September Tuition Reminder (Homeschool Drop-In, Updated Rate)'}
-                  </button>
-                  {schoolYearSeptemberDropInTuitionReminderUpdatedError && <span className="text-xs text-red-600">{schoolYearSeptemberDropInTuitionReminderUpdatedError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearOctoberTuitionReminder}
-                    disabled={schoolYearOctoberTuitionReminderSending || schoolYearOctoberTuitionReminderSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearOctoberTuitionReminderSending ? 'Sending…' : schoolYearOctoberTuitionReminderSent ? '✓ Sent!' : 'Send October Tuition Reminder (One Week Out, School Year)'}
-                  </button>
-                  {schoolYearOctoberTuitionReminderError && <span className="text-xs text-red-600">{schoolYearOctoberTuitionReminderError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearOctoberDropInTuitionReminder}
-                    disabled={schoolYearOctoberDropInTuitionReminderSending || schoolYearOctoberDropInTuitionReminderSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearOctoberDropInTuitionReminderSending ? 'Sending…' : schoolYearOctoberDropInTuitionReminderSent ? '✓ Sent!' : 'Send October Tuition Reminder (One Week Out, Homeschool Drop-In, Founding Rate)'}
-                  </button>
-                  {schoolYearOctoberDropInTuitionReminderError && <span className="text-xs text-red-600">{schoolYearOctoberDropInTuitionReminderError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearOctoberDropInTuitionReminderUpdated}
-                    disabled={schoolYearOctoberDropInTuitionReminderUpdatedSending || schoolYearOctoberDropInTuitionReminderUpdatedSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearOctoberDropInTuitionReminderUpdatedSending ? 'Sending…' : schoolYearOctoberDropInTuitionReminderUpdatedSent ? '✓ Sent!' : 'Send October Tuition Reminder (One Week Out, Homeschool Drop-In, Updated Rate)'}
-                  </button>
-                  {schoolYearOctoberDropInTuitionReminderUpdatedError && <span className="text-xs text-red-600">{schoolYearOctoberDropInTuitionReminderUpdatedError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearOctoberTuitionReminderGeneral}
-                    disabled={schoolYearOctoberTuitionReminderGeneralSending || schoolYearOctoberTuitionReminderGeneralSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearOctoberTuitionReminderGeneralSending ? 'Sending…' : schoolYearOctoberTuitionReminderGeneralSent ? '✓ Sent!' : 'Send October Tuition Reminder (One Week Out, General — Custom Pricing)'}
-                  </button>
-                  {schoolYearOctoberTuitionReminderGeneralError && <span className="text-xs text-red-600">{schoolYearOctoberTuitionReminderGeneralError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearOctoberDueSoonTuitionReminder}
-                    disabled={schoolYearOctoberDueSoonTuitionReminderSending || schoolYearOctoberDueSoonTuitionReminderSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearOctoberDueSoonTuitionReminderSending ? 'Sending…' : schoolYearOctoberDueSoonTuitionReminderSent ? '✓ Sent!' : 'Send October Tuition Reminder — Due Thursday (School Year)'}
-                  </button>
-                  {schoolYearOctoberDueSoonTuitionReminderError && <span className="text-xs text-red-600">{schoolYearOctoberDueSoonTuitionReminderError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearOctoberDueSoonDropInTuitionReminder}
-                    disabled={schoolYearOctoberDueSoonDropInTuitionReminderSending || schoolYearOctoberDueSoonDropInTuitionReminderSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearOctoberDueSoonDropInTuitionReminderSending ? 'Sending…' : schoolYearOctoberDueSoonDropInTuitionReminderSent ? '✓ Sent!' : 'Send October Tuition Reminder — Due Thursday (Homeschool Drop-In, Founding Rate)'}
-                  </button>
-                  {schoolYearOctoberDueSoonDropInTuitionReminderError && <span className="text-xs text-red-600">{schoolYearOctoberDueSoonDropInTuitionReminderError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearOctoberDueSoonDropInTuitionReminderUpdated}
-                    disabled={schoolYearOctoberDueSoonDropInTuitionReminderUpdatedSending || schoolYearOctoberDueSoonDropInTuitionReminderUpdatedSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearOctoberDueSoonDropInTuitionReminderUpdatedSending ? 'Sending…' : schoolYearOctoberDueSoonDropInTuitionReminderUpdatedSent ? '✓ Sent!' : 'Send October Tuition Reminder — Due Thursday (Homeschool Drop-In, Updated Rate)'}
-                  </button>
-                  {schoolYearOctoberDueSoonDropInTuitionReminderUpdatedError && <span className="text-xs text-red-600">{schoolYearOctoberDueSoonDropInTuitionReminderUpdatedError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearOctoberDueSoonTuitionReminderGeneral}
-                    disabled={schoolYearOctoberDueSoonTuitionReminderGeneralSending || schoolYearOctoberDueSoonTuitionReminderGeneralSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearOctoberDueSoonTuitionReminderGeneralSending ? 'Sending…' : schoolYearOctoberDueSoonTuitionReminderGeneralSent ? '✓ Sent!' : 'Send October Tuition Reminder — Due Thursday (General — Custom Pricing)'}
-                  </button>
-                  {schoolYearOctoberDueSoonTuitionReminderGeneralError && <span className="text-xs text-red-600">{schoolYearOctoberDueSoonTuitionReminderGeneralError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearOctoberDueTomorrowTuitionReminderGeneral}
-                    disabled={schoolYearOctoberDueTomorrowTuitionReminderGeneralSending || schoolYearOctoberDueTomorrowTuitionReminderGeneralSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearOctoberDueTomorrowTuitionReminderGeneralSending ? 'Sending…' : schoolYearOctoberDueTomorrowTuitionReminderGeneralSent ? '✓ Sent!' : 'Send October Tuition Reminder — Due Tonight at Midnight (General — Custom Pricing)'}
-                  </button>
-                  {schoolYearOctoberDueTomorrowTuitionReminderGeneralError && <span className="text-xs text-red-600">{schoolYearOctoberDueTomorrowTuitionReminderGeneralError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearNovemberTuitionReminderGeneral}
-                    disabled={schoolYearNovemberTuitionReminderGeneralSending || schoolYearNovemberTuitionReminderGeneralSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearNovemberTuitionReminderGeneralSending ? 'Sending…' : schoolYearNovemberTuitionReminderGeneralSent ? '✓ Sent!' : 'Send November Tuition Reminder — Due Sunday in 1 Day (General — Custom Pricing)'}
-                  </button>
-                  {schoolYearNovemberTuitionReminderGeneralError && <span className="text-xs text-red-600">{schoolYearNovemberTuitionReminderGeneralError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearNovemberDueTonightTuitionReminderGeneral}
-                    disabled={schoolYearNovemberDueTonightTuitionReminderGeneralSending || schoolYearNovemberDueTonightTuitionReminderGeneralSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearNovemberDueTonightTuitionReminderGeneralSending ? 'Sending…' : schoolYearNovemberDueTonightTuitionReminderGeneralSent ? '✓ Sent!' : 'Send November Tuition Reminder — Due Tonight at Midnight (General — Custom Pricing)'}
-                  </button>
-                  {schoolYearNovemberDueTonightTuitionReminderGeneralError && <span className="text-xs text-red-600">{schoolYearNovemberDueTonightTuitionReminderGeneralError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearDecemberTuitionReminderGeneral}
-                    disabled={schoolYearDecemberTuitionReminderGeneralSending || schoolYearDecemberTuitionReminderGeneralSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearDecemberTuitionReminderGeneralSending ? 'Sending…' : schoolYearDecemberTuitionReminderGeneralSent ? '✓ Sent!' : 'Send December Tuition Reminder — Due This Tuesday (General — Custom Pricing)'}
-                  </button>
-                  {schoolYearDecemberTuitionReminderGeneralError && <span className="text-xs text-red-600">{schoolYearDecemberTuitionReminderGeneralError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearDecemberDueIn2DaysTuitionReminderGeneral}
-                    disabled={schoolYearDecemberDueIn2DaysTuitionReminderGeneralSending || schoolYearDecemberDueIn2DaysTuitionReminderGeneralSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearDecemberDueIn2DaysTuitionReminderGeneralSending ? 'Sending…' : schoolYearDecemberDueIn2DaysTuitionReminderGeneralSent ? '✓ Sent!' : 'Send December Tuition Reminder — Due Tuesday in 2 Days (General — Custom Pricing)'}
-                  </button>
-                  {schoolYearDecemberDueIn2DaysTuitionReminderGeneralError && <span className="text-xs text-red-600">{schoolYearDecemberDueIn2DaysTuitionReminderGeneralError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearDecemberDueTomorrowTuitionReminderGeneral}
-                    disabled={schoolYearDecemberDueTomorrowTuitionReminderGeneralSending || schoolYearDecemberDueTomorrowTuitionReminderGeneralSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearDecemberDueTomorrowTuitionReminderGeneralSending ? 'Sending…' : schoolYearDecemberDueTomorrowTuitionReminderGeneralSent ? '✓ Sent!' : 'Send December Tuition Reminder — Due Tomorrow, Tuesday December 1 (General — Custom Pricing)'}
-                  </button>
-                  {schoolYearDecemberDueTomorrowTuitionReminderGeneralError && <span className="text-xs text-red-600">{schoolYearDecemberDueTomorrowTuitionReminderGeneralError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearDecemberDueTonightTuitionReminderGeneral}
-                    disabled={schoolYearDecemberDueTonightTuitionReminderGeneralSending || schoolYearDecemberDueTonightTuitionReminderGeneralSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearDecemberDueTonightTuitionReminderGeneralSending ? 'Sending…' : schoolYearDecemberDueTonightTuitionReminderGeneralSent ? '✓ Sent!' : 'Send December Tuition Reminder — Due Tonight at Midnight, Tuesday December 1 (General — Custom Pricing)'}
-                  </button>
-                  {schoolYearDecemberDueTonightTuitionReminderGeneralError && <span className="text-xs text-red-600">{schoolYearDecemberDueTonightTuitionReminderGeneralError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearDecemberOverdueTuitionReminderGeneral}
-                    disabled={schoolYearDecemberOverdueTuitionReminderGeneralSending || schoolYearDecemberOverdueTuitionReminderGeneralSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearDecemberOverdueTuitionReminderGeneralSending ? 'Sending…' : schoolYearDecemberOverdueTuitionReminderGeneralSent ? '✓ Sent!' : 'Send December Tuition Reminder — Overdue, Due Tuesday December 1 — Late Fee Tomorrow, December 4 (General — Custom Pricing)'}
-                  </button>
-                  {schoolYearDecemberOverdueTuitionReminderGeneralError && <span className="text-xs text-red-600">{schoolYearDecemberOverdueTuitionReminderGeneralError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendLaborDayReminder}
-                    disabled={laborDayReminderSending || laborDayReminderSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {laborDayReminderSending ? 'Sending…' : laborDayReminderSent ? '✓ Sent!' : 'Send Labor Day Reminder'}
-                  </button>
-                  {laborDayReminderError && <span className="text-xs text-red-600">{laborDayReminderError}</span>}
-                </div>
+                <SendButton label="Send Aftercare for Today ($35)" sending={aftercareTodaySending} sent={aftercareTodaySent} error={aftercareTodayError} onClick={handleSendAftercareTodayReminder} disabled={aftercareTodaySending || aftercareTodaySent || !application?.g1_email} title={!application?.g1_email ? 'No parent email on file' : undefined} />
+                <SendButton label="Send Aftercare for Thursday, December 17 ($35)" sending={aftercareDecember17Sending} sent={aftercareDecember17Sent} error={aftercareDecember17Error} onClick={handleSendAftercareDecember17Reminder} disabled={aftercareDecember17Sending || aftercareDecember17Sent || !application?.g1_email} title={!application?.g1_email ? 'No parent email on file' : undefined} />
+                <SendButton label="Send School Year Week One Newsletter" sending={schoolYearWeekOneNewsletterSending} sent={schoolYearWeekOneNewsletterSent} error={schoolYearWeekOneNewsletterError} onClick={handleSendSchoolYearWeekOneNewsletter} />
+                <SendButton label="Send School Year Week Two Newsletter" sending={schoolYearWeekTwoNewsletterSending} sent={schoolYearWeekTwoNewsletterSent} error={schoolYearWeekTwoNewsletterError} onClick={handleSendSchoolYearWeekTwoNewsletter} />
+                <SendButton label="Send School Year Week Three Newsletter" sending={schoolYearWeekThreeNewsletterSending} sent={schoolYearWeekThreeNewsletterSent} error={schoolYearWeekThreeNewsletterError} onClick={handleSendSchoolYearWeekThreeNewsletter} />
+                <SendButton label="Send School Year Week Four Newsletter" sending={schoolYearWeekFourNewsletterSending} sent={schoolYearWeekFourNewsletterSent} error={schoolYearWeekFourNewsletterError} onClick={handleSendSchoolYearWeekFourNewsletter} />
+                <SendButton label="Send School Year Week Five Newsletter" sending={schoolYearWeekFiveNewsletterSending} sent={schoolYearWeekFiveNewsletterSent} error={schoolYearWeekFiveNewsletterError} onClick={handleSendSchoolYearWeekFiveNewsletter} />
+                <SendButton label="Send School Year Week Six Newsletter" sending={schoolYearWeekSixNewsletterSending} sent={schoolYearWeekSixNewsletterSent} error={schoolYearWeekSixNewsletterError} onClick={handleSendSchoolYearWeekSixNewsletter} />
+                <SendButton label="Send School Year Week Seven Newsletter" sending={schoolYearWeekSevenNewsletterSending} sent={schoolYearWeekSevenNewsletterSent} error={schoolYearWeekSevenNewsletterError} onClick={handleSendSchoolYearWeekSevenNewsletter} />
+                <SendButton label="Send School Year Week Eight Newsletter" sending={schoolYearWeekEightNewsletterSending} sent={schoolYearWeekEightNewsletterSent} error={schoolYearWeekEightNewsletterError} onClick={handleSendSchoolYearWeekEightNewsletter} />
+                <SendButton label="Send School Year Week Nine Newsletter" sending={schoolYearWeekNineNewsletterSending} sent={schoolYearWeekNineNewsletterSent} error={schoolYearWeekNineNewsletterError} onClick={handleSendSchoolYearWeekNineNewsletter} />
+                <SendButton label="Send School Year Week Ten Newsletter" sending={schoolYearWeekTenNewsletterSending} sent={schoolYearWeekTenNewsletterSent} error={schoolYearWeekTenNewsletterError} onClick={handleSendSchoolYearWeekTenNewsletter} />
+                <SendButton label="Send School Year Week Eleven Newsletter" sending={schoolYearWeekElevenNewsletterSending} sent={schoolYearWeekElevenNewsletterSent} error={schoolYearWeekElevenNewsletterError} onClick={handleSendSchoolYearWeekElevenNewsletter} />
+                <SendButton label="Send School Year Week Twelve Newsletter" sending={schoolYearWeekTwelveNewsletterSending} sent={schoolYearWeekTwelveNewsletterSent} error={schoolYearWeekTwelveNewsletterError} onClick={handleSendSchoolYearWeekTwelveNewsletter} />
+                <SendButton label="Send School Year Week Thirteen Newsletter" sending={schoolYearWeekThirteenNewsletterSending} sent={schoolYearWeekThirteenNewsletterSent} error={schoolYearWeekThirteenNewsletterError} onClick={handleSendSchoolYearWeekThirteenNewsletter} />
+                <SendButton label="Send School Year Week Fifteen Newsletter" sending={schoolYearWeekFifteenNewsletterSending} sent={schoolYearWeekFifteenNewsletterSent} error={schoolYearWeekFifteenNewsletterError} onClick={handleSendSchoolYearWeekFifteenNewsletter} />
+                <SendButton label="Send School Year Week Sixteen Newsletter" sending={schoolYearWeekSixteenNewsletterSending} sent={schoolYearWeekSixteenNewsletterSent} error={schoolYearWeekSixteenNewsletterError} onClick={handleSendSchoolYearWeekSixteenNewsletter} />
+                <SendButton label="Send September Tuition Reminder (School Year)" sending={schoolYearSeptemberTuitionReminderSending} sent={schoolYearSeptemberTuitionReminderSent} error={schoolYearSeptemberTuitionReminderError} onClick={handleSendSchoolYearSeptemberTuitionReminder} />
+                <SendButton label="Send September Tuition Reminder (Homeschool Drop-In, Founding Rate)" sending={schoolYearSeptemberDropInTuitionReminderSending} sent={schoolYearSeptemberDropInTuitionReminderSent} error={schoolYearSeptemberDropInTuitionReminderError} onClick={handleSendSchoolYearSeptemberDropInTuitionReminder} />
+                <SendButton label="Send September Tuition Reminder (Homeschool Drop-In, Updated Rate)" sending={schoolYearSeptemberDropInTuitionReminderUpdatedSending} sent={schoolYearSeptemberDropInTuitionReminderUpdatedSent} error={schoolYearSeptemberDropInTuitionReminderUpdatedError} onClick={handleSendSchoolYearSeptemberDropInTuitionReminderUpdated} />
+                <SendButton label="Send October Tuition Reminder (One Week Out, School Year)" sending={schoolYearOctoberTuitionReminderSending} sent={schoolYearOctoberTuitionReminderSent} error={schoolYearOctoberTuitionReminderError} onClick={handleSendSchoolYearOctoberTuitionReminder} />
+                <SendButton label="Send October Tuition Reminder (One Week Out, Homeschool Drop-In, Founding Rate)" sending={schoolYearOctoberDropInTuitionReminderSending} sent={schoolYearOctoberDropInTuitionReminderSent} error={schoolYearOctoberDropInTuitionReminderError} onClick={handleSendSchoolYearOctoberDropInTuitionReminder} />
+                <SendButton label="Send October Tuition Reminder (One Week Out, Homeschool Drop-In, Updated Rate)" sending={schoolYearOctoberDropInTuitionReminderUpdatedSending} sent={schoolYearOctoberDropInTuitionReminderUpdatedSent} error={schoolYearOctoberDropInTuitionReminderUpdatedError} onClick={handleSendSchoolYearOctoberDropInTuitionReminderUpdated} />
+                <SendButton label="Send October Tuition Reminder (One Week Out, General — Custom Pricing)" sending={schoolYearOctoberTuitionReminderGeneralSending} sent={schoolYearOctoberTuitionReminderGeneralSent} error={schoolYearOctoberTuitionReminderGeneralError} onClick={handleSendSchoolYearOctoberTuitionReminderGeneral} />
+                <SendButton label="Send October Tuition Reminder — Due Thursday (School Year)" sending={schoolYearOctoberDueSoonTuitionReminderSending} sent={schoolYearOctoberDueSoonTuitionReminderSent} error={schoolYearOctoberDueSoonTuitionReminderError} onClick={handleSendSchoolYearOctoberDueSoonTuitionReminder} />
+                <SendButton label="Send October Tuition Reminder — Due Thursday (Homeschool Drop-In, Founding Rate)" sending={schoolYearOctoberDueSoonDropInTuitionReminderSending} sent={schoolYearOctoberDueSoonDropInTuitionReminderSent} error={schoolYearOctoberDueSoonDropInTuitionReminderError} onClick={handleSendSchoolYearOctoberDueSoonDropInTuitionReminder} />
+                <SendButton label="Send October Tuition Reminder — Due Thursday (Homeschool Drop-In, Updated Rate)" sending={schoolYearOctoberDueSoonDropInTuitionReminderUpdatedSending} sent={schoolYearOctoberDueSoonDropInTuitionReminderUpdatedSent} error={schoolYearOctoberDueSoonDropInTuitionReminderUpdatedError} onClick={handleSendSchoolYearOctoberDueSoonDropInTuitionReminderUpdated} />
+                <SendButton label="Send October Tuition Reminder — Due Thursday (General — Custom Pricing)" sending={schoolYearOctoberDueSoonTuitionReminderGeneralSending} sent={schoolYearOctoberDueSoonTuitionReminderGeneralSent} error={schoolYearOctoberDueSoonTuitionReminderGeneralError} onClick={handleSendSchoolYearOctoberDueSoonTuitionReminderGeneral} />
+                <SendButton label="Send October Tuition Reminder — Due Tonight at Midnight (General — Custom Pricing)" sending={schoolYearOctoberDueTomorrowTuitionReminderGeneralSending} sent={schoolYearOctoberDueTomorrowTuitionReminderGeneralSent} error={schoolYearOctoberDueTomorrowTuitionReminderGeneralError} onClick={handleSendSchoolYearOctoberDueTomorrowTuitionReminderGeneral} />
+                <SendButton label="Send November Tuition Reminder — Due Sunday in 1 Day (General — Custom Pricing)" sending={schoolYearNovemberTuitionReminderGeneralSending} sent={schoolYearNovemberTuitionReminderGeneralSent} error={schoolYearNovemberTuitionReminderGeneralError} onClick={handleSendSchoolYearNovemberTuitionReminderGeneral} />
+                <SendButton label="Send November Tuition Reminder — Due Tonight at Midnight (General — Custom Pricing)" sending={schoolYearNovemberDueTonightTuitionReminderGeneralSending} sent={schoolYearNovemberDueTonightTuitionReminderGeneralSent} error={schoolYearNovemberDueTonightTuitionReminderGeneralError} onClick={handleSendSchoolYearNovemberDueTonightTuitionReminderGeneral} />
+                <SendButton label="Send December Tuition Reminder — Due This Tuesday (General — Custom Pricing)" sending={schoolYearDecemberTuitionReminderGeneralSending} sent={schoolYearDecemberTuitionReminderGeneralSent} error={schoolYearDecemberTuitionReminderGeneralError} onClick={handleSendSchoolYearDecemberTuitionReminderGeneral} />
+                <SendButton label="Send December Tuition Reminder — Due Tuesday in 2 Days (General — Custom Pricing)" sending={schoolYearDecemberDueIn2DaysTuitionReminderGeneralSending} sent={schoolYearDecemberDueIn2DaysTuitionReminderGeneralSent} error={schoolYearDecemberDueIn2DaysTuitionReminderGeneralError} onClick={handleSendSchoolYearDecemberDueIn2DaysTuitionReminderGeneral} />
+                <SendButton label="Send December Tuition Reminder — Due Tomorrow, Tuesday December 1 (General — Custom Pricing)" sending={schoolYearDecemberDueTomorrowTuitionReminderGeneralSending} sent={schoolYearDecemberDueTomorrowTuitionReminderGeneralSent} error={schoolYearDecemberDueTomorrowTuitionReminderGeneralError} onClick={handleSendSchoolYearDecemberDueTomorrowTuitionReminderGeneral} />
+                <SendButton label="Send December Tuition Reminder — Due Tonight at Midnight, Tuesday December 1 (General — Custom Pricing)" sending={schoolYearDecemberDueTonightTuitionReminderGeneralSending} sent={schoolYearDecemberDueTonightTuitionReminderGeneralSent} error={schoolYearDecemberDueTonightTuitionReminderGeneralError} onClick={handleSendSchoolYearDecemberDueTonightTuitionReminderGeneral} />
+                <SendButton label="Send December Tuition Reminder — Overdue, Due Tuesday December 1 — Late Fee Tomorrow, December 4 (General — Custom Pricing)" sending={schoolYearDecemberOverdueTuitionReminderGeneralSending} sent={schoolYearDecemberOverdueTuitionReminderGeneralSent} error={schoolYearDecemberOverdueTuitionReminderGeneralError} onClick={handleSendSchoolYearDecemberOverdueTuitionReminderGeneral} />
+                <SendButton label="Send Labor Day Reminder" sending={laborDayReminderSending} sent={laborDayReminderSent} error={laborDayReminderError} onClick={handleSendLaborDayReminder} />
               </>}
 
               {outreachTab === 'other' && <>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendFreeFriday}
-                    disabled={freeFridaySending || freeFridaySent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {freeFridaySending ? 'Sending…' : freeFridaySent ? '✓ Sent!' : 'Send Free Friday Announcement'}
-                  </button>
-                  {freeFridayError && <span className="text-xs text-red-600">{freeFridayError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendFunFridayConfirmation}
-                    disabled={funFridayConfirmSending || funFridayConfirmSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {funFridayConfirmSending ? 'Sending…' : funFridayConfirmSent ? '✓ Sent!' : 'Send Fun Friday Confirmation'}
-                  </button>
-                  {funFridayConfirmError && <span className="text-xs text-red-600">{funFridayConfirmError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendGoogleReviewIncentive}
-                    disabled={googleReviewSending || googleReviewSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {googleReviewSending ? 'Sending…' : googleReviewSent ? '✓ Sent!' : 'Send Google Review Incentive'}
-                  </button>
-                  {googleReviewError && <span className="text-xs text-red-600">{googleReviewError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendMeetJoy}
-                    disabled={meetJoySending || meetJoySent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {meetJoySending ? 'Sending…' : meetJoySent ? '✓ Sent!' : 'Send Meet Miss Joy Invite'}
-                  </button>
-                  {meetJoyError && <span className="text-xs text-red-600">{meetJoyError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendMeetJoyReminder}
-                    disabled={meetJoyReminderSending || meetJoyReminderSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {meetJoyReminderSending ? 'Sending…' : meetJoyReminderSent ? '✓ Sent!' : 'Send Meet Miss Joy Reminder'}
-                  </button>
-                  {meetJoyReminderError && <span className="text-xs text-red-600">{meetJoyReminderError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendActivityPrefReminder}
-                    disabled={
-                      activityPrefReminderSending
-                      || activityPrefReminderSent
-                      || !application?.g1_email
-                      || !application?.student_id
-                    }
-                    title={
-                      !application?.g1_email
-                        ? 'No parent email on file'
-                        : !application?.student_id
-                          ? 'Student not enrolled yet'
-                          : undefined
-                    }
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {activityPrefReminderSending ? 'Sending…' : activityPrefReminderSent ? '✓ Sent!' : 'Send Activity Preference Reminder'}
-                  </button>
-                  {activityPrefReminderError && <span className="text-xs text-red-600">{activityPrefReminderError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendPtcReschedule}
-                    disabled={
-                      ptcRescheduleSending
-                      || ptcRescheduleSent
-                      || !application?.g1_email
-                    }
-                    title={!application?.g1_email ? 'No parent email on file' : undefined}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {ptcRescheduleSending ? 'Sending…' : ptcRescheduleSent ? '✓ Sent!' : 'Send PTC Reschedule Email'}
-                  </button>
-                  {ptcRescheduleError && <span className="text-xs text-red-600">{ptcRescheduleError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendGardenDayInvite}
-                    disabled={gardenDayInviteSending || gardenDayInviteSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {gardenDayInviteSending ? 'Sending…' : gardenDayInviteSent ? '✓ Sent!' : 'Send Community Garden Day Invite'}
-                  </button>
-                  {gardenDayInviteError && <span className="text-xs text-red-600">{gardenDayInviteError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearTuitionInfo}
-                    disabled={schoolYearTuitionInfoSending || schoolYearTuitionInfoSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearTuitionInfoSending ? 'Sending…' : schoolYearTuitionInfoSent ? '✓ Sent!' : 'Send School Year Tuition Info (Founding Rate)'}
-                  </button>
-                  {schoolYearTuitionInfoError && <span className="text-xs text-red-600">{schoolYearTuitionInfoError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearTuitionInfoUpdated}
-                    disabled={schoolYearTuitionInfoUpdatedSending || schoolYearTuitionInfoUpdatedSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearTuitionInfoUpdatedSending ? 'Sending…' : schoolYearTuitionInfoUpdatedSent ? '✓ Sent!' : 'Send School Year Tuition Info (Updated Rate)'}
-                  </button>
-                  {schoolYearTuitionInfoUpdatedError && <span className="text-xs text-red-600">{schoolYearTuitionInfoUpdatedError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearTuitionClarification}
-                    disabled={schoolYearTuitionClarificationSending || schoolYearTuitionClarificationSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearTuitionClarificationSending ? 'Sending…' : schoolYearTuitionClarificationSent ? '✓ Sent!' : 'Send Tuition Clarification (2nd–4th Grade, Founding Rate)'}
-                  </button>
-                  {schoolYearTuitionClarificationError && <span className="text-xs text-red-600">{schoolYearTuitionClarificationError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearTuitionClarificationUpdated}
-                    disabled={schoolYearTuitionClarificationUpdatedSending || schoolYearTuitionClarificationUpdatedSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearTuitionClarificationUpdatedSending ? 'Sending…' : schoolYearTuitionClarificationUpdatedSent ? '✓ Sent!' : 'Send Tuition Clarification (2nd–4th Grade, Updated Rate)'}
-                  </button>
-                  {schoolYearTuitionClarificationUpdatedError && <span className="text-xs text-red-600">{schoolYearTuitionClarificationUpdatedError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearTuitionReminder}
-                    disabled={schoolYearTuitionReminderSending || schoolYearTuitionReminderSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearTuitionReminderSending ? 'Sending…' : schoolYearTuitionReminderSent ? '✓ Sent!' : 'Send August Tuition Reminder (School Year)'}
-                  </button>
-                  {schoolYearTuitionReminderError && <span className="text-xs text-red-600">{schoolYearTuitionReminderError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendSchoolYearTuitionDueTodayReminder}
-                    disabled={schoolYearTuitionDueTodayReminderSending || schoolYearTuitionDueTodayReminderSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {schoolYearTuitionDueTodayReminderSending ? 'Sending…' : schoolYearTuitionDueTodayReminderSent ? '✓ Sent!' : 'Send August Tuition Due Tonight Reminder (School Year)'}
-                  </button>
-                  {schoolYearTuitionDueTodayReminderError && <span className="text-xs text-red-600">{schoolYearTuitionDueTodayReminderError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendHomeschoolDropInTuitionReminder}
-                    disabled={homeschoolDropInTuitionReminderSending || homeschoolDropInTuitionReminderSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {homeschoolDropInTuitionReminderSending ? 'Sending…' : homeschoolDropInTuitionReminderSent ? '✓ Sent!' : 'Send August Tuition Reminder (Homeschool Drop-In, Founding Rate)'}
-                  </button>
-                  {homeschoolDropInTuitionReminderError && <span className="text-xs text-red-600">{homeschoolDropInTuitionReminderError}</span>}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleSendHomeschoolDropInTuitionReminderUpdated}
-                    disabled={homeschoolDropInTuitionReminderUpdatedSending || homeschoolDropInTuitionReminderUpdatedSent}
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                    style={{ backgroundColor: '#2C5F2E', border: 'none', borderRadius: '8px' }}
-                  >
-                    {homeschoolDropInTuitionReminderUpdatedSending ? 'Sending…' : homeschoolDropInTuitionReminderUpdatedSent ? '✓ Sent!' : 'Send August Tuition Reminder (Homeschool Drop-In, Updated Rate)'}
-                  </button>
-                  {homeschoolDropInTuitionReminderUpdatedError && <span className="text-xs text-red-600">{homeschoolDropInTuitionReminderUpdatedError}</span>}
-                </div>
+                <SendButton label="Send Free Friday Announcement" sending={freeFridaySending} sent={freeFridaySent} error={freeFridayError} onClick={handleSendFreeFriday} />
+                <SendButton label="Send Fun Friday Confirmation" sending={funFridayConfirmSending} sent={funFridayConfirmSent} error={funFridayConfirmError} onClick={handleSendFunFridayConfirmation} />
+                <SendButton label="Send Google Review Incentive" sending={googleReviewSending} sent={googleReviewSent} error={googleReviewError} onClick={handleSendGoogleReviewIncentive} />
+                <SendButton label="Send Meet Miss Joy Invite" sending={meetJoySending} sent={meetJoySent} error={meetJoyError} onClick={handleSendMeetJoy} />
+                <SendButton label="Send Meet Miss Joy Reminder" sending={meetJoyReminderSending} sent={meetJoyReminderSent} error={meetJoyReminderError} onClick={handleSendMeetJoyReminder} />
+                <SendButton label="Send Activity Preference Reminder" sending={activityPrefReminderSending} sent={activityPrefReminderSent} error={activityPrefReminderError} onClick={handleSendActivityPrefReminder} disabled={activityPrefReminderSending || activityPrefReminderSent || !application?.g1_email || !application?.student_id} title={!application?.g1_email ? 'No parent email on file' : !application?.student_id ? 'Student not enrolled yet' : undefined} />
+                <SendButton label="Send PTC Reschedule Email" sending={ptcRescheduleSending} sent={ptcRescheduleSent} error={ptcRescheduleError} onClick={handleSendPtcReschedule} disabled={ptcRescheduleSending || ptcRescheduleSent || !application?.g1_email} title={!application?.g1_email ? 'No parent email on file' : undefined} />
+                <SendButton label="Send Community Garden Day Invite" sending={gardenDayInviteSending} sent={gardenDayInviteSent} error={gardenDayInviteError} onClick={handleSendGardenDayInvite} />
+                <SendButton label="Send School Year Tuition Info (Founding Rate)" sending={schoolYearTuitionInfoSending} sent={schoolYearTuitionInfoSent} error={schoolYearTuitionInfoError} onClick={handleSendSchoolYearTuitionInfo} />
+                <SendButton label="Send School Year Tuition Info (Updated Rate)" sending={schoolYearTuitionInfoUpdatedSending} sent={schoolYearTuitionInfoUpdatedSent} error={schoolYearTuitionInfoUpdatedError} onClick={handleSendSchoolYearTuitionInfoUpdated} />
+                <SendButton label="Send Tuition Clarification (2nd–4th Grade, Founding Rate)" sending={schoolYearTuitionClarificationSending} sent={schoolYearTuitionClarificationSent} error={schoolYearTuitionClarificationError} onClick={handleSendSchoolYearTuitionClarification} />
+                <SendButton label="Send Tuition Clarification (2nd–4th Grade, Updated Rate)" sending={schoolYearTuitionClarificationUpdatedSending} sent={schoolYearTuitionClarificationUpdatedSent} error={schoolYearTuitionClarificationUpdatedError} onClick={handleSendSchoolYearTuitionClarificationUpdated} />
+                <SendButton label="Send August Tuition Reminder (School Year)" sending={schoolYearTuitionReminderSending} sent={schoolYearTuitionReminderSent} error={schoolYearTuitionReminderError} onClick={handleSendSchoolYearTuitionReminder} />
+                <SendButton label="Send August Tuition Due Tonight Reminder (School Year)" sending={schoolYearTuitionDueTodayReminderSending} sent={schoolYearTuitionDueTodayReminderSent} error={schoolYearTuitionDueTodayReminderError} onClick={handleSendSchoolYearTuitionDueTodayReminder} />
+                <SendButton label="Send August Tuition Reminder (Homeschool Drop-In, Founding Rate)" sending={homeschoolDropInTuitionReminderSending} sent={homeschoolDropInTuitionReminderSent} error={homeschoolDropInTuitionReminderError} onClick={handleSendHomeschoolDropInTuitionReminder} />
+                <SendButton label="Send August Tuition Reminder (Homeschool Drop-In, Updated Rate)" sending={homeschoolDropInTuitionReminderUpdatedSending} sent={homeschoolDropInTuitionReminderUpdatedSent} error={homeschoolDropInTuitionReminderUpdatedError} onClick={handleSendHomeschoolDropInTuitionReminderUpdated} />
                 <div className="flex items-center gap-3">
                   <a
                     href="https://sagefield.co/testimonial"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors"
-                    style={{ backgroundColor: '#d97706', border: 'none', borderRadius: '8px' }}
+                    className={`${btnGhostSm} w-full justify-start !bg-[var(--sf-butter)] text-left`}
                   >
                     ☕ Share Testimonial (Earn $15 Gift Card)
                   </a>
                 </div>
               </>}
             </div>
-          </SidebarSection>
+          </SheetSection>
         )}
 
-        <SidebarSection title="Admin Notes">
-          {notes.length > 0 && (
-            <div className="space-y-2 mb-3 max-h-48 overflow-y-auto">
-              {notes.map((note) => (
-                <div key={note.id} className="bg-gray-50 rounded-lg px-3 py-2 text-sm">
-                  <p className="text-gray-900 whitespace-pre-wrap">{note.content}</p>
-                  <p className="text-xs text-gray-400 mt-1">
-                    {new Date(note.created_at).toLocaleString()}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
-          <textarea
-            value={newNote}
-            onChange={(e) => { setNewNote(e.target.value); setAddNoteError(null) }}
-            placeholder="Add a note..."
-            rows={3}
-            className="w-full text-sm resize-none border border-gray-200 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#2C5F2E]/30 focus:border-[#2C5F2E] bg-white text-gray-900 placeholder:text-gray-400"
-          />
-          <div className="flex items-center justify-between mt-2">
-            {addNoteError
-              ? <span className="text-xs text-red-600">{addNoteError}</span>
-              : <span />}
-            <button
-              onClick={handleAddNote}
-              disabled={isAddingNote || !newNote.trim()}
-              className="bg-[#2C5F2E] text-white rounded-lg px-4 py-1.5 text-sm font-semibold hover:bg-[#234d25] transition-colors disabled:opacity-50"
-            >
-              {isAddingNote ? 'Adding...' : 'Add Note'}
-            </button>
-          </div>
-        </SidebarSection>
-
-        <SidebarSection title="Payment History">
+        <SheetSection title="Payment History">
           <PaymentHistory key={application.user_id} parentId={application.user_id} />
-        </SidebarSection>
+        </SheetSection>
 
         {application.g1_email && (
-          <SidebarSection title="Email History">
+          <SheetSection title="Email History">
             <EmailThread key={emailThreadKey} emailAddress={application.g1_email} />
-          </SidebarSection>
+          </SheetSection>
         )}
 
-        <div className="pt-2 border-t border-gray-100">
-          <p className="text-xs text-gray-400 font-body">
+        <div className="px-1 pt-1">
+          <p className="text-xs font-bold text-[var(--sf-soft)]">
             Submitted on{' '}
             {application.created_at
               ? new Date(application.created_at).toLocaleDateString('en-US', {
@@ -3829,6 +3157,6 @@ export function ApplicationDetailSidebar({
           </p>
         </div>
       </div>
-    </DetailSidebar>
+    </AdminSheet>
   )
 }
