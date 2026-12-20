@@ -32,12 +32,12 @@ export const HERO_SLIDES: HeroSlide[] = [
   },
   {
     image:
-      "/assets/highlights/school_week_fifteen/7986BF28-E392-46AC-AAB0-3EE857729A28.JPG",
-    title: "School Year Week 15 Highlights Are Live!",
+      "/assets/highlights/school_week_sixteen/D3EFBB58-C7C7-419D-983E-D9F2674FE4CB.JPG",
+    title: "School Year Week 16 Highlights Are Live!",
     description:
-      "City shapes and marshmallow geometry, nickels and dimes, Kenya coloring, gift essays, broccoli cheddar soup, and Robot Builders Field Friday.",
-    buttonLabel: "View Week 15 Recap →",
-    buttonHref: "/highlights/school-year/week-15",
+      "Gingerbread stories, mixed coins, koi ponds, Christmas essays, loaded baked potato soup, and Santa's Workshop Field Friday.",
+    buttonLabel: "View Week 16 Recap →",
+    buttonHref: "/highlights/school-year/week-16",
   },
   {
     image: "/assets/Stock4.jpg",
