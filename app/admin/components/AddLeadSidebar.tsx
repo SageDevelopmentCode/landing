@@ -1,8 +1,10 @@
 'use client'
 
-import { useState, useTransition } from 'react'
-import { DetailSidebar } from './DetailSidebar'
-import { cssColors as colors, radius, cssShadows as shadows } from '../design-system'
+import { useId, useState, useTransition } from 'react'
+import { useToast } from '@/app/_garden/toast'
+import { FieldLabel, InlineError, SelectField, TextArea, TextField, inputCls } from '@/app/parent/_garden/fields'
+import { Spinner, btnGhostSm, btnSageSm } from '@/app/parent/_garden/ui'
+import AdminSheet from '../_garden/AdminSheet'
 import { allLeadStatuses, leadStatusLabels, LeadStatus } from '../../types/lead-status'
 import { addAdminLead } from '../../actions/addAdminLead'
 
@@ -37,30 +39,21 @@ const defaultForm = {
   status: 'new_inquiry' as LeadStatus,
 }
 
-const inputStyle = {
-  backgroundColor: colors.softCloud,
-  border: `1px solid ${colors.border}`,
-  borderRadius: radius.md,
-  color: colors.textPrimary,
-  width: '100%',
-  padding: '10px 12px',
-  fontSize: '14px',
-  outline: 'none',
-}
-
-const labelStyle = {
-  display: 'block',
-  fontSize: '12px',
-  fontWeight: 600,
-  marginBottom: '6px',
-  color: '#6B7280',
-}
+const PROGRAM_OPTIONS = [
+  { value: 'school-year-2026', label: 'School Year 2026-2027' },
+  { value: 'homeschool_drop_in', label: 'Homeschool Drop-in' },
+  { value: 'summer-2027', label: 'Summer 2027' },
+  { value: 'school-year-2027-2028', label: 'School Year 2027-2028' },
+]
 
 export function AddLeadSidebar({ isOpen, onClose, onLeadAdded }: AddLeadSidebarProps) {
   const [form, setForm] = useState(defaultForm)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [serverError, setServerError] = useState('')
   const [isPending, startTransition] = useTransition()
+  const toast = useToast()
+  const formId = useId()
+  const statusId = useId()
 
   const resetForm = () => {
     setForm(defaultForm)
@@ -110,6 +103,7 @@ export function AddLeadSidebar({ isOpen, onClose, onLeadAdded }: AddLeadSidebarP
 
       if (!result.success || !result.leadId) {
         setServerError(result.message)
+        toast.show({ tone: 'error', title: "Couldn't add the lead", message: result.message })
         return
       }
 
@@ -127,162 +121,117 @@ export function AddLeadSidebar({ isOpen, onClose, onLeadAdded }: AddLeadSidebarP
         notes: form.specialInterests || null,
       }
 
+      toast.show({ tone: 'success', title: `Lead added · ${form.parentName}`, message: leadStatusLabels[form.status] })
       onLeadAdded(newLead)
       handleClose()
     })
   }
 
-  const field = (
-    id: string,
-    label: string,
-    element: React.ReactNode
-  ) => (
-    <div>
-      <label htmlFor={id} style={labelStyle}>{label}</label>
-      {element}
-      {errors[id] && (
-        <p style={{ color: colors.errorText, fontSize: '12px', marginTop: '4px' }}>
-          {errors[id]}
-        </p>
-      )}
-    </div>
-  )
+  const set = <K extends keyof typeof defaultForm>(key: K) => (v: string) =>
+    setForm((f) => ({ ...f, [key]: v as (typeof defaultForm)[K] }))
 
   return (
-    <DetailSidebar isOpen={isOpen} onClose={handleClose} title="Add Lead">
-      <form onSubmit={handleSubmit} className="space-y-5">
-        {field('parentName', 'Parent / Guardian Name *', (
-          <input
-            id="parentName"
-            type="text"
-            value={form.parentName}
-            onChange={e => setForm(f => ({ ...f, parentName: e.target.value }))}
-            style={inputStyle}
-            placeholder="Jane Smith"
-          />
-        ))}
-
-        {field('email', 'Email *', (
-          <input
-            id="email"
-            type="email"
-            value={form.email}
-            onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
-            style={inputStyle}
-            placeholder="jane@example.com"
-          />
-        ))}
-
-        {field('phone', 'Phone', (
-          <input
-            id="phone"
-            type="tel"
-            value={form.phone}
-            onChange={e => setForm(f => ({ ...f, phone: e.target.value }))}
-            style={inputStyle}
-            placeholder="(555) 000-0000"
-          />
-        ))}
-
-        {field('childName', 'Child Name *', (
-          <input
-            id="childName"
-            type="text"
-            value={form.childName}
-            onChange={e => setForm(f => ({ ...f, childName: e.target.value }))}
-            style={inputStyle}
-            placeholder="Alex Smith"
-          />
-        ))}
-
-        {field('childAge', 'Child Age *', (
-          <input
-            id="childAge"
-            type="number"
-            min={1}
-            max={18}
-            value={form.childAge}
-            onChange={e => setForm(f => ({ ...f, childAge: e.target.value }))}
-            style={inputStyle}
-            placeholder="5"
-          />
-        ))}
-
-        {field('programInterest', 'Program Interest *', (
-          <select
-            id="programInterest"
-            value={form.programInterest}
-            onChange={e => setForm(f => ({ ...f, programInterest: e.target.value as typeof form.programInterest }))}
-            style={inputStyle}
-          >
-            <option value="">Select a program...</option>
-            <option value="school-year-2026">School Year 2026-2027</option>
-            <option value="homeschool_drop_in">Homeschool Drop-in</option>
-            <option value="summer-2027">Summer 2027</option>
-            <option value="school-year-2027-2028">School Year 2027-2028</option>
-          </select>
-        ))}
-
-        {field('specialInterests', 'Special Interests / Notes', (
-          <textarea
-            id="specialInterests"
-            value={form.specialInterests}
-            onChange={e => setForm(f => ({ ...f, specialInterests: e.target.value }))}
-            style={{ ...inputStyle, resize: 'vertical', minHeight: '80px' }}
-            placeholder="Any special interests or notes..."
-          />
-        ))}
-
-        {field('status', 'Status', (
-          <select
-            id="status"
-            value={form.status}
-            onChange={e => setForm(f => ({ ...f, status: e.target.value as LeadStatus }))}
-            style={inputStyle}
-          >
-            {allLeadStatuses.map(s => (
-              <option key={s} value={s}>{leadStatusLabels[s]}</option>
-            ))}
-          </select>
-        ))}
-
-        {serverError && (
-          <p style={{ color: colors.errorText, fontSize: '13px' }}>{serverError}</p>
-        )}
-
-        <div className="flex gap-3 pt-2">
-          <button
-            type="button"
-            onClick={handleClose}
-            disabled={isPending}
-            className="flex-1 py-3 text-sm font-medium transition-all duration-200"
-            style={{
-              backgroundColor: colors.softCloud,
-              border: `1px solid ${colors.border}`,
-              borderRadius: radius.md,
-              color: colors.textSecondary,
-              cursor: 'pointer',
-            }}
-          >
+    <AdminSheet
+      isOpen={isOpen}
+      onClose={handleClose}
+      title="Add Lead"
+      icon="🌱"
+      note="Adds a waitlist submission"
+      footer={
+        <div className="flex gap-2.5">
+          <button type="button" onClick={handleClose} disabled={isPending} className={`${btnGhostSm} min-h-12 flex-1`}>
             Cancel
           </button>
-          <button
-            type="submit"
-            disabled={isPending}
-            className="flex-1 py-3 text-sm font-medium text-white transition-all duration-200 hover:opacity-90 active:scale-95"
-            style={{
-              backgroundColor: colors.mistyForest,
-              borderRadius: radius.md,
-              boxShadow: shadows.soft,
-              border: 'none',
-              cursor: isPending ? 'not-allowed' : 'pointer',
-              opacity: isPending ? 0.7 : 1,
-            }}
-          >
+          <button type="submit" form={formId} disabled={isPending} aria-busy={isPending || undefined} className={`${btnSageSm} min-h-12 flex-1`}>
+            {isPending ? <Spinner /> : null}
             {isPending ? 'Adding...' : 'Add Lead'}
           </button>
         </div>
+      }
+    >
+      <form id={formId} onSubmit={handleSubmit} noValidate className="flex flex-col gap-4 pb-2">
+        <TextField
+          label="Parent / Guardian Name"
+          required
+          value={form.parentName}
+          onChange={set('parentName')}
+          placeholder="Jane Smith"
+          error={errors.parentName}
+          autoComplete="off"
+        />
+        <TextField
+          label="Email"
+          required
+          type="email"
+          value={form.email}
+          onChange={set('email')}
+          placeholder="jane@example.com"
+          error={errors.email}
+          autoComplete="off"
+        />
+        <TextField
+          label="Phone"
+          type="tel"
+          value={form.phone}
+          onChange={set('phone')}
+          placeholder="(555) 000-0000"
+          autoComplete="off"
+        />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_8rem]">
+          <TextField
+            label="Child Name"
+            required
+            value={form.childName}
+            onChange={set('childName')}
+            placeholder="Alex Smith"
+            error={errors.childName}
+            autoComplete="off"
+          />
+          <TextField
+            label="Child Age"
+            required
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={18}
+            value={form.childAge}
+            onChange={set('childAge')}
+            placeholder="5"
+            error={errors.childAge}
+          />
+        </div>
+        <SelectField
+          label="Program Interest"
+          required
+          value={form.programInterest}
+          onChange={set('programInterest')}
+          options={PROGRAM_OPTIONS}
+          placeholder="Select a program..."
+          error={errors.programInterest}
+        />
+        <TextArea
+          label="Special Interests / Notes"
+          value={form.specialInterests}
+          onChange={set('specialInterests')}
+          placeholder="Any special interests or notes..."
+        />
+        <div>
+          <FieldLabel htmlFor={statusId}>Status</FieldLabel>
+          <select
+            id={statusId}
+            value={form.status}
+            onChange={(e) => setForm((f) => ({ ...f, status: e.target.value as LeadStatus }))}
+            className={`${inputCls} cursor-pointer`}
+          >
+            {allLeadStatuses.map((s) => (
+              <option key={s} value={s}>
+                {leadStatusLabels[s]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <InlineError>{serverError}</InlineError>
       </form>
-    </DetailSidebar>
+    </AdminSheet>
   )
 }

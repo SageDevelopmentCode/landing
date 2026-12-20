@@ -9,6 +9,7 @@ import {
 import { resolveFamilyDriveTimes } from "@/app/lib/family-map-drive-times";
 import { fetchSchoolYearEnrolledFamilies } from "@/app/lib/school-year-enrolled-families";
 import { FamilyMapClient } from "./FamilyMapClient";
+import { AdminPage, AdminPageHeader } from "../_garden/AdminPage";
 import type { MappedFamilyPin, UnmappedFamily } from "./types";
 
 export default async function FamilyMapPage() {
@@ -134,23 +135,20 @@ export default async function FamilyMapPage() {
   const usesTrafficDriveTimes = getGoogleMapsApiKey() != null;
 
   return (
-    <div className="space-y-4 pt-6 h-[calc(100vh-2rem)] flex flex-col">
-      <div>
-        <h1
-          className="text-xl font-semibold"
-          style={{ color: "var(--admin-text-primary)" }}
-        >
-          Family Map
-        </h1>
-        <p className="text-sm mt-1" style={{ color: "var(--admin-text-tertiary)" }}>
-          School-year enrolled families with supply fee paid ·{" "}
-          {usesTrafficDriveTimes
-            ? "weekday 7:45 AM drive time (Google traffic)"
-            : "drive time (OSRM, no traffic)"}{" "}
-          to future campus {NEW_CAMPUS_LOCATION.address} · current{" "}
-          {SCHOOL_LOCATION.address}
-        </p>
-      </div>
+    <AdminPage width="wide">
+      <AdminPageHeader
+        title="Family Map"
+        subtitle={
+          <>
+            School-year enrolled families with supply fee paid ·{" "}
+            {usesTrafficDriveTimes
+              ? "weekday 7:45 AM drive time (Google traffic)"
+              : "drive time (OSRM, no traffic)"}{" "}
+            to future campus {NEW_CAMPUS_LOCATION.address} · current{" "}
+            {SCHOOL_LOCATION.address}
+          </>
+        }
+      />
 
       <FamilyMapClient
         usesTrafficDriveTimes={usesTrafficDriveTimes}
@@ -160,6 +158,6 @@ export default async function FamilyMapPage() {
         unmappedFamilies={unmapped}
         totalFamilies={families.length}
       />
-    </div>
+    </AdminPage>
   );
 }

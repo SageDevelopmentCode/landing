@@ -1,8 +1,10 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { DetailSidebar } from '../components/DetailSidebar'
-import { cssColors as colors, radius, cssShadows as shadows } from '../design-system'
+import AdminSheet from '../_garden/AdminSheet'
+import { useNotify } from '../_garden/feedback'
+import { TextField, TextArea } from '@/app/parent/_garden/fields'
+import { btnGhostSm, btnSageSm } from '@/app/parent/_garden/ui'
 import { addAdminRsvp } from '../../actions/addAdminRsvp'
 import type { OpenHouseRsvp } from './page'
 
@@ -21,30 +23,12 @@ const defaultForm = {
   notes: '',
 }
 
-const inputStyle = {
-  backgroundColor: colors.softCloud,
-  border: `1px solid ${colors.border}`,
-  borderRadius: radius.md,
-  color: colors.textPrimary,
-  width: '100%',
-  padding: '10px 12px',
-  fontSize: '14px',
-  outline: 'none',
-}
-
-const labelStyle = {
-  display: 'block',
-  fontSize: '12px',
-  fontWeight: 600,
-  marginBottom: '6px',
-  color: '#6B7280',
-}
-
 export function AddRsvpSidebar({ isOpen, onClose, onRsvpAdded }: AddRsvpSidebarProps) {
   const [form, setForm] = useState(defaultForm)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [serverError, setServerError] = useState('')
   const [isPending, startTransition] = useTransition()
+  const notify = useNotify()
 
   const resetForm = () => {
     setForm(defaultForm)
@@ -93,137 +77,53 @@ export function AddRsvpSidebar({ isOpen, onClose, onRsvpAdded }: AddRsvpSidebarP
 
       if (!result.success || !result.rsvp) {
         setServerError(result.message)
+        notify({ error: result.message }, {
+          success: '',
+          error: `Couldn't add RSVP · ${form.name.trim()}`,
+        })
         return
       }
+
+      notify({}, { success: `RSVP added · ${result.rsvp.name}`, error: '' })
 
       onRsvpAdded(result.rsvp)
       handleClose()
     })
   }
 
-  const field = (
-    id: string,
-    label: string,
-    element: React.ReactNode
-  ) => (
-    <div>
-      <label htmlFor={id} style={labelStyle}>{label}</label>
-      {element}
-      {errors[id] && (
-        <p style={{ color: colors.errorText, fontSize: '12px', marginTop: '4px' }}>
-          {errors[id]}
-        </p>
-      )}
-    </div>
-  )
+  const set = (key: keyof typeof defaultForm) => (v: string) => setForm(f => ({ ...f, [key]: v }))
 
   return (
-    <DetailSidebar isOpen={isOpen} onClose={handleClose} title="Add RSVP">
-      <form onSubmit={handleSubmit} className="space-y-5">
-        {field('name', 'Name *', (
-          <input
-            id="name"
-            type="text"
-            value={form.name}
-            onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-            style={inputStyle}
-            placeholder="Jane Smith"
-          />
-        ))}
-
-        {field('email', 'Email *', (
-          <input
-            id="email"
-            type="email"
-            value={form.email}
-            onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
-            style={inputStyle}
-            placeholder="jane@example.com"
-          />
-        ))}
-
-        {field('phone', 'Phone', (
-          <input
-            id="phone"
-            type="tel"
-            value={form.phone}
-            onChange={e => setForm(f => ({ ...f, phone: e.target.value }))}
-            style={inputStyle}
-            placeholder="(555) 000-0000"
-          />
-        ))}
-
-        {field('adults_attending', 'Adults Attending *', (
-          <input
-            id="adults_attending"
-            type="number"
-            min={1}
-            max={10}
-            value={form.adults_attending}
-            onChange={e => setForm(f => ({ ...f, adults_attending: e.target.value }))}
-            style={inputStyle}
-          />
-        ))}
-
-        {field('children_attending', 'Children Attending *', (
-          <input
-            id="children_attending"
-            type="number"
-            min={0}
-            max={10}
-            value={form.children_attending}
-            onChange={e => setForm(f => ({ ...f, children_attending: e.target.value }))}
-            style={inputStyle}
-          />
-        ))}
-
-        {field('notes', 'Notes', (
-          <textarea
-            id="notes"
-            value={form.notes}
-            onChange={e => setForm(f => ({ ...f, notes: e.target.value }))}
-            style={{ ...inputStyle, resize: 'vertical', minHeight: '80px' }}
-            placeholder="Any additional notes..."
-          />
-        ))}
-
-        {serverError && (
-          <p style={{ color: colors.errorText, fontSize: '13px' }}>{serverError}</p>
-        )}
-
-        <div className="flex gap-3 pt-2">
-          <button
-            type="button"
-            onClick={handleClose}
-            disabled={isPending}
-            className="flex-1 py-3 text-sm font-medium transition-all duration-200"
-            style={{
-              backgroundColor: colors.softCloud,
-              border: `1px solid ${colors.border}`,
-              borderRadius: radius.md,
-              color: colors.textSecondary,
-              cursor: 'pointer',
-            }}
-          >
+    <AdminSheet
+      isOpen={isOpen}
+      onClose={handleClose}
+      title="Add RSVP"
+      icon="🎟️"
+      footer={
+        <div className="flex gap-3">
+          <button type="button" onClick={handleClose} disabled={isPending} className={`${btnGhostSm} min-h-[52px] flex-1`}>
             Cancel
           </button>
-          <button
-            type="submit"
-            disabled={isPending}
-            className="flex-1 py-3 text-sm font-medium text-white transition-all duration-200 hover:opacity-90 active:scale-95"
-            style={{
-              backgroundColor: colors.mistyForest,
-              borderRadius: radius.md,
-              boxShadow: shadows.soft,
-              border: 'none',
-              cursor: isPending ? 'not-allowed' : 'pointer',
-              opacity: isPending ? 0.7 : 1,
-            }}
-          >
+          <button type="submit" form="add-open-house-rsvp" disabled={isPending} className={`${btnSageSm} min-h-[52px] flex-1`}>
             {isPending ? 'Adding...' : 'Add RSVP'}
           </button>
         </div>
+      }
+    >
+      <form id="add-open-house-rsvp" onSubmit={handleSubmit} noValidate className="flex flex-col gap-4 rounded-[24px] bg-white p-4 ring-1 ring-[var(--sf-ink)]/[0.06] sm:p-5">
+        <TextField label="Name *" value={form.name} onChange={set('name')} error={errors.name} placeholder="Jane Smith" autoComplete="off" />
+        <TextField label="Email *" type="email" value={form.email} onChange={set('email')} error={errors.email} placeholder="jane@example.com" autoComplete="off" />
+        <TextField label="Phone" type="tel" value={form.phone} onChange={set('phone')} error={errors.phone} placeholder="(555) 000-0000" autoComplete="off" />
+        <div className="grid grid-cols-2 gap-3">
+          <TextField label="Adults Attending *" type="number" min={1} max={10} inputMode="numeric" value={form.adults_attending} onChange={set('adults_attending')} error={errors.adults_attending} />
+          <TextField label="Children Attending *" type="number" min={0} max={10} inputMode="numeric" value={form.children_attending} onChange={set('children_attending')} error={errors.children_attending} />
+        </div>
+        <TextArea label="Notes" value={form.notes} onChange={set('notes')} placeholder="Any additional notes..." />
+
+        {serverError && (
+          <p role="alert" className="text-sm font-bold text-[var(--sf-coral-deep)]">{serverError}</p>
+        )}
       </form>
-    </DetailSidebar>
+    </AdminSheet>
   )
 }

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { ParentsClient } from '../parents/ParentsClient'
 import { StudentsClient } from '../students/StudentsClient'
 import type { TeacherAssignment } from '../../actions/teacherAssignments'
+import { PillTabs } from '@/app/parent/_garden/tabs'
 
 type Parent = {
   id: string
@@ -95,27 +96,17 @@ export function PeopleClient({
   const [activeTab, setActiveTab] = useState<Tab>('parents')
 
   return (
-    <div>
-      <div className="flex items-center gap-1 p-1 rounded-xl w-fit mb-6" style={{ backgroundColor: '#F5F0E8', border: '1px solid #E8E0D0' }}>
-        {(['parents', 'students'] as Tab[]).map((tab) => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            className="text-xs font-semibold rounded-lg transition-all duration-150"
-            style={{
-              padding: '5px 14px',
-              backgroundColor: activeTab === tab ? '#fff' : 'transparent',
-              color: activeTab === tab ? '#3D5A42' : '#9B8E80',
-              border: activeTab === tab ? '1px solid #E8E0D0' : '1px solid transparent',
-              boxShadow: activeTab === tab ? '0 1px 2px rgba(0,0,0,0.06)' : 'none',
-              cursor: 'pointer',
-              textTransform: 'capitalize',
-            }}
-          >
-            {tab}
-          </button>
-        ))}
-      </div>
+    <div className="flex flex-col gap-5">
+      <PillTabs
+        label="People"
+        value={activeTab}
+        onChange={setActiveTab}
+        className="!mx-0 !px-0"
+        options={[
+          { value: 'parents', label: 'Parents' },
+          { value: 'students', label: 'Students' },
+        ]}
+      />
 
       {activeTab === 'parents' ? (
         <ParentsClient parents={parents} fetchParentDetail={fetchParentDetail} />

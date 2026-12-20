@@ -3,10 +3,10 @@
 import { Fragment, useMemo, useState } from "react";
 import { Download } from "lucide-react";
 import {
-  cssColors as colors,
-  radius,
-  cssShadows as shadows,
-} from "../design-system";
+  gardenColors as colors,
+  gardenRadius as radius,
+  gardenShadows as shadows,
+} from "../_garden/tokens";
 import type { Tables } from "../../types/database.types";
 import {
   buildProfitAndLoss,

@@ -1,8 +1,13 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
-import { createPortal } from 'react-dom'
-import { DetailSidebar } from './DetailSidebar'
+import { useState, useEffect } from 'react'
+import AdminSheet, { AdminConfirm } from '../_garden/AdminSheet'
+import { SheetField, SheetFileList, SheetSection } from '../_garden/sheetParts'
+import { PersonAvatar } from '../_garden/avatar'
+import { StatusPill, TINT_PILL, type Tint } from '../_garden/status'
+import { useNotify } from '../_garden/feedback'
+import { Skeleton } from '@/app/parent/_garden/states'
+import { btnGhostSm } from '@/app/parent/_garden/ui'
 import { deleteStudent } from '../../actions/deleteStudent'
 import { getAdminEnrollmentData } from '../../actions/getAdminEnrollmentData'
 import { getAdminImmunizationFiles } from '../../actions/getAdminImmunizationFiles'
@@ -13,15 +18,7 @@ import { listHealthInfoForms } from '../../actions/listHealthInfoForms'
 import { uploadHealthInfoForm } from '../../actions/uploadHealthInfoForm'
 import { deleteHealthInfoForm } from '../../actions/deleteHealthInfoForm'
 import { getHealthInfoFormUrl } from '../../actions/getHealthInfoFormUrl'
-import {
-  ShieldCheck,
-  Pill,
-  Users,
-  ChevronDown,
-  ChevronUp,
-  Trash2,
-  ExternalLink,
-} from 'lucide-react'
+import { ShieldCheck, Pill, Users, ChevronDown, FileText } from 'lucide-react'
 import type { FileObject } from '@supabase/storage-js'
 import type { StudentAuthorizedPickupPerson } from '../../actions/getAdminEnrollmentData'
 import { AdminAuthorizedPickupEditor } from './AdminAuthorizedPickupEditor'
@@ -64,141 +61,53 @@ interface StudentDetailSidebarProps {
 
 type ActivePanel = 'immunizations' | 'medications' | 'pickup' | 'healthForms' | null
 
-function getInitials(name: string | null | undefined): string {
-  if (!name) return '?'
-  const parts = name.trim().split(/\s+/)
-  if (parts.length === 1) return parts[0][0]?.toUpperCase() ?? '?'
-  return ((parts[0][0] ?? '') + (parts[parts.length - 1][0] ?? '')).toUpperCase()
-}
-
-function ProfileAvatar({ name, imageUrl, size = 72 }: { name: string | null | undefined; imageUrl?: string | null; size?: number }) {
-  const initials = getInitials(name)
-  if (imageUrl) {
-    return (
-      <img
-        src={imageUrl}
-        alt={name ?? 'Student'}
-        style={{ width: size, height: size, borderRadius: '50%', objectFit: 'cover', border: '2px solid #4A6354', flexShrink: 0 }}
-      />
-    )
-  }
-  return (
-    <div
-      style={{
-        width: size,
-        height: size,
-        borderRadius: '50%',
-        background: 'linear-gradient(135deg, #374B3F 0%, #4A6354 100%)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        flexShrink: 0,
-        border: '2px solid #4A6354',
-        color: '#FFFFFF',
-        fontSize: size * 0.33,
-        fontWeight: 700,
-        letterSpacing: '0.02em',
-      }}
-    >
-      {initials}
-    </div>
-  )
+const CHIP_TINT: Record<'red' | 'amber' | 'orange' | 'blue' | 'sage', Tint> = {
+  red: 'coral',
+  amber: 'butter',
+  orange: 'peach',
+  blue: 'sky',
+  sage: 'mint',
 }
 
 function Chip({ label, color }: { label: string; color: 'red' | 'amber' | 'orange' | 'blue' | 'sage' }) {
-  const styles: Record<string, { bg: string; border: string; text: string }> = {
-    red:    { bg: '#FEF2F2', border: '#FECACA', text: '#DC2626' },
-    amber:  { bg: '#FFFBEB', border: '#FDE68A', text: '#D97706' },
-    orange: { bg: '#FFF7ED', border: '#FED7AA', text: '#EA580C' },
-    blue:   { bg: '#EFF6FF', border: '#BFDBFE', text: '#2563EB' },
-    sage:   { bg: '#F0F5F1', border: '#C6D9C8', text: '#4A6354' },
-  }
-  const s = styles[color]
-  return (
-    <span
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        padding: '2px 10px',
-        borderRadius: 999,
-        fontSize: 11,
-        fontWeight: 600,
-        backgroundColor: s.bg,
-        border: `1px solid ${s.border}`,
-        color: s.text,
-        whiteSpace: 'nowrap',
-      }}
-    >
-      {label}
-    </span>
-  )
-}
-
-function InfoCard({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div style={{ backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 12, padding: '14px 16px', marginBottom: 12, boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-      <p style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#94A3B8', marginBottom: 10 }}>
-        {title}
-      </p>
-      {children}
-    </div>
-  )
-}
-
-function InfoRow({ label, value }: { label: string; value: string | number | null | undefined }) {
-  if (value == null || value === '') return null
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 2, marginBottom: 8 }}>
-      <span style={{ fontSize: 11, color: '#94A3B8' }}>{label}</span>
-      <span style={{ fontSize: 13, color: '#1E293B', lineHeight: 1.5 }}>{String(value)}</span>
-    </div>
-  )
-}
-
-function SkeletonBlock({ w = '100%', h = 14 }: { w?: string | number; h?: number }) {
-  return (
-    <div
-      style={{
-        width: w,
-        height: h,
-        borderRadius: 6,
-        backgroundColor: '#F1F5F9',
-        animation: 'pulse 1.5s ease-in-out infinite',
-      }}
-    />
-  )
+  return <StatusPill tint={CHIP_TINT[color]} size="xs">{label}</StatusPill>
 }
 
 function LoadingSkeleton() {
   return (
-    <div style={{ padding: '16px 0', display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 8 }}>
-        <div style={{ width: 72, height: 72, borderRadius: '50%', backgroundColor: '#F1F5F9' }} />
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <SkeletonBlock w="60%" h={20} />
-          <SkeletonBlock w="40%" h={14} />
+    <div className="flex flex-col gap-4" role="status" aria-live="polite">
+      <span className="sr-only">Loading student…</span>
+      <div className="flex items-center gap-4">
+        <Skeleton className="h-[72px] w-[72px] !rounded-full" />
+        <div className="flex flex-1 flex-col gap-2">
+          <Skeleton className="h-5 w-3/5" />
+          <Skeleton className="h-3.5 w-2/5" />
         </div>
       </div>
-      <div style={{ display: 'flex', gap: 8 }}>
-        <SkeletonBlock w="33%" h={72} />
-        <SkeletonBlock w="33%" h={72} />
-        <SkeletonBlock w="33%" h={72} />
+      <div className="grid grid-cols-4 gap-2">
+        {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[76px] !rounded-[18px]" />)}
       </div>
-      <SkeletonBlock w="100%" h={100} />
-      <SkeletonBlock w="100%" h={100} />
+      <Skeleton className="h-28 !rounded-[24px]" />
+      <Skeleton className="h-28 !rounded-[24px]" />
     </div>
   )
 }
+
+/** `{ error }`-style action results as a `useNotify` result. */
+const asResult = (r: unknown) =>
+  r && typeof r === 'object' && 'error' in r && (r as { error?: string | null }).error
+    ? { success: false, error: (r as { error: string }).error }
+    : { success: true }
 
 function ImmunizationPanel({ student }: { student: Student }) {
   const [files, setFiles] = useState<FileObject[]>([])
   const [loadingFiles, setLoadingFiles] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
-  const [dragging, setDragging] = useState(false)
   const [deletingPath, setDeletingPath] = useState<string | null>(null)
   const [openingPath, setOpeningPath] = useState<string | null>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
+  const notify = useNotify()
+  const who = student.child_legal_name ?? 'this student'
 
   const load = async () => {
     setLoadingFiles(true)
@@ -231,6 +140,12 @@ function ImmunizationPanel({ student }: { student: Student }) {
     fd.append('studentId', student.id)
     fd.append('file', file)
     const result = await adminUploadImmunizationRecord(fd)
+    notify(asResult(result), {
+      success: `Immunization record uploaded · ${who}`,
+      successMessage: file.name,
+      error: `Couldn't upload · ${who}`,
+      retry: () => void handleUpload(file),
+    })
     if ('error' in result && result.error) setError(result.error)
     else await load()
     setUploading(false)
@@ -239,6 +154,11 @@ function ImmunizationPanel({ student }: { student: Student }) {
   const handleDelete = async (path: string) => {
     setDeletingPath(path)
     const result = await adminDeleteImmunizationRecord(path)
+    notify(asResult(result), {
+      success: `Immunization record deleted · ${who}`,
+      error: `Couldn't delete the file · ${who}`,
+      retry: () => void handleDelete(path),
+    })
     if ('error' in result && result.error) setError(result.error)
     else await load()
     setDeletingPath(null)
@@ -252,81 +172,23 @@ function ImmunizationPanel({ student }: { student: Student }) {
     if ('url' in result && result.url) window.open(result.url, '_blank')
   }
 
-  if (loadingFiles) {
-    return <p style={{ fontSize: 12, color: '#94A3B8', padding: '8px 0' }}>Loading files…</p>
-  }
-
   return (
-    <div style={{ paddingTop: 4 }}>
-      {files.length > 0 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 10 }}>
-          {files.map((f) => {
-            const path = `${student.parent_id}/${student.id}/${f.name}`
-            return (
-              <div key={f.name} style={{ display: 'flex', alignItems: 'center', gap: 8, backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 8, padding: '7px 10px' }}>
-                <span style={{ flex: 1, fontSize: 12, color: '#374151', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {f.name.replace(/^\d+-/, '')}
-                </span>
-                <button
-                  onClick={() => handleOpen(path)}
-                  disabled={openingPath === path}
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#4A6354', padding: 0, display: 'flex', alignItems: 'center', opacity: openingPath === path ? 0.4 : 1 }}
-                  title="Open"
-                >
-                  <ExternalLink size={13} />
-                </button>
-                <button
-                  onClick={() => handleDelete(path)}
-                  disabled={deletingPath === path}
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8', padding: 0, display: 'flex', alignItems: 'center', opacity: deletingPath === path ? 0.4 : 1 }}
-                  title="Delete"
-                >
-                  <Trash2 size={13} />
-                </button>
-              </div>
-            )
-          })}
-        </div>
-      )}
-
-      {files.length === 0 && !uploading && (
-        <p style={{ fontSize: 12, color: '#94A3B8', marginBottom: 8 }}>No immunization records on file.</p>
-      )}
-
-      {files.length < 10 && (
-        <div
-          onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={(e) => { e.preventDefault(); setDragging(false); const f = e.dataTransfer.files[0]; if (f) handleUpload(f) }}
-          onClick={() => { if (!uploading) inputRef.current?.click() }}
-          style={{
-            border: `2px dashed ${dragging ? '#4A6354' : '#CBD5E1'}`,
-            borderRadius: 8,
-            padding: '10px 12px',
-            textAlign: 'center',
-            cursor: uploading ? 'not-allowed' : 'pointer',
-            opacity: uploading ? 0.6 : 1,
-            backgroundColor: dragging ? 'rgba(74,99,84,0.05)' : '#F8FAFC',
-            transition: 'border-color 0.15s, background-color 0.15s',
-          }}
-        >
-          <p style={{ fontSize: 12, color: '#64748B', margin: 0 }}>
-            {uploading ? 'Uploading…' : 'Drop file or click to upload'}
-          </p>
-          <p style={{ fontSize: 11, color: '#94A3B8', margin: '2px 0 0' }}>PDF, JPEG, PNG, WEBP, HEIC · max 10 MB</p>
-        </div>
-      )}
-
-      <input
-        ref={inputRef}
-        type="file"
-        accept=".pdf,.jpg,.jpeg,.png,.webp,.heic"
-        style={{ display: 'none' }}
-        onChange={(e) => { const f = e.target.files?.[0]; if (f) handleUpload(f); e.target.value = '' }}
-      />
-
-      {error && <p style={{ fontSize: 11, color: '#DC2626', marginTop: 6 }}>{error}</p>}
-    </div>
+    <SheetFileList
+      loading={loadingFiles}
+      files={files.map((f) => ({ key: `${student.parent_id}/${student.id}/${f.name}`, name: f.name.replace(/^\d+-/, '') }))}
+      onOpen={(path) => void handleOpen(path)}
+      openingKey={openingPath}
+      onDelete={(path) => void handleDelete(path)}
+      deletingKey={deletingPath}
+      onUpload={(file) => void handleUpload(file)}
+      uploading={uploading}
+      max={10}
+      accept=".pdf,.jpg,.jpeg,.png,.webp,.heic"
+      dropLabel="Drop file or click to upload"
+      hint="PDF, JPEG, PNG, WEBP, HEIC · max 10 MB"
+      error={error}
+      emptyLabel="No immunization records on file."
+    />
   )
 }
 
@@ -334,11 +196,11 @@ function HealthInfoFormsPanel({ student }: { student: Student }) {
   const [healthForms, setHealthForms] = useState<FileObject[]>([])
   const [isLoadingHealthForms, setIsLoadingHealthForms] = useState(true)
   const [isUploadingHealthForm, setIsUploadingHealthForm] = useState(false)
-  const [isDraggingHealthForm, setIsDraggingHealthForm] = useState(false)
   const [deletingHealthFormPath, setDeletingHealthFormPath] = useState<string | null>(null)
   const [healthFormError, setHealthFormError] = useState<string | null>(null)
   const [loadingHealthFormPreviewPath, setLoadingHealthFormPreviewPath] = useState<string | null>(null)
-  const healthFormInputRef = useRef<HTMLInputElement>(null)
+  const notify = useNotify()
+  const who = student.child_legal_name ?? 'this student'
 
   const MAX_HEALTH_FORM_FILES = 10
   const HEALTH_FORM_MAX_FILE_SIZE = 10 * 1024 * 1024
@@ -373,6 +235,12 @@ function HealthInfoFormsPanel({ student }: { student: Student }) {
     fd.append('studentId', student.id)
     fd.append('file', file)
     const result = await uploadHealthInfoForm(fd)
+    notify(asResult(result), {
+      success: `Health form uploaded · ${who}`,
+      successMessage: file.name,
+      error: `Couldn't upload · ${who}`,
+      retry: () => void handleHealthFormUpload(file),
+    })
     if ('error' in result && result.error) setHealthFormError(result.error)
     else await loadHealthForms()
     setIsUploadingHealthForm(false)
@@ -381,6 +249,11 @@ function HealthInfoFormsPanel({ student }: { student: Student }) {
   const handleDeleteHealthForm = async (path: string) => {
     setDeletingHealthFormPath(path)
     const result = await deleteHealthInfoForm(path)
+    notify(asResult(result), {
+      success: `Health form deleted · ${who}`,
+      error: `Couldn't delete the file · ${who}`,
+      retry: () => void handleDeleteHealthForm(path),
+    })
     if ('error' in result && result.error) setHealthFormError(result.error)
     else await loadHealthForms()
     setDeletingHealthFormPath(null)
@@ -394,81 +267,23 @@ function HealthInfoFormsPanel({ student }: { student: Student }) {
     if ('url' in result && result.url) window.open(result.url, '_blank')
   }
 
-  if (isLoadingHealthForms) {
-    return <p style={{ fontSize: 12, color: '#94A3B8', padding: '8px 0' }}>Loading files…</p>
-  }
-
   return (
-    <div style={{ paddingTop: 4 }}>
-      {healthForms.length > 0 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 10 }}>
-          {healthForms.map((f) => {
-            const path = `forms/${student.id}/${f.name}`
-            return (
-              <div key={f.name} style={{ display: 'flex', alignItems: 'center', gap: 8, backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 8, padding: '7px 10px' }}>
-                <span style={{ flex: 1, fontSize: 12, color: '#374151', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {f.name.replace(/^\d+-/, '')}
-                </span>
-                <button
-                  onClick={() => handleOpenHealthForm(path)}
-                  disabled={loadingHealthFormPreviewPath === path}
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#4A6354', padding: 0, display: 'flex', alignItems: 'center', opacity: loadingHealthFormPreviewPath === path ? 0.4 : 1 }}
-                  title="Open"
-                >
-                  <ExternalLink size={13} />
-                </button>
-                <button
-                  onClick={() => handleDeleteHealthForm(path)}
-                  disabled={deletingHealthFormPath === path}
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8', padding: 0, display: 'flex', alignItems: 'center', opacity: deletingHealthFormPath === path ? 0.4 : 1 }}
-                  title="Delete"
-                >
-                  <Trash2 size={13} />
-                </button>
-              </div>
-            )
-          })}
-        </div>
-      )}
-
-      {healthForms.length === 0 && !isUploadingHealthForm && (
-        <p style={{ fontSize: 12, color: '#94A3B8', marginBottom: 8 }}>No health info forms on file.</p>
-      )}
-
-      {healthForms.length < MAX_HEALTH_FORM_FILES && (
-        <div
-          onDragOver={(e) => { e.preventDefault(); setIsDraggingHealthForm(true) }}
-          onDragLeave={() => setIsDraggingHealthForm(false)}
-          onDrop={(e) => { e.preventDefault(); setIsDraggingHealthForm(false); const f = e.dataTransfer.files[0]; if (f) handleHealthFormUpload(f) }}
-          onClick={() => { if (!isUploadingHealthForm) healthFormInputRef.current?.click() }}
-          style={{
-            border: `2px dashed ${isDraggingHealthForm ? '#4A6354' : '#CBD5E1'}`,
-            borderRadius: 8,
-            padding: '10px 12px',
-            textAlign: 'center',
-            cursor: isUploadingHealthForm ? 'not-allowed' : 'pointer',
-            opacity: isUploadingHealthForm ? 0.6 : 1,
-            backgroundColor: isDraggingHealthForm ? 'rgba(74,99,84,0.05)' : '#F8FAFC',
-            transition: 'border-color 0.15s, background-color 0.15s',
-          }}
-        >
-          <p style={{ fontSize: 12, color: '#64748B', margin: 0 }}>
-            {isUploadingHealthForm ? 'Uploading…' : 'Drop file or click to upload'}
-          </p>
-          <p style={{ fontSize: 11, color: '#94A3B8', margin: '2px 0 0' }}>PDF, JPEG, PNG, WEBP, HEIC · max 10 MB</p>
-        </div>
-      )}
-
-      <input
-        ref={healthFormInputRef}
-        type="file"
-        accept=".pdf,.jpg,.jpeg,.png,.webp,.heic"
-        style={{ display: 'none' }}
-        onChange={(e) => { const f = e.target.files?.[0]; if (f) handleHealthFormUpload(f); e.target.value = '' }}
-      />
-
-      {healthFormError && <p style={{ fontSize: 11, color: '#DC2626', marginTop: 6 }}>{healthFormError}</p>}
-    </div>
+    <SheetFileList
+      loading={isLoadingHealthForms}
+      files={healthForms.map((f) => ({ key: `forms/${student.id}/${f.name}`, name: f.name.replace(/^\d+-/, '') }))}
+      onOpen={(path) => void handleOpenHealthForm(path)}
+      openingKey={loadingHealthFormPreviewPath}
+      onDelete={(path) => void handleDeleteHealthForm(path)}
+      deletingKey={deletingHealthFormPath}
+      onUpload={(file) => void handleHealthFormUpload(file)}
+      uploading={isUploadingHealthForm}
+      max={MAX_HEALTH_FORM_FILES}
+      accept=".pdf,.jpg,.jpeg,.png,.webp,.heic"
+      dropLabel="Drop file or click to upload"
+      hint="PDF, JPEG, PNG, WEBP, HEIC · max 10 MB"
+      error={healthFormError}
+      emptyLabel="No health info forms on file."
+    />
   )
 }
 
@@ -477,41 +292,82 @@ function MedicationsPanel({ medications, plan }: {
   plan: { emergency_procedure?: string | null; special_instructions?: string | null } | null
 }) {
   if (medications.length === 0 && !plan?.emergency_procedure && !plan?.special_instructions) {
-    return <p style={{ fontSize: 12, color: '#94A3B8', padding: '4px 0' }}>No medication plan on file.</p>
+    return <p className="text-sm font-semibold text-[var(--sf-soft)]">No medication plan on file.</p>
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 4 }}>
+    <div className="flex flex-col gap-2.5">
       {medications.map((med, i) => (
-        <div key={i} style={{ backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 8, padding: '10px 12px' }}>
-          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
-            <span style={{ fontSize: 13, fontWeight: 600, color: '#1E293B' }}>{med.name}</span>
-            <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
+        <div key={i} className="rounded-[18px] bg-white px-4 py-3 ring-1 ring-[var(--sf-ink)]/[0.06]">
+          <div className="mb-1.5 flex items-start justify-between gap-2">
+            <span className="text-sm font-extrabold">{med.name}</span>
+            <span className="flex shrink-0 gap-1">
               {med.isDaily && <Chip label="Daily" color="sage" />}
               {med.isEmergencyOnly && <Chip label="Emergency" color="orange" />}
-            </div>
+            </span>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-            {med.condition && <span style={{ fontSize: 11, color: '#475569' }}>Condition: {med.condition}</span>}
-            {med.dosage && <span style={{ fontSize: 11, color: '#475569' }}>Dosage: {med.dosage}</span>}
-            {med.physician && <span style={{ fontSize: 11, color: '#475569' }}>Dr. {med.physician}{med.physicianPhone ? ` · ${med.physicianPhone}` : ''}</span>}
-            {med.expiration && <span style={{ fontSize: 11, color: '#94A3B8' }}>Expires: {med.expiration}</span>}
+          <div className="flex flex-col gap-0.5 text-xs font-semibold text-[var(--sf-soft)]">
+            {med.condition && <span>Condition: {med.condition}</span>}
+            {med.dosage && <span>Dosage: {med.dosage}</span>}
+            {med.physician && <span>Dr. {med.physician}{med.physicianPhone ? ` · ${med.physicianPhone}` : ''}</span>}
+            {med.expiration && <span className="opacity-80">Expires: {med.expiration}</span>}
           </div>
         </div>
       ))}
       {plan?.emergency_procedure && (
         <div>
-          <p style={{ fontSize: 11, color: '#94A3B8', marginBottom: 3 }}>Emergency Procedure</p>
-          <p style={{ fontSize: 12, color: '#475569', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{plan.emergency_procedure}</p>
+          <p className="mb-0.5 text-xs font-bold text-[var(--sf-soft)]">Emergency Procedure</p>
+          <p className="whitespace-pre-wrap text-sm font-semibold leading-relaxed">{plan.emergency_procedure}</p>
         </div>
       )}
       {plan?.special_instructions && (
         <div>
-          <p style={{ fontSize: 11, color: '#94A3B8', marginBottom: 3 }}>Special Instructions</p>
-          <p style={{ fontSize: 12, color: '#475569', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{plan.special_instructions}</p>
+          <p className="mb-0.5 text-xs font-bold text-[var(--sf-soft)]">Special Instructions</p>
+          <p className="whitespace-pre-wrap text-sm font-semibold leading-relaxed">{plan.special_instructions}</p>
         </div>
       )}
     </div>
+  )
+}
+
+/** One of the four record toggles under the profile header. */
+function PanelToggle({
+  label,
+  icon,
+  tint,
+  count,
+  open,
+  onClick,
+  controls,
+}: {
+  label: string
+  icon: React.ReactNode
+  tint: Tint
+  count?: number
+  open: boolean
+  onClick: () => void
+  controls: string
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-expanded={open}
+      aria-controls={controls}
+      className={`relative flex min-h-[76px] flex-col items-center justify-center gap-1 rounded-[18px] px-1.5 py-2.5 text-center transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] cursor-pointer ${
+        open ? `${TINT_PILL[tint]} ring-2 ring-current/30` : 'bg-white text-[var(--sf-soft)] ring-1 ring-[var(--sf-ink)]/[0.08] hover:text-[var(--sf-ink)]'
+      }`}
+    >
+      <span aria-hidden="true">{icon}</span>
+      <span className="text-[11px] font-extrabold leading-tight">{label}</span>
+      {count != null && count > 0 && (
+        <span className={`absolute right-1.5 top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[10px] font-extrabold ${TINT_PILL[tint]} ring-2 ring-white`}>
+          {count}
+          <span className="sr-only"> on file</span>
+        </span>
+      )}
+      <ChevronDown className={`h-3 w-3 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+    </button>
   )
 }
 
@@ -535,6 +391,8 @@ export function StudentDetailSidebar({ student, loading, onClose, onStudentDelet
   const [pickupDateOfRequest, setPickupDateOfRequest] = useState<string | null>(null)
   const [pickupReloadKey, setPickupReloadKey] = useState(0)
   const [immunizationCount, setImmunizationCount] = useState<number | null>(null)
+  const notify = useNotify()
+  const who = student?.child_legal_name ?? 'this student'
 
   useEffect(() => {
     if (!student) return
@@ -578,6 +436,11 @@ export function StudentDetailSidebar({ student, loading, onClose, onStudentDelet
     setDeleteError(null)
     const result = await deleteStudent(student.id)
     setIsDeleting(false)
+    notify(result, {
+      success: `Deleted · ${who}`,
+      error: `Couldn't delete · ${who}`,
+      retry: () => void handleDelete(),
+    })
     if (result.success) {
       setShowDeleteConfirm(false)
       if (onStudentDeleted) onStudentDeleted(student.id)
@@ -612,272 +475,112 @@ export function StudentDetailSidebar({ student, loading, onClose, onStudentDelet
   const hasHistoryFlags = !!student?.history_flags && student.history_flags !== 'no' && student.history_flags !== 'No' && student.history_flags !== 'false'
 
   const footer = (
-    <div className="flex items-center gap-3">
-      <button
-        onClick={() => setShowDeleteConfirm(true)}
-        style={{
-          padding: '6px 12px',
-          fontSize: 13,
-          fontWeight: 600,
-          backgroundColor: 'transparent',
-          border: '1px solid #FECACA',
-          color: '#DC2626',
-          borderRadius: 8,
-          cursor: 'pointer',
-          transition: 'background 0.15s',
-        }}
-        onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#FEF2F2')}
-        onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
-      >
-        Delete Student
-      </button>
-    </div>
+    <button
+      type="button"
+      onClick={() => { setDeleteError(null); setShowDeleteConfirm(true) }}
+      className={`${btnGhostSm} !text-[var(--sf-coral-deep)]`}
+    >
+      Delete Student
+    </button>
+  )
+
+  const panelBox = (tint: Tint, title: string, id: string, body: React.ReactNode) => (
+    <section id={id} className="mb-4 rounded-[24px] bg-white p-4 ring-1 ring-[var(--sf-ink)]/[0.06] sm:p-5">
+      <h3 className="mb-3 flex items-center gap-2 text-base font-extrabold">
+        <span className={`h-2.5 w-2.5 rounded-full ${TINT_PILL[tint]}`} aria-hidden="true" />
+        {title}
+      </h3>
+      {body}
+    </section>
   )
 
   return (
     <>
-      {showDeleteConfirm && createPortal(
-        <div
-          style={{ position: 'fixed', inset: 0, zIndex: 60, backgroundColor: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-          onClick={() => setShowDeleteConfirm(false)}
-        >
-          <div
-            style={{ backgroundColor: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: 16, padding: 24, width: 320 }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 style={{ fontSize: 15, fontWeight: 700, color: '#111827', marginBottom: 8 }}>Delete this student?</h2>
-            <p style={{ fontSize: 13, color: '#6B7280', marginBottom: 20, lineHeight: 1.5 }}>
-              This student will be hidden from the admin panel. The record is preserved and can be recovered from the database if needed.
-            </p>
-            {deleteError && <p style={{ fontSize: 12, color: '#DC2626', marginBottom: 12 }}>{deleteError}</p>}
-            <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end' }}>
-              <button
-                onClick={() => setShowDeleteConfirm(false)}
-                style={{ padding: '6px 14px', fontSize: 13, fontWeight: 500, backgroundColor: 'transparent', border: '1px solid #E5E7EB', color: '#374151', borderRadius: 8, cursor: 'pointer' }}
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleDelete}
-                disabled={isDeleting}
-                style={{ padding: '6px 14px', fontSize: 13, fontWeight: 600, backgroundColor: '#DC2626', border: 'none', color: 'white', borderRadius: 8, cursor: isDeleting ? 'not-allowed' : 'pointer', opacity: isDeleting ? 0.6 : 1 }}
-              >
-                {isDeleting ? 'Deleting…' : 'Confirm Delete'}
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
+      <AdminConfirm
+        open={showDeleteConfirm}
+        onClose={() => setShowDeleteConfirm(false)}
+        onConfirm={() => void handleDelete()}
+        title="Delete this student?"
+        body={
+          <>
+            This student will be hidden from the admin panel. The record is preserved and can be recovered from the database if needed.
+            {deleteError && (
+              <span role="alert" className="mt-3 block text-sm font-bold text-[var(--sf-coral-deep)]">{deleteError}</span>
+            )}
+          </>
+        }
+        confirmLabel="Confirm Delete"
+        busyLabel="Deleting…"
+        busy={isDeleting}
+      />
 
-      <DetailSidebar
+      <AdminSheet
         isOpen={!!student}
         onClose={onClose}
-        title=""
+        title={student?.child_legal_name ?? 'Unknown Student'}
+        icon="🧒"
         footer={footer}
       >
         {loading ? (
           <LoadingSkeleton />
         ) : student ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
-
+          <div>
             {/* Profile Header */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 16, paddingBottom: 20, marginBottom: 20, borderBottom: '1px solid #E2E8F0' }}>
-              <ProfileAvatar name={student.child_legal_name} imageUrl={student.profile_image_url} size={72} />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <h2 style={{ fontSize: 20, fontWeight: 700, color: '#0F172A', margin: 0, lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {student.child_legal_name ?? 'Unknown Student'}
-                </h2>
+            <div className="mb-4 flex items-center gap-4 rounded-[24px] bg-white p-4 ring-1 ring-[var(--sf-ink)]/[0.06] sm:p-5">
+              <PersonAvatar id={student.id} name={student.child_legal_name} src={student.profile_image_url} size="lg" />
+              <div className="min-w-0 flex-1">
+                <p className="sf-display truncate text-xl leading-tight">{student.child_legal_name ?? 'Unknown Student'}</p>
                 {student.child_grade && (
-                  <p style={{ fontSize: 13, color: '#4A6354', marginTop: 3, fontWeight: 500 }}>
-                    Grade {student.child_grade}
-                  </p>
+                  <p className="mt-0.5 text-sm font-extrabold text-[var(--sf-sage-deep)]">Grade {student.child_grade}</p>
                 )}
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
-                  {dob && (
-                    <span style={{ fontSize: 11, color: '#475569', backgroundColor: '#F1F5F9', border: '1px solid #E2E8F0', borderRadius: 6, padding: '2px 8px' }}>
-                      DOB {dob}
-                    </span>
-                  )}
-                  {student.parent_name && (
-                    <span style={{ fontSize: 11, color: '#475569', backgroundColor: '#F1F5F9', border: '1px solid #E2E8F0', borderRadius: 6, padding: '2px 8px' }}>
-                      {student.parent_name}
-                    </span>
-                  )}
-                </div>
+                {(dob || student.parent_name) && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {dob && (
+                      <span className="rounded-full bg-[var(--sf-cream)] px-2.5 py-0.5 text-xs font-bold text-[var(--sf-soft)]">DOB {dob}</span>
+                    )}
+                    {student.parent_name && (
+                      <span className="rounded-full bg-[var(--sf-cream)] px-2.5 py-0.5 text-xs font-bold text-[var(--sf-soft)]">{student.parent_name}</span>
+                    )}
+                  </div>
+                )}
+                {(hasAllergies || hasMedical || hasEmergencyMeds || needsAide || hasHistoryFlags) && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {hasAllergies && <Chip label="Allergies" color="amber" />}
+                    {hasMedical && <Chip label="Medical Conditions" color="red" />}
+                    {hasEmergencyMeds && <Chip label="Emergency Meds" color="orange" />}
+                    {needsAide && <Chip label="Needs Aide" color="blue" />}
+                    {hasHistoryFlags && <Chip label="History Flags" color="red" />}
+                  </div>
+                )}
               </div>
             </div>
-
-            {/* Health Flag Chips */}
-            {(hasAllergies || hasMedical || hasEmergencyMeds || needsAide || hasHistoryFlags) && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 20 }}>
-                {hasAllergies && <Chip label="Allergies" color="amber" />}
-                {hasMedical && <Chip label="Medical Conditions" color="red" />}
-                {hasEmergencyMeds && <Chip label="Emergency Meds" color="orange" />}
-                {needsAide && <Chip label="Needs Aide" color="blue" />}
-                {hasHistoryFlags && <Chip label="History Flags" color="red" />}
-              </div>
-            )}
 
             {/* Quick Access Buttons */}
-            <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
-              {/* Immunizations */}
-              <button
-                onClick={() => togglePanel('immunizations')}
-                style={{
-                  flex: 1,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  gap: 5,
-                  padding: '10px 6px',
-                  backgroundColor: activePanel === 'immunizations' ? '#F0F5F1' : '#F8FAFC',
-                  border: `1px solid ${activePanel === 'immunizations' ? '#4A6354' : '#E2E8F0'}`,
-                  borderRadius: 10,
-                  cursor: 'pointer',
-                  transition: 'all 0.15s',
-                  position: 'relative',
-                }}
-              >
-                <ShieldCheck size={18} color={activePanel === 'immunizations' ? '#4A6354' : '#64748B'} />
-                <span style={{ fontSize: 10, fontWeight: 600, color: activePanel === 'immunizations' ? '#4A6354' : '#64748B', textAlign: 'center', lineHeight: 1.2 }}>
-                  Immunizations
-                </span>
-                {immunizationCount != null && immunizationCount > 0 && (
-                  <span style={{ position: 'absolute', top: 5, right: 5, backgroundColor: '#4A6354', color: '#FFFFFF', fontSize: 9, fontWeight: 700, borderRadius: 999, width: 14, height: 14, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    {immunizationCount}
-                  </span>
-                )}
-                {activePanel === 'immunizations' ? <ChevronUp size={10} color="#4A6354" /> : <ChevronDown size={10} color="#94A3B8" />}
-              </button>
-
-              {/* Health Info Forms */}
-              <button
-                onClick={() => togglePanel('healthForms')}
-                style={{
-                  flex: 1,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  gap: 5,
-                  padding: '10px 6px',
-                  backgroundColor: activePanel === 'healthForms' ? '#F0F5F1' : '#F8FAFC',
-                  border: `1px solid ${activePanel === 'healthForms' ? '#4A6354' : '#E2E8F0'}`,
-                  borderRadius: 10,
-                  cursor: 'pointer',
-                  transition: 'all 0.15s',
-                  position: 'relative',
-                }}
-              >
-                <ShieldCheck size={18} color={activePanel === 'healthForms' ? '#4A6354' : '#64748B'} />
-                <span style={{ fontSize: 10, fontWeight: 600, color: activePanel === 'healthForms' ? '#4A6354' : '#64748B', textAlign: 'center', lineHeight: 1.2 }}>
-                  Health Forms
-                </span>
-                {activePanel === 'healthForms' ? <ChevronUp size={10} color="#4A6354" /> : <ChevronDown size={10} color="#94A3B8" />}
-              </button>
-
-              {/* Medications */}
-              <button
-                onClick={() => togglePanel('medications')}
-                style={{
-                  flex: 1,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  gap: 5,
-                  padding: '10px 6px',
-                  backgroundColor: activePanel === 'medications' ? '#FFF7ED' : '#F8FAFC',
-                  border: `1px solid ${activePanel === 'medications' ? '#FED7AA' : '#E2E8F0'}`,
-                  borderRadius: 10,
-                  cursor: 'pointer',
-                  transition: 'all 0.15s',
-                  position: 'relative',
-                }}
-              >
-                <Pill size={18} color={activePanel === 'medications' ? '#EA580C' : '#64748B'} />
-                <span style={{ fontSize: 10, fontWeight: 600, color: activePanel === 'medications' ? '#EA580C' : '#64748B', textAlign: 'center', lineHeight: 1.2 }}>
-                  Medications
-                </span>
-                {medications.length > 0 && (
-                  <span style={{ position: 'absolute', top: 5, right: 5, backgroundColor: '#EA580C', color: '#FFFFFF', fontSize: 9, fontWeight: 700, borderRadius: 999, width: 14, height: 14, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    {medications.length}
-                  </span>
-                )}
-                {activePanel === 'medications' ? <ChevronUp size={10} color="#EA580C" /> : <ChevronDown size={10} color="#94A3B8" />}
-              </button>
-
-              {/* Authorized Pickup */}
-              <button
-                onClick={() => togglePanel('pickup')}
-                style={{
-                  flex: 1,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  gap: 5,
-                  padding: '10px 6px',
-                  backgroundColor: activePanel === 'pickup' ? '#EFF6FF' : '#F8FAFC',
-                  border: `1px solid ${activePanel === 'pickup' ? '#BFDBFE' : '#E2E8F0'}`,
-                  borderRadius: 10,
-                  cursor: 'pointer',
-                  transition: 'all 0.15s',
-                  position: 'relative',
-                }}
-              >
-                <Users size={18} color={activePanel === 'pickup' ? '#2563EB' : '#64748B'} />
-                <span style={{ fontSize: 10, fontWeight: 600, color: activePanel === 'pickup' ? '#2563EB' : '#64748B', textAlign: 'center', lineHeight: 1.2 }}>
-                  Auth. Pickup
-                </span>
-                {pickupPersons.length > 0 && (
-                  <span style={{ position: 'absolute', top: 5, right: 5, backgroundColor: '#2563EB', color: '#FFFFFF', fontSize: 9, fontWeight: 700, borderRadius: 999, width: 14, height: 14, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    {pickupPersons.length}
-                  </span>
-                )}
-                {activePanel === 'pickup' ? <ChevronUp size={10} color="#2563EB" /> : <ChevronDown size={10} color="#94A3B8" />}
-              </button>
+            <div className="mb-4 grid grid-cols-2 gap-2 min-[420px]:grid-cols-4">
+              <PanelToggle label="Immunizations" icon={<ShieldCheck className="h-5 w-5" />} tint="mint" count={immunizationCount ?? undefined} open={activePanel === 'immunizations'} onClick={() => togglePanel('immunizations')} controls="student-panel-immunizations" />
+              <PanelToggle label="Health Forms" icon={<FileText className="h-5 w-5" />} tint="mint" open={activePanel === 'healthForms'} onClick={() => togglePanel('healthForms')} controls="student-panel-health" />
+              <PanelToggle label="Medications" icon={<Pill className="h-5 w-5" />} tint="peach" count={medications.length} open={activePanel === 'medications'} onClick={() => togglePanel('medications')} controls="student-panel-meds" />
+              <PanelToggle label="Auth. Pickup" icon={<Users className="h-5 w-5" />} tint="sky" count={pickupPersons.length} open={activePanel === 'pickup'} onClick={() => togglePanel('pickup')} controls="student-panel-pickup" />
             </div>
 
-            {/* Enrollment loading indicator */}
             {enrollmentLoading && (
-              <p style={{ fontSize: 11, color: '#94A3B8', textAlign: 'center', marginBottom: 12 }}>Loading records…</p>
+              <p className="mb-3 text-center text-xs font-bold text-[var(--sf-soft)]" role="status">Loading records…</p>
             )}
 
-            {/* Inline Panel: Immunizations */}
-            {activePanel === 'immunizations' && (
-              <div style={{ backgroundColor: '#F0F5F1', border: '1px solid #C6D9C8', borderRadius: 10, padding: '12px 14px', marginBottom: 20 }}>
-                <p style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#4A6354', marginBottom: 10 }}>
-                  Immunization Records
-                </p>
-                <ImmunizationPanel key={student.id} student={student} />
-              </div>
-            )}
+            {activePanel === 'immunizations' &&
+              panelBox('mint', 'Immunization Records', 'student-panel-immunizations', <ImmunizationPanel key={student.id} student={student} />)}
 
-            {/* Inline Panel: Health Info Forms */}
-            {activePanel === 'healthForms' && (
-              <div style={{ backgroundColor: '#F0F5F1', border: '1px solid #C6D9C8', borderRadius: 10, padding: '12px 14px', marginBottom: 20 }}>
-                <p style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#4A6354', marginBottom: 10 }}>
-                  Health Information Forms
-                </p>
-                <HealthInfoFormsPanel key={student.id} student={student} />
-              </div>
-            )}
+            {activePanel === 'healthForms' &&
+              panelBox('mint', 'Health Information Forms', 'student-panel-health', <HealthInfoFormsPanel key={student.id} student={student} />)}
 
-            {/* Inline Panel: Medications */}
-            {activePanel === 'medications' && (
-              <div style={{ backgroundColor: '#FFF7ED', border: '1px solid #FED7AA', borderRadius: 10, padding: '12px 14px', marginBottom: 20 }}>
-                <p style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#EA580C', marginBottom: 10 }}>
-                  Medication Plan
-                </p>
-                <MedicationsPanel medications={medications} plan={medicationPlan} />
-              </div>
-            )}
+            {activePanel === 'medications' &&
+              panelBox('peach', 'Medication Plan', 'student-panel-meds', <MedicationsPanel medications={medications} plan={medicationPlan} />)}
 
-            {/* Inline Panel: Authorized Pickup */}
-            {activePanel === 'pickup' && (
-              <div style={{ backgroundColor: '#EFF6FF', border: '1px solid #BFDBFE', borderRadius: 10, padding: '12px 14px', marginBottom: 20 }}>
-                <p style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#2563EB', marginBottom: 10 }}>
-                  Authorized Pickup Persons
-                </p>
+            {activePanel === 'pickup' &&
+              panelBox(
+                'sky',
+                'Authorized Pickup Persons',
+                'student-panel-pickup',
                 <AdminAuthorizedPickupEditor
                   key={`${student.id}-${pickupReloadKey}`}
                   parentId={student.parent_id}
@@ -886,111 +589,51 @@ export function StudentDetailSidebar({ student, loading, onClose, onStudentDelet
                   dateOfRequest={pickupDateOfRequest}
                   effectiveUntil={pickupEffectiveUntil}
                   onSaved={reloadPickupData}
-                />
-              </div>
-            )}
-
-            {/* Student Info */}
-            <InfoCard title="Student Info">
-              <InfoRow label="Full Name" value={student.child_legal_name} />
-              <InfoRow label="Grade" value={student.child_grade} />
-              <InfoRow label="Date of Birth" value={dob} />
-              <InfoRow label="Parent / Guardian" value={student.parent_name} />
-              {student.special_interests && (
-                <div style={{ marginBottom: 2 }}>
-                  <span style={{ fontSize: 11, color: '#94A3B8', display: 'block', marginBottom: 3 }}>Special Interests</span>
-                  <p style={{ fontSize: 13, color: '#1E293B', lineHeight: 1.6, margin: 0 }}>{student.special_interests}</p>
-                </div>
+                  studentName={student.child_legal_name}
+                />,
               )}
-            </InfoCard>
 
-            {/* Medical */}
+            <SheetSection title="Student Info">
+              <SheetField label="Full Name" value={student.child_legal_name} />
+              <SheetField label="Grade" value={student.child_grade} />
+              <SheetField label="Date of Birth" value={dob} />
+              <SheetField label="Parent / Guardian" value={student.parent_name} />
+              <SheetField label="Special Interests" value={student.special_interests} />
+            </SheetSection>
+
             {(student.has_medical_conditions || student.has_allergies || student.has_emergency_medications) && (
-              <InfoCard title="Medical">
-                <InfoRow label="Has Medical Conditions" value={student.has_medical_conditions} />
-                {student.medical_conditions_description && (
-                  <div style={{ marginBottom: 8 }}>
-                    <span style={{ fontSize: 11, color: '#94A3B8', display: 'block', marginBottom: 3 }}>Medical Details</span>
-                    <p style={{ fontSize: 13, color: '#1E293B', lineHeight: 1.6, margin: 0 }}>{student.medical_conditions_description}</p>
-                  </div>
-                )}
-                <InfoRow label="Has Allergies" value={student.has_allergies} />
-                {student.allergies_description && (
-                  <div style={{ marginBottom: 8 }}>
-                    <span style={{ fontSize: 11, color: '#94A3B8', display: 'block', marginBottom: 3 }}>Allergy Details</span>
-                    <p style={{ fontSize: 13, color: '#1E293B', lineHeight: 1.6, margin: 0 }}>{student.allergies_description}</p>
-                  </div>
-                )}
-                <InfoRow label="Has Emergency Medications" value={student.has_emergency_medications} />
-                {student.emergency_medications_description && (
-                  <div style={{ marginBottom: 2 }}>
-                    <span style={{ fontSize: 11, color: '#94A3B8', display: 'block', marginBottom: 3 }}>Emergency Medication Details</span>
-                    <p style={{ fontSize: 13, color: '#1E293B', lineHeight: 1.6, margin: 0 }}>{student.emergency_medications_description}</p>
-                  </div>
-                )}
-              </InfoCard>
+              <SheetSection title="Medical">
+                <SheetField label="Has Medical Conditions" value={student.has_medical_conditions} />
+                <SheetField label="Medical Details" value={student.medical_conditions_description} />
+                <SheetField label="Has Allergies" value={student.has_allergies} />
+                <SheetField label="Allergy Details" value={student.allergies_description} />
+                <SheetField label="Has Emergency Medications" value={student.has_emergency_medications} />
+                <SheetField label="Emergency Medication Details" value={student.emergency_medications_description} />
+              </SheetSection>
             )}
 
-            {/* Support Needs */}
             {(student.needs_aide || student.history_flags) && (
-              <InfoCard title="Support Needs">
-                <InfoRow label="Needs Aide" value={student.needs_aide} />
-                {student.needs_aide_description && (
-                  <div style={{ marginBottom: 8 }}>
-                    <span style={{ fontSize: 11, color: '#94A3B8', display: 'block', marginBottom: 3 }}>Aide Details</span>
-                    <p style={{ fontSize: 13, color: '#1E293B', lineHeight: 1.6, margin: 0 }}>{student.needs_aide_description}</p>
-                  </div>
-                )}
-                <InfoRow label="History Flags" value={student.history_flags} />
-                {student.history_explanation && (
-                  <div style={{ marginBottom: 2 }}>
-                    <span style={{ fontSize: 11, color: '#94A3B8', display: 'block', marginBottom: 3 }}>History Explanation</span>
-                    <p style={{ fontSize: 13, color: '#1E293B', lineHeight: 1.6, margin: 0 }}>{student.history_explanation}</p>
-                  </div>
-                )}
-              </InfoCard>
+              <SheetSection title="Support Needs">
+                <SheetField label="Needs Aide" value={student.needs_aide} />
+                <SheetField label="Aide Details" value={student.needs_aide_description} />
+                <SheetField label="History Flags" value={student.history_flags} />
+                <SheetField label="History Explanation" value={student.history_explanation} />
+              </SheetSection>
             )}
 
-            {/* Learning Profile */}
             {(student.learning_style || student.strengths_interests || student.current_challenges || student.dysregulation_response || student.regulation_strategies || student.activities_to_avoid) && (
-              <InfoCard title="Learning Profile">
-                <InfoRow label="Learning Style" value={student.learning_style} />
-                {student.strengths_interests && (
-                  <div style={{ marginBottom: 8 }}>
-                    <span style={{ fontSize: 11, color: '#94A3B8', display: 'block', marginBottom: 3 }}>Strengths & Interests</span>
-                    <p style={{ fontSize: 13, color: '#1E293B', lineHeight: 1.6, margin: 0 }}>{student.strengths_interests}</p>
-                  </div>
-                )}
-                {student.current_challenges && (
-                  <div style={{ marginBottom: 8 }}>
-                    <span style={{ fontSize: 11, color: '#94A3B8', display: 'block', marginBottom: 3 }}>Current Challenges</span>
-                    <p style={{ fontSize: 13, color: '#1E293B', lineHeight: 1.6, margin: 0 }}>{student.current_challenges}</p>
-                  </div>
-                )}
-                {student.dysregulation_response && (
-                  <div style={{ marginBottom: 8 }}>
-                    <span style={{ fontSize: 11, color: '#94A3B8', display: 'block', marginBottom: 3 }}>Dysregulation Response</span>
-                    <p style={{ fontSize: 13, color: '#1E293B', lineHeight: 1.6, margin: 0 }}>{student.dysregulation_response}</p>
-                  </div>
-                )}
-                {student.regulation_strategies && (
-                  <div style={{ marginBottom: 8 }}>
-                    <span style={{ fontSize: 11, color: '#94A3B8', display: 'block', marginBottom: 3 }}>Regulation Strategies</span>
-                    <p style={{ fontSize: 13, color: '#1E293B', lineHeight: 1.6, margin: 0 }}>{student.regulation_strategies}</p>
-                  </div>
-                )}
-                {student.activities_to_avoid && (
-                  <div style={{ marginBottom: 2 }}>
-                    <span style={{ fontSize: 11, color: '#94A3B8', display: 'block', marginBottom: 3 }}>Activities to Avoid</span>
-                    <p style={{ fontSize: 13, color: '#1E293B', lineHeight: 1.6, margin: 0 }}>{student.activities_to_avoid}</p>
-                  </div>
-                )}
-              </InfoCard>
+              <SheetSection title="Learning Profile">
+                <SheetField label="Learning Style" value={student.learning_style} />
+                <SheetField label="Strengths & Interests" value={student.strengths_interests} />
+                <SheetField label="Current Challenges" value={student.current_challenges} />
+                <SheetField label="Dysregulation Response" value={student.dysregulation_response} />
+                <SheetField label="Regulation Strategies" value={student.regulation_strategies} />
+                <SheetField label="Activities to Avoid" value={student.activities_to_avoid} />
+              </SheetSection>
             )}
-
           </div>
         ) : null}
-      </DetailSidebar>
+      </AdminSheet>
     </>
   )
 }

@@ -1,78 +1,100 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { cssColors as colors, radius, cssShadows as shadows } from "../design-system";
+import { DataTable, type DataColumn } from "../_garden/table";
+import { FilterBar, FilterChips, SearchField, StatTiles } from "../_garden/filters";
+import { PHOTO_CONSENT_TINT, StatusPill, tintFor } from "../_garden/status";
+import { PersonAvatar } from "../_garden/avatar";
+import { EmptyState } from "@/app/parent/_garden/states";
 import type { PhotoConsentRow } from "./page";
 
 type FilterKey = "ALL" | "FULL" | "LIMITED" | "NO" | "PENDING";
 
-const BADGE_STYLES: Record<string, { bg: string; color: string; label: string }> = {
-  FULL:    { bg: "rgba(34,197,94,0.15)",  color: "#22C55E", label: "Full" },
-  LIMITED: { bg: "rgba(245,158,11,0.15)", color: "#F59E0B", label: "Limited" },
-  NO:      { bg: "rgba(239,68,68,0.15)",  color: "#EF4444", label: "No Consent" },
-  PENDING: { bg: "rgba(82,82,82,0.2)",    color: colors.textTertiary, label: "Not Submitted" },
+const CONSENT_LABELS: Record<string, string> = {
+  FULL: "Full",
+  LIMITED: "Limited",
+  NO: "No Consent",
+  PENDING: "Not Submitted",
 };
 
 function ConsentBadge({ level }: { level: string | null }) {
-  const key = level ?? "PENDING";
-  const style = BADGE_STYLES[key] ?? BADGE_STYLES.PENDING;
+  const key = level && CONSENT_LABELS[level] ? level : "PENDING";
   return (
-    <span
-      className="inline-flex items-center font-medium rounded-full"
-      style={{
-        backgroundColor: style.bg,
-        color: style.color,
-        fontSize: "11px",
-        padding: "3px 10px",
-        whiteSpace: "nowrap",
-      }}
-    >
-      {style.label}
+    <StatusPill tint={tintFor(PHOTO_CONSENT_TINT, key, "lav")} size="xs" className="whitespace-nowrap">
+      {CONSENT_LABELS[key]}
+    </StatusPill>
+  );
+}
+
+const FILTER_TABS: { key: FilterKey; label: string }[] = [
+  { key: "ALL",     label: "All" },
+  { key: "FULL",    label: "Full" },
+  { key: "LIMITED", label: "Limited" },
+  { key: "NO",      label: "No Consent" },
+  { key: "PENDING", label: "Not Submitted" },
+];
+
+function formatSubmitted(iso: string | null) {
+  return iso
+    ? new Date(iso).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      })
+    : "—";
+}
+
+const COLUMNS: DataColumn<PhotoConsentRow>[] = [
+  {
+    key: "student",
+    label: "Student",
+    width: "28%",
+    render: (row) => (
+      <span className="flex min-w-0 items-center gap-2.5">
+        <PersonAvatar id={row.student_id} name={row.student_name} />
+        <span className="truncate font-extrabold">{row.student_name}</span>
+      </span>
+    ),
+  },
+  {
+    key: "parent",
+    label: "Parent",
+    render: (row) => (
+      <span className="block min-w-0">
+        <span className="block truncate font-semibold">{row.parent_name ?? "—"}</span>
+        {row.parent_email && (
+          <span className="block truncate text-xs font-semibold text-[var(--sf-soft)]">{row.parent_email}</span>
+        )}
+      </span>
+    ),
+  },
+  { key: "consent", label: "Consent Level", width: "18%", render: (row) => <ConsentBadge level={row.consent_level} /> },
+  {
+    key: "submitted",
+    label: "Submitted",
+    width: "16%",
+    render: (row) => <span className="text-[13px] font-semibold text-[var(--sf-soft)]">{formatSubmitted(row.created_at)}</span>,
+  },
+];
+
+function ConsentCard({ row }: { row: PhotoConsentRow }) {
+  return (
+    <span className="flex min-w-0 items-center gap-3">
+      <PersonAvatar id={row.student_id} name={row.student_name} size="md" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[15px] font-extrabold">{row.student_name}</span>
+        <span className="block truncate text-sm font-semibold text-[var(--sf-soft)]">
+          {row.parent_name ?? "—"}
+          {row.parent_email ? ` · ${row.parent_email}` : ""}
+        </span>
+        <span className="mt-1.5 flex flex-wrap items-center gap-2 text-xs font-bold text-[var(--sf-soft)]">
+          <ConsentBadge level={row.consent_level} />
+          {row.created_at ? <span>{formatSubmitted(row.created_at)}</span> : null}
+        </span>
+      </span>
     </span>
   );
 }
-
-function StatCard({
-  label,
-  value,
-  color,
-  active,
-  onClick,
-}: {
-  label: string;
-  value: number;
-  color: string;
-  active: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className="rounded-xl p-4 flex flex-col gap-1 text-left w-full transition-all duration-150"
-      style={{
-        backgroundColor: active ? colors.surface : colors.elevated,
-        border: `1px solid ${active ? color : colors.border}`,
-        boxShadow: active ? `0 0 0 1px ${color}33` : shadows.soft,
-        cursor: "pointer",
-      }}
-    >
-      <span className="text-2xl font-bold" style={{ color }}>
-        {value}
-      </span>
-      <span className="text-xs" style={{ color: active ? color : colors.textTertiary }}>
-        {label}
-      </span>
-    </button>
-  );
-}
-
-const FILTER_TABS: { key: FilterKey; label: string; color: string }[] = [
-  { key: "ALL",     label: "All",           color: colors.textSecondary },
-  { key: "FULL",    label: "Full",          color: "#22C55E" },
-  { key: "LIMITED", label: "Limited",       color: "#F59E0B" },
-  { key: "NO",      label: "No Consent",    color: "#EF4444" },
-  { key: "PENDING", label: "Not Submitted", color: colors.textTertiary },
-];
 
 export function PhotoPermissionsClient({
   rows,
@@ -133,158 +155,57 @@ export function PhotoPermissionsClient({
     return result;
   }, [sorted, activeFilter, search]);
 
+  const toggleFilter = (key: Exclude<FilterKey, "ALL">) => setActiveFilter((f) => (f === key ? "ALL" : key));
+
   return (
-    <div className="space-y-5">
+    <div className="flex flex-col gap-5">
       {/* Stat cards — clickable filters */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <StatCard
-          label="Full Consent"
-          value={fullCount}
-          color="#22C55E"
-          active={activeFilter === "FULL"}
-          onClick={() => setActiveFilter((f) => f === "FULL" ? "ALL" : "FULL")}
-        />
-        <StatCard
-          label="Limited Consent"
-          value={limitedCount}
-          color="#F59E0B"
-          active={activeFilter === "LIMITED"}
-          onClick={() => setActiveFilter((f) => f === "LIMITED" ? "ALL" : "LIMITED")}
-        />
-        <StatCard
-          label="No Consent"
-          value={noCount}
-          color="#EF4444"
-          active={activeFilter === "NO"}
-          onClick={() => setActiveFilter((f) => f === "NO" ? "ALL" : "NO")}
-        />
-        <StatCard
-          label="Not Submitted"
-          value={pendingCount}
-          color={colors.textTertiary}
-          active={activeFilter === "PENDING"}
-          onClick={() => setActiveFilter((f) => f === "PENDING" ? "ALL" : "PENDING")}
-        />
-      </div>
+      <StatTiles
+        label="Filter by consent"
+        active={activeFilter === "ALL" ? null : activeFilter}
+        onSelect={toggleFilter}
+        tiles={[
+          { value: "FULL", label: "Full Consent", count: fullCount, tint: "mint" },
+          { value: "LIMITED", label: "Limited Consent", count: limitedCount, tint: "butter" },
+          { value: "NO", label: "No Consent", count: noCount, tint: "coral" },
+          { value: "PENDING", label: "Not Submitted", count: pendingCount, tint: "lav" },
+        ]}
+      />
 
-      {/* Filter tabs + search row */}
-      <div className="flex flex-wrap items-center gap-3">
-        <div
-          className="flex items-center gap-1 rounded-lg p-1"
-          style={{ backgroundColor: colors.elevated, border: `1px solid ${colors.border}` }}
-        >
-          {FILTER_TABS.map((tab) => {
-            const isActive = activeFilter === tab.key;
-            return (
-              <button
-                key={tab.key}
-                onClick={() => setActiveFilter(tab.key)}
-                className="flex items-center gap-1.5 rounded-md text-xs font-medium transition-all duration-150"
-                style={{
-                  padding: "5px 10px",
-                  backgroundColor: isActive ? colors.surface : "transparent",
-                  color: isActive ? tab.color : colors.textTertiary,
-                  border: isActive ? `1px solid ${colors.border}` : "1px solid transparent",
-                  boxShadow: isActive ? shadows.soft : "none",
-                }}
-              >
-                {tab.label}
-                <span
-                  className="rounded-full font-semibold"
-                  style={{
-                    fontSize: "10px",
-                    padding: "1px 5px",
-                    backgroundColor: isActive ? `${tab.color}22` : colors.elevated,
-                    color: isActive ? tab.color : colors.textQuaternary,
-                  }}
-                >
-                  {COUNTS[tab.key]}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        <input
-          type="text"
-          placeholder="Search student or parent..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="flex-1 sm:flex-none sm:w-64 text-sm outline-none rounded-lg px-3 py-2"
-          style={{
-            backgroundColor: colors.elevated,
-            border: `1px solid ${colors.border}`,
-            color: colors.textPrimary,
-          }}
-        />
-      </div>
-
-      {/* Table */}
-      <div
-        className="rounded-xl overflow-hidden"
-        style={{
-          border: `1px solid ${colors.border}`,
-          boxShadow: shadows.soft,
-        }}
+      <FilterBar
+        search={
+          <SearchField value={search} onChange={setSearch} placeholder="Search student or parent..." label="Search students" />
+        }
+        activeCount={activeFilter === "ALL" ? 0 : 1}
+        resultCount={filtered.length}
+        resultNoun={filtered.length === 1 ? "student" : "students"}
+        onClear={() => setActiveFilter("ALL")}
       >
-        <table className="w-full text-sm">
-          <thead>
-            <tr style={{ borderBottom: `1px solid ${colors.border}`, backgroundColor: colors.elevated }}>
-              {["Student", "Parent", "Consent Level", "Submitted"].map((h) => (
-                <th
-                  key={h}
-                  className="text-left px-4 py-3 font-medium"
-                  style={{ color: colors.textTertiary, fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.05em" }}
-                >
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.length === 0 && (
-              <tr>
-                <td colSpan={4} className="px-4 py-8 text-center text-sm" style={{ color: colors.textTertiary }}>
-                  No results
-                </td>
-              </tr>
-            )}
-            {filtered.map((row, i) => (
-              <tr
-                key={row.student_id}
-                style={{
-                  borderBottom: i < filtered.length - 1 ? `1px solid ${colors.border}` : "none",
-                  backgroundColor: colors.surface,
-                }}
-              >
-                <td className="px-4 py-3 font-medium" style={{ color: colors.textPrimary }}>
-                  {row.student_name}
-                </td>
-                <td className="px-4 py-3" style={{ color: colors.textSecondary }}>
-                  <div>{row.parent_name ?? "—"}</div>
-                  {row.parent_email && (
-                    <div className="text-xs" style={{ color: colors.textTertiary }}>
-                      {row.parent_email}
-                    </div>
-                  )}
-                </td>
-                <td className="px-4 py-3">
-                  <ConsentBadge level={row.consent_level} />
-                </td>
-                <td className="px-4 py-3 text-xs" style={{ color: colors.textTertiary }}>
-                  {row.created_at
-                    ? new Date(row.created_at).toLocaleDateString("en-US", {
-                        month: "short",
-                        day: "numeric",
-                        year: "numeric",
-                      })
-                    : "—"}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+        <FilterChips
+          label="Consent"
+          options={FILTER_TABS.map((tab) => ({
+            value: tab.key,
+            label: tab.label,
+            count: COUNTS[tab.key],
+            tint: tab.key === "ALL" ? undefined : tintFor(PHOTO_CONSENT_TINT, tab.key, "lav"),
+          }))}
+          isActive={(v) => activeFilter === v}
+          onToggle={(v) => setActiveFilter(v)}
+        />
+      </FilterBar>
+
+      {filtered.length === 0 ? (
+        <EmptyState emoji="📷" title="No results" />
+      ) : (
+        <DataTable
+          caption="Photo release consent by student"
+          columns={COLUMNS}
+          rows={filtered}
+          rowKey={(row) => row.student_id}
+          rowLabel={(row) => row.student_name}
+          renderCard={(row) => <ConsentCard row={row} />}
+        />
+      )}
     </div>
   );
 }

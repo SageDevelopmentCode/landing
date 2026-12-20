@@ -1,86 +1,46 @@
 'use client'
 
-import { cssColors as colors, radius, cssShadows as shadows } from '../design-system'
-import { Table, TableRow, TableCell } from '../components/Table'
+import { DataTable, type DataColumn } from '../_garden/table'
+import { MarketingEmpty, RsvpStatusPill, formatDateTime as formatDate } from './marketingParts'
 import type { MeetMissJoyRsvp } from './page'
 
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
-}
+const columns: DataColumn<MeetMissJoyRsvp>[] = [
+  { key: 'submitted', label: 'Submitted', width: '11rem', render: (r) => <span className="whitespace-nowrap text-[var(--sf-soft)]">{formatDate(r.created_at)}</span> },
+  { key: 'parent', label: 'Parent Name', render: (r) => <span className="block max-w-[160px] truncate font-extrabold">{r.parent_name}</span> },
+  { key: 'email', label: 'Email', render: (r) => <span className="block max-w-[200px] truncate text-[var(--sf-soft)]">{r.email}</span> },
+  { key: 'phone', label: 'Phone', width: '8.5rem', render: (r) => <span className="whitespace-nowrap">{r.phone ?? '—'}</span> },
+  { key: 'child', label: 'Child', render: (r) => <span className="block max-w-[140px] truncate">{r.child_name}</span> },
+  { key: 'age', label: 'Age', width: '4rem', render: (r) => <span className="tabular-nums">{r.child_age}</span> },
+  { key: 'adults', label: 'Adults', width: '5rem', render: (r) => r.adults_attending },
+  { key: 'status', label: 'Status', width: '6.5rem', render: (r) => <RsvpStatusPill status={r.status} /> },
+]
 
 export function MeetMissJoyRSVPsView({ rsvps }: { rsvps: MeetMissJoyRsvp[] }) {
   if (rsvps.length === 0) {
-    return (
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          minHeight: '240px',
-          backgroundColor: 'white',
-          borderRadius: radius.lg,
-          boxShadow: shadows.soft,
-          border: `1px solid ${colors.border}`,
-          padding: '32px',
-          textAlign: 'center',
-        }}
-      >
-        <p style={{ fontSize: '14px', color: colors.textSecondary }}>
-          No RSVPs yet.
-        </p>
-      </div>
-    )
+    return <MarketingEmpty>No RSVPs yet.</MarketingEmpty>
   }
 
   return (
-    <Table headers={['Submitted', 'Parent Name', 'Email', 'Phone', 'Child', 'Age', 'Adults', 'Status']}>
-      {rsvps.map((rsvp) => (
-        <TableRow key={rsvp.id}>
-          <TableCell className="whitespace-nowrap text-gray-400 text-xs">
-            {formatDate(rsvp.created_at)}
-          </TableCell>
-          <TableCell className="font-medium max-w-[140px] truncate">
-            {rsvp.parent_name}
-          </TableCell>
-          <TableCell className="max-w-[180px] truncate text-gray-500 text-xs">
-            {rsvp.email}
-          </TableCell>
-          <TableCell className="whitespace-nowrap text-gray-400 text-xs">
-            {rsvp.phone ?? '—'}
-          </TableCell>
-          <TableCell className="max-w-[120px] truncate">
-            {rsvp.child_name}
-          </TableCell>
-          <TableCell className="text-center">
-            {rsvp.child_age}
-          </TableCell>
-          <TableCell className="text-center">
-            {rsvp.adults_attending}
-          </TableCell>
-          <TableCell>
-            <span
-              style={{
-                display: 'inline-block',
-                padding: '2px 10px',
-                borderRadius: '999px',
-                fontSize: '11px',
-                fontWeight: 600,
-                backgroundColor: rsvp.status === 'pending' ? '#fef9c3' : '#dcfce7',
-                color: rsvp.status === 'pending' ? '#854d0e' : '#166534',
-              }}
-            >
-              {rsvp.status}
-            </span>
-          </TableCell>
-        </TableRow>
-      ))}
-    </Table>
+    <DataTable
+      caption="Meet Miss Joy RSVPs"
+      columns={columns}
+      rows={rsvps}
+      rowKey={(r) => r.id}
+      rowLabel={(r) => r.parent_name}
+      cardsBelow="lg"
+      renderCard={(r) => (
+        <div className="flex flex-col gap-1.5">
+          <div className="flex items-start justify-between gap-2">
+            <p className="min-w-0 truncate text-[15px] font-extrabold">{r.parent_name}</p>
+            <RsvpStatusPill status={r.status} />
+          </div>
+          <p className="truncate text-sm text-[var(--sf-soft)]">{r.email}{r.phone ? ` · ${r.phone}` : ''}</p>
+          <p className="text-sm font-semibold">
+            {r.child_name} · Age {r.child_age} · Adults {r.adults_attending}
+          </p>
+          <p className="text-xs font-semibold text-[var(--sf-soft)]">{formatDate(r.created_at)}</p>
+        </div>
+      )}
+    />
   )
 }

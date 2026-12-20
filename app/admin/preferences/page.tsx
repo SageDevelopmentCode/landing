@@ -7,6 +7,7 @@ import {
 } from './loadFamilyPreferenceData'
 import { FamilyPickerClient } from './FamilyPickerClient'
 import { FamilyPreferencesClient } from './FamilyPreferencesClient'
+import { AdminPage, AdminPageHeader } from '../_garden/AdminPage'
 
 export default async function PreferencesPage({
   searchParams,
@@ -19,17 +20,17 @@ export default async function PreferencesPage({
     const families = await loadEnrolledFamilies()
 
     return (
-      <div className="space-y-6 pt-6">
-        <div>
-          <h1 className="text-xl font-semibold" style={{ color: 'var(--admin-text-primary)' }}>
-            Family Preferences
-          </h1>
-          <p className="text-sm mt-1" style={{ color: 'var(--admin-text-tertiary)' }}>
-            {families.length} enrolled famil{families.length !== 1 ? 'ies' : 'y'} · Select a family to edit preferences
-          </p>
-        </div>
+      <AdminPage width="wide">
+        <AdminPageHeader
+          title="Family Preferences"
+          subtitle={
+            <>
+              {families.length} enrolled famil{families.length !== 1 ? 'ies' : 'y'} · Select a family to edit preferences
+            </>
+          }
+        />
         <FamilyPickerClient families={families} />
-      </div>
+      </AdminPage>
     )
   }
 
@@ -50,7 +51,7 @@ export default async function PreferencesPage({
   if (!parentUser) notFound()
 
   return (
-    <div className="space-y-6 pt-6">
+    <AdminPage>
       <FamilyPreferencesClient
         effectiveParentId={effectiveParentId}
         parentName={parentUser.full_name}
@@ -59,6 +60,6 @@ export default async function PreferencesPage({
         ownerName={ownerName}
         data={data}
       />
-    </div>
+    </AdminPage>
   )
 }

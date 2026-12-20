@@ -1,8 +1,10 @@
 'use client'
 
 import { ExternalLink } from 'lucide-react'
-import { DetailSidebar } from './DetailSidebar'
-import { SidebarField, SidebarSection } from '../../components/SidebarPrimitives'
+import AdminSheet from '../_garden/AdminSheet'
+import { SheetField, SheetSection } from '../_garden/sheetParts'
+import { StatusPill } from '../_garden/status'
+import { linkSoft } from '@/app/parent/_garden/ui'
 
 export type MercuryTransaction = {
   id: string
@@ -44,7 +46,6 @@ export function MercuryDetailSidebar({ transaction, onClose }: MercuryDetailSide
     style: 'currency',
     currency: 'USD',
   }).format(transaction.amount)}`
-  const amountColor = isCredit ? '#4A7C59' : '#A55858'
 
   const last4 = transaction.accountNumber
     ? transaction.accountNumber.slice(-4)
@@ -57,62 +58,81 @@ export function MercuryDetailSidebar({ transaction, onClose }: MercuryDetailSide
     : []
 
   return (
-    <DetailSidebar
+    <AdminSheet
       isOpen={!!transaction}
       onClose={onClose}
       title="Mercury Transaction"
+      icon="🏦"
+      note={`${amountDisplay} · ${transaction.accountName}`}
     >
-      <SidebarSection title="Transaction">
+      <SheetSection title="Transaction">
         <div className="flex flex-col gap-0.5">
-          <span className="text-xs text-gray-400 font-body">Amount</span>
-          <span className="text-sm font-semibold font-body" style={{ color: amountColor }}>
+          <span className="text-xs font-bold text-[var(--sf-soft)]">Amount</span>
+          <span
+            className={`sf-display text-2xl tabular-nums ${isCredit ? 'text-[var(--sf-sage-deep)]' : 'text-[var(--sf-coral-deep)]'}`}
+          >
             {amountDisplay}
           </span>
         </div>
-        <SidebarField label="Status" value={transaction.status} />
-        <SidebarField label="Type" value={transaction.kind ? transaction.kind.charAt(0).toUpperCase() + transaction.kind.slice(1) : null} />
-        <SidebarField label="Posted Date" value={formatDate(transaction.postedAt)} />
-        <SidebarField label="Estimated Delivery" value={formatDate(transaction.estimatedDeliveryDate)} />
-      </SidebarSection>
+        <div className="flex flex-col gap-0.5">
+          <span className="text-xs font-bold text-[var(--sf-soft)]">Status</span>
+          <span>
+            <MercuryStatusPill status={transaction.status} />
+          </span>
+        </div>
+        <SheetField label="Type" value={transaction.kind ? transaction.kind.charAt(0).toUpperCase() + transaction.kind.slice(1) : null} />
+        <SheetField label="Posted Date" value={formatDate(transaction.postedAt)} />
+        <SheetField label="Estimated Delivery" value={formatDate(transaction.estimatedDeliveryDate)} />
+      </SheetSection>
 
-      <SidebarSection title="Description">
-        <SidebarField label="Bank Description" value={transaction.bankDescription} />
-        <SidebarField label="Merchant" value={transaction.merchantName} />
-        <SidebarField label="Note" value={transaction.note} />
-      </SidebarSection>
+      <SheetSection title="Description">
+        <SheetField label="Bank Description" value={transaction.bankDescription} />
+        <SheetField label="Merchant" value={transaction.merchantName} />
+        <SheetField label="Note" value={transaction.note} />
+      </SheetSection>
 
-      <SidebarSection title="Counterparty">
-        <SidebarField label="Name" value={transaction.counterpartyName} />
-        <SidebarField label="Nickname" value={transaction.counterpartyNickname} />
-      </SidebarSection>
+      <SheetSection title="Counterparty">
+        <SheetField label="Name" value={transaction.counterpartyName} />
+        <SheetField label="Nickname" value={transaction.counterpartyNickname} />
+      </SheetSection>
 
-      <SidebarSection title="Account">
-        <SidebarField label="Account" value={transaction.accountName} />
-        <SidebarField label="Last 4" value={last4} />
-      </SidebarSection>
+      <SheetSection title="Account">
+        <SheetField label="Account" value={transaction.accountName} />
+        <SheetField label="Last 4" value={last4} />
+      </SheetSection>
 
       {extraDetails.length > 0 && (
-        <SidebarSection title="Details">
+        <SheetSection title="Details">
           {extraDetails.map(({ key, value }) => (
-            <SidebarField key={key} label={key} value={value} />
+            <SheetField key={key} label={key} value={value} />
           ))}
-        </SidebarSection>
+        </SheetSection>
       )}
 
       {transaction.dashboardLink && (
-        <SidebarSection title="Links">
+        <SheetSection title="Links">
           <a
             href={transaction.dashboardLink}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1.5 text-sm font-body"
-            style={{ color: '#5B7C8F' }}
+            className={`${linkSoft} -ml-2 self-start`}
           >
-            <ExternalLink size={14} />
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             View in Mercury
+            <span className="sr-only">(opens in a new tab)</span>
           </a>
-        </SidebarSection>
+        </SheetSection>
       )}
-    </DetailSidebar>
+    </AdminSheet>
+  )
+}
+
+/** Mercury status as a Garden pill: sent / posted mint, pending butter, anything else sky. */
+export function MercuryStatusPill({ status }: { status: string }) {
+  const tint = status === 'sent' || status === 'posted' ? 'mint' : status === 'pending' ? 'butter' : 'sky'
+  return (
+    <StatusPill tint={tint} size="xs" className="whitespace-nowrap">
+      {status}
+    </StatusPill>
   )
 }

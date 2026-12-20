@@ -3,16 +3,14 @@
 import { useState, useEffect, useRef } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { createBrowserClient } from '@supabase/ssr'
+import { Mail } from 'lucide-react'
 
 import { ApplicationDetailSidebar } from '../components/ApplicationDetailSidebar'
 import type { CachedEnrollmentData } from '../components/ApplicationDetailSidebar'
 import { ApplicationsBulkOutreachSidebar } from '../components/ApplicationsBulkOutreachSidebar'
 import { AdminEnrollmentItemDrawer } from '../components/AdminEnrollmentItemDrawer'
 import { EnrollmentPipelineView } from '../components/EnrollmentPipelineView'
-import { cssColors as colors } from '../design-system'
-import { Poppins } from 'next/font/google'
 import { approveApplication } from '../../actions/approveApplication'
-import { denyApplication } from '../../actions/denyApplication'
 import { updateApplicationTags } from '../../actions/updateApplicationTags'
 import { PRESET_TAGS } from '../constants/applicationTags'
 import { getLatestPaidSchoolYearMonths } from '@/app/actions/getLatestPaidSchoolYearMonths'
@@ -21,20 +19,33 @@ import {
   schoolYearMonthLabel,
   schoolYearMonthShort,
 } from '@/shared/billing/school-year'
+import { AdminPage, AdminPageHeader } from '../_garden/AdminPage'
+import { DataTable, type DataColumn } from '../_garden/table'
+import { FilterBar, FilterChips, SearchField } from '../_garden/filters'
+import { Board } from '../_garden/board'
+import { TagPicker } from '../_garden/tags'
+import { useNotify } from '../_garden/feedback'
+import {
+  APPLICATION_STATUS_TINT,
+  PROGRAM_TINT,
+  StatusPill,
+  TagChip,
+  tagTint,
+  tintFor,
+  type Tint,
+} from '../_garden/status'
+import { Segmented } from '@/app/parent/_garden/tabs'
+import { EmptyState, SkeletonList } from '@/app/parent/_garden/states'
+import { CheckIcon, Spinner, btnInkSm } from '@/app/parent/_garden/ui'
 
-const merriweather = Poppins({
-  weight: ['300', '400', '700', '900'],
-  subsets: ['latin'],
-})
-
-const KANBAN_COLUMNS = [
-  { key: 'in_progress',        collapsible: true,  label: 'In Progress',              accent: '#f59e0b', filter: (apps: Application[]) => apps.filter(a => a.status === 'in_progress') },
-  { key: 'in_review',          collapsible: true,  label: 'In Review',                accent: '#a855f7', filter: (apps: Application[]) => apps.filter(a => a.status === 'in_review') },
-  { key: 'enrolling',          collapsible: true,  label: 'Enrolling',                accent: '#3b82f6', filter: (apps: Application[]) => apps.filter(a => a.status === 'enrolling') },
-  { key: 'enrolled',           collapsible: false, label: 'Enrolled',                 accent: '#22c55e', filter: (apps: Application[]) => apps.filter(a => a.status === 'enrolled') },
-  { key: 'summer_26',          collapsible: false, label: 'Summer 2026',              accent: '#f59e0b', filter: (apps: Application[]) => apps.filter(a => a.status === 'enrolled' && (a.program === 'summer_26' || a.program === 'both')) },
-  { key: 'school_year_26_27',  collapsible: false, label: 'School Year 2026–2027',    accent: '#6366f1', filter: (apps: Application[]) => apps.filter(a => a.status === 'enrolled' && (a.program === 'school_year_26_27' || a.program === 'both')) },
-  { key: 'homeschool_drop_in', collapsible: false, label: 'Homeschool Drop-In Program', accent: '#10b981', filter: (apps: Application[]) => apps.filter(a => a.status === 'enrolled' && a.program === 'homeschool_drop_in') },
+const KANBAN_COLUMNS: { key: string; collapsible: boolean; label: string; tint: Tint; filter: (apps: Application[]) => Application[] }[] = [
+  { key: 'in_progress',        collapsible: true,  label: 'In Progress',              tint: 'butter', filter: (apps: Application[]) => apps.filter(a => a.status === 'in_progress') },
+  { key: 'in_review',          collapsible: true,  label: 'In Review',                tint: 'lav',    filter: (apps: Application[]) => apps.filter(a => a.status === 'in_review') },
+  { key: 'enrolling',          collapsible: true,  label: 'Enrolling',                tint: 'sky',    filter: (apps: Application[]) => apps.filter(a => a.status === 'enrolling') },
+  { key: 'enrolled',           collapsible: false, label: 'Enrolled',                 tint: 'mint',   filter: (apps: Application[]) => apps.filter(a => a.status === 'enrolled') },
+  { key: 'summer_26',          collapsible: false, label: 'Summer 2026',              tint: 'butter', filter: (apps: Application[]) => apps.filter(a => a.status === 'enrolled' && (a.program === 'summer_26' || a.program === 'both')) },
+  { key: 'school_year_26_27',  collapsible: false, label: 'School Year 2026–2027',    tint: 'lav',    filter: (apps: Application[]) => apps.filter(a => a.status === 'enrolled' && (a.program === 'school_year_26_27' || a.program === 'both')) },
+  { key: 'homeschool_drop_in', collapsible: false, label: 'Homeschool Drop-In Program', tint: 'sky',  filter: (apps: Application[]) => apps.filter(a => a.status === 'enrolled' && a.program === 'homeschool_drop_in') },
 ]
 
 const AGE_RANGES: { key: string; label: string; min: number; max: number }[] = [
@@ -56,18 +67,18 @@ function formatProgram(value: string | null): string {
   return PROGRAM_LABELS[value] ?? value
 }
 
-const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
-  in_progress: { label: 'In Progress', className: 'bg-amber-50 text-amber-700 border-amber-200' },
-  in_review:   { label: 'In Review',   className: 'bg-purple-50 text-purple-700 border-purple-200' },
-  enrolling:   { label: 'Enrolling',   className: 'bg-blue-50 text-blue-700 border-blue-200' },
-  enrolled:    { label: 'Enrolled',    className: 'bg-green-50 text-green-700 border-green-200' },
-  completed:   { label: 'Completed',   className: 'bg-gray-100 text-gray-600 border-gray-300' },
+const STATUS_LABELS: Record<string, string> = {
+  in_progress: 'In Progress',
+  in_review: 'In Review',
+  enrolling: 'Enrolling',
+  enrolled: 'Enrolled',
+  completed: 'Completed',
 }
 
 function formatStatus(status: string) {
-  return STATUS_CONFIG[status] ?? {
-    label: status.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
-    className: 'bg-blue-50 text-blue-700 border-blue-200',
+  return {
+    label: STATUS_LABELS[status] ?? status.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
+    tint: tintFor(APPLICATION_STATUS_TINT, status),
   }
 }
 
@@ -140,230 +151,54 @@ type Application = {
   [key: string]: unknown
 }
 
-function KanbanTagEditor({
+
+const appName = (app: Application) => app.child_legal_name ?? app.g1_full_name ?? 'this application'
+
+/** Inline tag editor for a row or board card (presets + custom). */
+function AppTags({
   app,
   onTagsChanged,
+  allowCustom = true,
 }: {
   app: Application
   onTagsChanged: (id: string, tags: string[]) => void
+  allowCustom?: boolean
 }) {
-  const [open, setOpen] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 })
-  const buttonRef = useRef<HTMLButtonElement>(null)
-  const dropdownRef = useRef<HTMLDivElement>(null)
-  const tags = app.admin_tags ?? []
-
-  useEffect(() => {
-    if (!open) return
-    const handler = (e: MouseEvent) => {
-      if (
-        dropdownRef.current && !dropdownRef.current.contains(e.target as Node) &&
-        buttonRef.current && !buttonRef.current.contains(e.target as Node)
-      ) setOpen(false)
-    }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
-  }, [open])
-
-  const handleOpen = (e: React.MouseEvent) => {
-    e.stopPropagation()
-    if (buttonRef.current) {
-      const rect = buttonRef.current.getBoundingClientRect()
-      setDropdownPos({ top: rect.bottom + window.scrollY + 4, left: rect.left + window.scrollX })
-    }
-    setOpen(o => !o)
-  }
-
-  const toggle = async (e: React.MouseEvent, tag: string) => {
-    e.stopPropagation()
-    const next = tags.includes(tag) ? tags.filter(t => t !== tag) : [...tags, tag]
-    setSaving(true)
-    const result = await updateApplicationTags(app.id, next)
-    setSaving(false)
-    if (result.success) onTagsChanged(app.id, next)
-  }
-
   return (
-    <div className="mt-1.5" onClick={e => e.stopPropagation()}>
-      <div className="flex flex-wrap gap-1 items-center">
-        {tags.map(tag => (
-          <span
-            key={tag}
-            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-medium rounded-full bg-violet-50 text-violet-700 border border-violet-200"
-          >
-            {tag}
-            <button
-              onClick={e => toggle(e, tag)}
-              disabled={saving}
-              className="text-violet-300 hover:text-violet-600 transition-colors disabled:opacity-50 leading-none"
-              aria-label={`Remove ${tag}`}
-            >
-              ×
-            </button>
-          </span>
-        ))}
-        <button
-          ref={buttonRef}
-          onClick={handleOpen}
-          disabled={saving}
-          className="inline-flex items-center justify-center w-4 h-4 rounded-full border border-dashed border-violet-300 text-violet-400 hover:border-violet-500 hover:text-violet-600 transition-colors disabled:opacity-50 text-[10px] leading-none"
-          aria-label="Add tag"
-        >
-          +
-        </button>
-      </div>
-
-      {open && typeof window !== 'undefined' && (
-        <div
-          ref={dropdownRef}
-          className="fixed z-[9999] bg-white border border-gray-200 rounded-xl shadow-lg p-3 flex flex-col gap-2"
-          style={{ top: dropdownPos.top, left: dropdownPos.left, width: '232px' }}
-          onClick={e => e.stopPropagation()}
-        >
-          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">Tags</p>
-          <div className="flex flex-wrap gap-1.5">
-            {PRESET_TAGS.map(tag => {
-              const active = tags.includes(tag)
-              return (
-                <button
-                  key={tag}
-                  onClick={e => toggle(e, tag)}
-                  disabled={saving}
-                  className={`inline-flex items-center px-2 py-0.5 text-[10px] font-medium rounded-full border transition-colors disabled:opacity-50 ${
-                    active
-                      ? 'bg-violet-600 text-white border-violet-600'
-                      : 'bg-violet-50 text-violet-700 border-violet-200 hover:bg-violet-100'
-                  }`}
-                >
-                  {active ? '✓ ' : ''}{tag}
-                </button>
-              )
-            })}
-          </div>
-        </div>
-      )}
-    </div>
+    <TagPicker
+      tags={app.admin_tags ?? []}
+      presets={PRESET_TAGS}
+      presetsLabel={allowCustom ? 'Preset Tags' : 'Tags'}
+      onSave={(next) => updateApplicationTags(app.id, next)}
+      onSaved={(next) => onTagsChanged(app.id, next)}
+      recordName={appName(app)}
+      emptyLabel={allowCustom ? 'Add tag' : undefined}
+      allowCustom={allowCustom}
+    />
   )
 }
 
-function TagCell({
-  app,
-  onTagsChanged,
-}: {
-  app: Application
-  onTagsChanged: (id: string, tags: string[]) => void
-}) {
-  const [open, setOpen] = useState(false)
-  const [saving, setSaving] = useState(false)
-  const [customInput, setCustomInput] = useState('')
-  const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 })
-  const buttonRef = useRef<HTMLButtonElement>(null)
-  const dropdownRef = useRef<HTMLDivElement>(null)
-  const tags = app.admin_tags ?? []
-
-  useEffect(() => {
-    if (!open) return
-    const handler = (e: MouseEvent) => {
-      if (
-        dropdownRef.current && !dropdownRef.current.contains(e.target as Node) &&
-        buttonRef.current && !buttonRef.current.contains(e.target as Node)
-      ) setOpen(false)
-    }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
-  }, [open])
-
-  const handleOpen = () => {
-    if (buttonRef.current) {
-      const rect = buttonRef.current.getBoundingClientRect()
-      setDropdownPos({ top: rect.bottom + window.scrollY + 4, left: rect.left + window.scrollX })
-    }
-    setOpen(o => !o)
-  }
-
-  const toggle = async (tag: string) => {
-    const next = tags.includes(tag) ? tags.filter(t => t !== tag) : [...tags, tag]
-    setSaving(true)
-    const result = await updateApplicationTags(app.id, next)
-    setSaving(false)
-    if (result.success) onTagsChanged(app.id, next)
-  }
-
-  const addCustom = async () => {
-    const tag = customInput.trim()
-    if (!tag || tags.includes(tag)) { setCustomInput(''); return }
-    setSaving(true)
-    const next = [...tags, tag]
-    const result = await updateApplicationTags(app.id, next)
-    setSaving(false)
-    if (result.success) { onTagsChanged(app.id, next); setCustomInput('') }
-  }
-
+function ProgramPill({ program }: { program: string | null }) {
+  if (!program) return null
   return (
-    <div onClick={e => e.stopPropagation()}>
-      <button
-        ref={buttonRef}
-        onClick={handleOpen}
-        className="flex flex-wrap gap-1 items-center min-w-[60px] group"
-      >
-        {tags.length === 0 ? (
-          <span className="text-[10px] text-gray-300 group-hover:text-gray-400 transition-colors">+ Add tag</span>
-        ) : (
-          tags.map(tag => (
-            <span key={tag} className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium rounded-full bg-violet-50 text-violet-700 border border-violet-200">
-              {tag}
-            </span>
-          ))
-        )}
-      </button>
+    <StatusPill tint={tintFor(PROGRAM_TINT, program)} size="xs">
+      {formatProgram(program)}
+    </StatusPill>
+  )
+}
 
-      {open && typeof window !== 'undefined' && (
-        <div
-          ref={dropdownRef}
-          className="fixed z-[9999] bg-white border border-gray-200 rounded-xl shadow-lg p-3 flex flex-col gap-2"
-          style={{ top: dropdownPos.top, left: dropdownPos.left, width: '240px' }}
-        >
-          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-0.5">Preset Tags</p>
-          <div className="flex flex-wrap gap-1.5">
-            {PRESET_TAGS.map(tag => {
-              const active = tags.includes(tag)
-              return (
-                <button
-                  key={tag}
-                  onClick={() => toggle(tag)}
-                  disabled={saving}
-                  className={`inline-flex items-center px-2 py-0.5 text-[10px] font-medium rounded-full border transition-colors disabled:opacity-50 ${
-                    active
-                      ? 'bg-violet-600 text-white border-violet-600'
-                      : 'bg-violet-50 text-violet-700 border-violet-200 hover:bg-violet-100'
-                  }`}
-                >
-                  {active ? '✓ ' : ''}{tag}
-                </button>
-              )
-            })}
-          </div>
-          <div className="border-t border-gray-100 pt-2 flex gap-1.5">
-            <input
-              type="text"
-              value={customInput}
-              onChange={e => setCustomInput(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addCustom() } }}
-              placeholder="Custom tag…"
-              className="flex-1 text-[10px] border border-gray-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-1 focus:ring-violet-300 focus:border-violet-400 bg-white"
-            />
-            <button
-              onClick={addCustom}
-              disabled={saving || !customInput.trim()}
-              className="px-2 py-1 text-[10px] font-semibold rounded-lg bg-violet-600 text-white hover:bg-violet-700 disabled:opacity-50 transition-colors"
-            >
-              Add
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
+function ApprovalPill({ app }: { app: Application }) {
+  if (app.approved) return <StatusPill tint="mint" size="xs">✓ Approved</StatusPill>
+  if (app.denied) return <StatusPill tint="coral" size="xs">Denied</StatusPill>
+  return null
+}
+
+function Dash() {
+  return (
+    <span className="text-[var(--sf-soft)]/60">
+      <span aria-hidden="true">—</span>
+      <span className="sr-only">None</span>
+    </span>
   )
 }
 
@@ -391,6 +226,7 @@ export default function ApplicationsPage() {
     Record<string, number>
   >({})
   const pendingApp = useRef<Application | null>(null)
+  const notify = useNotify()
 
   const handleViewChange = (nextView: typeof view) => {
     setView(nextView)
@@ -539,13 +375,23 @@ export default function ApplicationsPage() {
     }
   }
 
-  const handleRowApprove = async (e: React.MouseEvent, app: Application) => {
-    e.stopPropagation()
+  const handleRowApprove = async (e: React.MouseEvent | null, app: Application) => {
+    e?.stopPropagation()
     if (app.approved || approvingId === app.id) return
     setApprovingId(app.id)
-    const result = await approveApplication(app.id)
+    let result: Awaited<ReturnType<typeof approveApplication>> | null = null
+    try {
+      result = await approveApplication(app.id)
+    } catch {
+      result = null
+    }
     setApprovingId(null)
-    if (result.success) {
+    const ok = notify(result, {
+      success: `Approved · ${appName(app)}`,
+      error: `Couldn't approve · ${appName(app)}`,
+      retry: () => void handleRowApprove(null, app),
+    })
+    if (ok) {
       handleApproved(app.id)
     }
   }
@@ -585,7 +431,8 @@ export default function ApplicationsPage() {
   const toggleBoardExcludeTag = (tag: string) => {
     setBoardExcludedTags(prev => {
       const next = new Set(prev)
-      next.has(tag) ? next.delete(tag) : next.add(tag)
+      if (next.has(tag)) next.delete(tag)
+      else next.add(tag)
       return next
     })
   }
@@ -593,7 +440,8 @@ export default function ApplicationsPage() {
   const toggleTableStatus = (status: string) => {
     setTableStatusFilter(prev => {
       const next = new Set(prev)
-      next.has(status) ? next.delete(status) : next.add(status)
+      if (next.has(status)) next.delete(status)
+      else next.add(status)
       return next
     })
   }
@@ -601,7 +449,8 @@ export default function ApplicationsPage() {
   const toggleTableIncludeTag = (tag: string) => {
     setTableIncludeTags(prev => {
       const next = new Set(prev)
-      next.has(tag) ? next.delete(tag) : next.add(tag)
+      if (next.has(tag)) next.delete(tag)
+      else next.add(tag)
       return next
     })
   }
@@ -609,7 +458,8 @@ export default function ApplicationsPage() {
   const toggleTableExcludeTag = (tag: string) => {
     setTableExcludeTags(prev => {
       const next = new Set(prev)
-      next.has(tag) ? next.delete(tag) : next.add(tag)
+      if (next.has(tag)) next.delete(tag)
+      else next.add(tag)
       return next
     })
   }
@@ -617,7 +467,8 @@ export default function ApplicationsPage() {
   const toggleTableAgeRange = (key: string) => {
     setTableAgeRanges(prev => {
       const next = new Set(prev)
-      next.has(key) ? next.delete(key) : next.add(key)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
       return next
     })
   }
@@ -671,557 +522,359 @@ export default function ApplicationsPage() {
 
   const clearSelection = () => setSelectedAppIds(new Set())
 
-  if (isLoading) {
-    return (
-      <div className="space-y-6">
-        <div className="flex justify-center items-center p-12">
-          <p style={{ color: colors.textSecondary }}>Loading...</p>
-        </div>
-      </div>
-    )
+  const toggleCollapse = (key: string) => {
+    setCollapsedCols(prev => {
+      const next = new Set(prev)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
   }
 
-  return (
-    <div className="space-y-6 pt-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1
-            className={`text-2xl font-bold ${merriweather.className}`}
-            style={{ color: colors.mistyForest }}
-          >
-            Applications
-          </h1>
-          <p className="mt-2" style={{ color: colors.textSecondary }}>
-            {filteredApplications.length}{searchQuery ? ` of ${applications.length}` : ''} application{filteredApplications.length !== 1 ? 's' : ''}
-          </p>
+  const paidMonthPill = (app: Application) =>
+    app.status === 'enrolled' &&
+    app.student_id != null &&
+    isSchoolYearApp(app) &&
+    latestPaidMonthByStudentId[app.student_id] != null ? (
+      <span title={`Paid for ${schoolYearMonthLabel(latestPaidMonthByStudentId[app.student_id])}`}>
+        <StatusPill tint="mint" size="xs">
+          Paid for{' '}
+          {schoolYearMonthShort(latestPaidMonthByStudentId[app.student_id])}
+        </StatusPill>
+      </span>
+    ) : null
+
+  const columns: DataColumn<Application>[] = [
+    {
+      key: 'parent',
+      label: 'Parent',
+      render: (app) => (
+        <div className="min-w-0">
+          <div className="truncate font-extrabold">{app.g1_full_name ?? '—'}</div>
+          <div className="truncate text-xs font-semibold text-[var(--sf-soft)]">{app.g1_email ?? '—'}</div>
         </div>
-        <div className="flex items-center gap-2 mt-1 flex-wrap">
-          <div className="flex items-center gap-1.5 p-1 rounded-xl" style={{ backgroundColor: colors.warmLinen, border: `1px solid ${colors.border}` }}>
-            <svg className="ml-1.5 w-3.5 h-3.5 flex-shrink-0" style={{ color: colors.textSecondary }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
-            </svg>
-            <input
-              type="text"
-              placeholder="Search..."
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              className="pr-2 py-0.5 text-xs font-semibold bg-transparent border-none outline-none w-40 placeholder:font-normal"
-              style={{ color: colors.textSecondary }}
-            />
-          </div>
-          <div className="flex gap-1 p-1 rounded-xl w-fit" style={{ backgroundColor: colors.warmLinen, border: `1px solid ${colors.border}` }}>
-            {(['active', 'inactive'] as const).map(tab => (
-              <button
-                key={tab}
-                onClick={() => { setActiveTab(tab); setSelectedApp(null); setSearchQuery('') }}
-                className="px-3 py-1.5 text-xs font-semibold rounded-lg transition-all capitalize"
-                style={activeTab === tab
-                  ? { backgroundColor: '#fff', color: colors.mistyForest, boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }
-                  : { color: colors.textSecondary }
-                }
-              >
-                {tab === 'active' ? 'Active' : 'Inactive'}
-              </button>
-            ))}
-          </div>
-          <div className="flex gap-1 p-1 rounded-xl w-fit" style={{ backgroundColor: colors.warmLinen, border: `1px solid ${colors.border}` }}>
-            {(['table', 'kanban', 'pipeline'] as const).map(v => (
-              <button
-                key={v}
-                onClick={() => handleViewChange(v)}
-                className="px-3 py-1.5 text-xs font-semibold rounded-lg transition-all"
-                style={view === v
-                  ? { backgroundColor: '#fff', color: colors.mistyForest, boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }
-                  : { color: colors.textSecondary }
-                }
-              >
-                {v === 'table' ? 'Table' : v === 'kanban' ? 'Board' : 'Pipeline'}
-              </button>
-            ))}
-          </div>
-          {selectedAppIds.size > 0 && (
-            <span
-              className="px-2.5 py-1 text-xs font-semibold rounded-lg"
-              style={{ backgroundColor: colors.warmLinen, color: colors.mistyForest, border: `1px solid ${colors.border}` }}
-            >
-              {selectedAppIds.size} selected
-            </span>
+      ),
+    },
+    {
+      key: 'child',
+      label: 'Child Name',
+      render: (app) => (
+        <div className="min-w-0">
+          <div className="truncate text-sm font-semibold">{app.child_legal_name ?? '—'}</div>
+          {app.preferred_name && (
+            <div className="truncate text-xs font-semibold text-[var(--sf-soft)]">&ldquo;{app.preferred_name}&rdquo;</div>
           )}
-          <button
-            type="button"
-            onClick={() => setOutreachSidebarOpen(true)}
-            className="px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors"
-            style={{
-              backgroundColor: outreachSidebarOpen ? '#234d25' : '#2C5F2E',
-              color: '#fff',
-              border: 'none',
-            }}
-          >
-            Outreach
-          </button>
         </div>
+      ),
+    },
+    {
+      key: 'age',
+      label: 'Age / Grade',
+      width: '6.5rem',
+      render: (app) => (
+        <div className="min-w-0 text-xs font-semibold">
+          <div>{app.child_age != null ? `Age ${app.child_age}` : '—'}</div>
+          {app.child_grade && <div className="truncate text-[var(--sf-soft)]">{app.child_grade}</div>}
+        </div>
+      ),
+    },
+    {
+      key: 'program',
+      label: 'Program',
+      render: (app) => (app.program ? <ProgramPill program={app.program} /> : <Dash />),
+    },
+    {
+      key: 'status',
+      label: 'Status',
+      width: '7.5rem',
+      render: (app) => {
+        const s = formatStatus(app.status)
+        return <StatusPill tint={s.tint} size="xs" dot>{s.label}</StatusPill>
+      },
+    },
+    {
+      key: 'approved',
+      label: 'Approved',
+      width: '7rem',
+      render: (app) => (app.approved || app.denied ? <ApprovalPill app={app} /> : <Dash />),
+    },
+    {
+      key: 'tags',
+      label: 'Tags',
+      render: (app) => <AppTags app={app} onTagsChanged={handleTagsChanged} />,
+    },
+    {
+      key: 'submitted',
+      label: 'Submitted',
+      width: '6.5rem',
+      render: (app) => (
+        <span className="text-xs font-semibold tabular-nums text-[var(--sf-soft)]">
+          {app.created_at ? new Date(app.created_at).toLocaleDateString() : '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'actions',
+      label: 'Actions',
+      width: '10.5rem',
+      render: (app) => {
+        const isApproving = approvingId === app.id
+        return (
+          <div className="flex items-center gap-1.5" data-row-stop>
+            <button
+              type="button"
+              onClick={(e) => { e.stopPropagation(); setSelectedApp(app) }}
+              className="inline-flex min-h-9 items-center rounded-full bg-white px-3 text-xs font-extrabold ring-1 ring-[var(--sf-ink)]/15 transition hover:bg-[var(--sf-butter)]/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] cursor-pointer"
+            >
+              View
+              <span className="sr-only"> {appName(app)}</span>
+            </button>
+            <button
+              type="button"
+              onClick={(e) => handleRowApprove(e, app)}
+              disabled={app.approved || app.denied || isApproving}
+              aria-busy={isApproving || undefined}
+              className={`inline-flex min-h-9 items-center gap-1 rounded-full px-3 text-xs font-extrabold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] ${
+                app.approved
+                  ? 'bg-[var(--sf-mint)] text-[var(--sf-sage-deep)]'
+                  : app.denied || isApproving
+                  ? 'cursor-not-allowed bg-[var(--sf-sage)] text-white opacity-60'
+                  : 'cursor-pointer bg-[var(--sf-sage)] text-white shadow-[0_3px_0_0_var(--sf-sage-deep)] hover:-translate-y-0.5'
+              }`}
+            >
+              {isApproving ? <Spinner className="h-3 w-3" /> : app.approved ? <CheckIcon className="h-3 w-3" /> : null}
+              {isApproving ? '...' : app.approved ? 'Approved' : 'Approve'}
+              <span className="sr-only"> {appName(app)}</span>
+            </button>
+          </div>
+        )
+      },
+    },
+  ]
+
+  const tableFilterCount = tableStatusFilter.size + tableIncludeTags.size + tableExcludeTags.size + tableAgeRanges.size
+  const visibleCount =
+    view === 'table' ? tableFilteredApplications.length : view === 'kanban' ? kanbanApplications.length : pipelineApplications.length
+
+  const search = (
+    <SearchField value={searchQuery} onChange={setSearchQuery} placeholder="Search..." label="Search applications" />
+  )
+
+  return (
+    <AdminPage width="wide">
+      <AdminPageHeader
+        title="Applications"
+        subtitle={
+          isLoading
+            ? 'Loading...'
+            : `${filteredApplications.length}${searchQuery ? ` of ${applications.length}` : ''} application${filteredApplications.length !== 1 ? 's' : ''}`
+        }
+        actions={
+          <>
+            {selectedAppIds.size > 0 && (
+              <span className="inline-flex min-h-9 items-center gap-1 rounded-full bg-[var(--sf-butter)] px-3 text-xs font-extrabold text-[#7a5b00]">
+                {selectedAppIds.size} selected
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setOutreachSidebarOpen(true)}
+              className={btnInkSm}
+              aria-haspopup="dialog"
+            >
+              <Mail className="h-4 w-4" aria-hidden="true" />
+              Outreach
+            </button>
+          </>
+        }
+      />
+
+      <div className="flex flex-wrap items-center gap-2.5">
+        <Segmented
+          label="Applications"
+          value={activeTab}
+          onChange={(tab) => { setActiveTab(tab); setSelectedApp(null); setSearchQuery('') }}
+          options={[
+            { value: 'active', label: 'Active' },
+            { value: 'inactive', label: 'Inactive' },
+          ]}
+        />
+        <Segmented
+          label="View"
+          value={view}
+          onChange={handleViewChange}
+          options={[
+            { value: 'table', label: 'Table' },
+            { value: 'kanban', label: 'Board' },
+            { value: 'pipeline', label: 'Pipeline' },
+          ]}
+        />
       </div>
 
-      {view === 'kanban' && (
-        <div className="flex items-center gap-2 flex-wrap -mt-2">
-          <span className="text-xs font-semibold" style={{ color: colors.textTertiary }}>Exclude:</span>
-          {PRESET_TAGS.map(tag => {
-            const excluded = boardExcludedTags.has(tag)
-            return (
-              <button
-                key={tag}
-                onClick={() => toggleBoardExcludeTag(tag)}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-full border transition-colors ${
-                  excluded
-                    ? 'bg-red-50 text-red-600 border-red-200 line-through opacity-70'
-                    : 'bg-gray-50 text-gray-500 border-gray-200 hover:border-gray-300'
-                }`}
-              >
-                {excluded && <span className="not-italic no-underline">✕</span>}
-                {tag}
-              </button>
-            )
-          })}
-          {boardExcludedTags.size > 0 && (
-            <button
-              onClick={() => setBoardExcludedTags(new Set())}
-              className="text-xs text-gray-400 hover:text-gray-600 underline transition-colors"
+      {isLoading ? (
+        <SkeletonList rows={6} rowClassName="h-14" label="Loading..." />
+      ) : (
+        <>
+          {view === 'table' ? (
+            <FilterBar
+              search={search}
+              activeCount={tableFilterCount}
+              resultCount={tableFilteredApplications.length}
+              resultNoun={tableFilteredApplications.length === 1 ? 'application' : 'applications'}
+              onClear={() => {
+                setTableStatusFilter(new Set())
+                setTableIncludeTags(new Set())
+                setTableExcludeTags(new Set())
+                setTableAgeRanges(new Set())
+              }}
             >
-              Clear all
-            </button>
+              <FilterChips
+                label="Status"
+                options={Object.keys(STATUS_LABELS).map((key) => ({
+                  value: key,
+                  label: STATUS_LABELS[key],
+                  tint: tintFor(APPLICATION_STATUS_TINT, key),
+                }))}
+                isActive={(v) => tableStatusFilter.has(v)}
+                onToggle={toggleTableStatus}
+                onClear={() => setTableStatusFilter(new Set())}
+              />
+              <FilterChips
+                label="Show tag"
+                options={PRESET_TAGS.map((tag) => ({ value: tag, label: tag, tint: tagTint(tag) }))}
+                isActive={(v) => tableIncludeTags.has(v)}
+                onToggle={toggleTableIncludeTag}
+                onClear={() => setTableIncludeTags(new Set())}
+              />
+              <FilterChips
+                label="Exclude tag"
+                variant="exclude"
+                options={PRESET_TAGS.map((tag) => ({ value: tag, label: tag }))}
+                isActive={(v) => tableExcludeTags.has(v)}
+                onToggle={toggleTableExcludeTag}
+                onClear={() => setTableExcludeTags(new Set())}
+                clearLabel="Clear all"
+              />
+              <FilterChips
+                label="Age"
+                options={AGE_RANGES.map((r) => ({ value: r.key, label: r.label, tint: 'sky' as const }))}
+                isActive={(v) => tableAgeRanges.has(v)}
+                onToggle={toggleTableAgeRange}
+                onClear={() => setTableAgeRanges(new Set())}
+              />
+            </FilterBar>
+          ) : view === 'kanban' ? (
+            <FilterBar
+              search={search}
+              activeCount={boardExcludedTags.size}
+              resultCount={kanbanApplications.length}
+              resultNoun={kanbanApplications.length === 1 ? 'application' : 'applications'}
+              onClear={() => setBoardExcludedTags(new Set())}
+            >
+              <FilterChips
+                label="Exclude"
+                variant="exclude"
+                options={PRESET_TAGS.map((tag) => ({ value: tag, label: tag }))}
+                isActive={(v) => boardExcludedTags.has(v)}
+                onToggle={toggleBoardExcludeTag}
+                onClear={() => setBoardExcludedTags(new Set())}
+                clearLabel="Clear all"
+              />
+            </FilterBar>
+          ) : (
+            <FilterBar search={search} activeCount={0} resultCount={visibleCount} />
           )}
-        </div>
-      )}
 
-      {view === 'table' && (
-        <div className="flex flex-col gap-2 -mt-2">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-semibold" style={{ color: colors.textTertiary }}>Status:</span>
-            {Object.entries(STATUS_CONFIG).map(([key, { label, className }]) => {
-              const active = tableStatusFilter.has(key)
-              return (
-                <button
-                  key={key}
-                  onClick={() => toggleTableStatus(key)}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-full border transition-colors ${
-                    active
-                      ? `${className} font-semibold`
-                      : 'bg-gray-50 text-gray-500 border-gray-200 hover:border-gray-300'
-                  }`}
-                >
-                  {active && <span>✓</span>}
-                  {label}
-                </button>
-              )
-            })}
-            {tableStatusFilter.size > 0 && (
-              <button
-                onClick={() => setTableStatusFilter(new Set())}
-                className="text-xs text-gray-400 hover:text-gray-600 underline transition-colors"
+          <AnimatePresence mode="wait">
+            {view === 'table' ? (
+              <motion.div
+                key="table"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
               >
-                Clear
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-semibold" style={{ color: colors.textTertiary }}>Show tag:</span>
-            {PRESET_TAGS.map(tag => {
-              const included = tableIncludeTags.has(tag)
-              return (
-                <button
-                  key={tag}
-                  onClick={() => toggleTableIncludeTag(tag)}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-full border transition-colors ${
-                    included
-                      ? 'bg-violet-600 text-white border-violet-600'
-                      : 'bg-gray-50 text-gray-500 border-gray-200 hover:border-gray-300'
-                  }`}
-                >
-                  {included && <span>✓</span>}
-                  {tag}
-                </button>
-              )
-            })}
-            {tableIncludeTags.size > 0 && (
-              <button
-                onClick={() => setTableIncludeTags(new Set())}
-                className="text-xs text-gray-400 hover:text-gray-600 underline transition-colors"
+                {tableFilteredApplications.length > 0 ? (
+                  <DataTable
+                    caption="Applications"
+                    columns={columns}
+                    rows={tableFilteredApplications}
+                    rowKey={(app) => app.id}
+                    rowLabel={(app) => `Open ${appName(app)}`}
+                    onRowClick={setSelectedApp}
+                    activeKey={selectedApp?.id ?? null}
+                    cardsBelow="lg"
+                    selection={{
+                      selected: selectedAppIds,
+                      onToggle: toggleAppSelection,
+                      onToggleAll: () => toggleSelectAllVisible(),
+                      label: (id) => `Select ${applications.find((a) => a.id === id)?.child_legal_name ?? 'application'}`,
+                      isSelectable: (id) => !!applications.find((a) => a.id === id)?.g1_email,
+                      disabledReason: () => 'No parent email',
+                    }}
+                    renderCard={(app) => (
+                      <ApplicationCard app={app} paidPill={paidMonthPill(app)} />
+                    )}
+                  />
+                ) : (
+                  <EmptyState emoji="🌱" title="No applications yet" />
+                )}
+              </motion.div>
+            ) : view === 'pipeline' ? (
+              <motion.div
+                key="pipeline"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
               >
-                Clear
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-semibold" style={{ color: colors.textTertiary }}>Exclude tag:</span>
-            {PRESET_TAGS.map(tag => {
-              const excluded = tableExcludeTags.has(tag)
-              return (
-                <button
-                  key={tag}
-                  onClick={() => toggleTableExcludeTag(tag)}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-full border transition-colors ${
-                    excluded
-                      ? 'bg-red-50 text-red-600 border-red-200 line-through opacity-70'
-                      : 'bg-gray-50 text-gray-500 border-gray-200 hover:border-gray-300'
-                  }`}
-                >
-                  {excluded && <span className="not-italic no-underline">✕</span>}
-                  {tag}
-                </button>
-              )
-            })}
-            {tableExcludeTags.size > 0 && (
-              <button
-                onClick={() => setTableExcludeTags(new Set())}
-                className="text-xs text-gray-400 hover:text-gray-600 underline transition-colors"
-              >
-                Clear all
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-semibold" style={{ color: colors.textTertiary }}>Age:</span>
-            {AGE_RANGES.map(range => {
-              const active = tableAgeRanges.has(range.key)
-              return (
-                <button
-                  key={range.key}
-                  onClick={() => toggleTableAgeRange(range.key)}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-full border transition-colors ${
-                    active
-                      ? 'bg-sky-50 text-sky-700 border-sky-200 font-semibold'
-                      : 'bg-gray-50 text-gray-500 border-gray-200 hover:border-gray-300'
-                  }`}
-                >
-                  {active && <span>✓</span>}
-                  {range.label}
-                </button>
-              )
-            })}
-            {tableAgeRanges.size > 0 && (
-              <button
-                onClick={() => setTableAgeRanges(new Set())}
-                className="text-xs text-gray-400 hover:text-gray-600 underline transition-colors"
-              >
-                Clear
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
-      <AnimatePresence mode="wait">
-        {view === 'table' ? (
-          <motion.div
-            key="table"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
-          >
-            {tableFilteredApplications.length > 0 ? (
-              <>
-                {/* Header row */}
-                <div
-                  className="grid gap-4 px-2 py-2"
-                  style={{
-                    gridTemplateColumns: '32px 1.5fr 1fr 0.75fr 1fr 100px 90px 1fr 80px 140px',
-                    borderBottom: `1px solid ${colors.border}`,
-                  }}
-                >
-                  <label className="flex items-center justify-center">
-                    <input
-                      type="checkbox"
-                      checked={allVisibleSelected}
-                      onChange={toggleSelectAllVisible}
-                      disabled={selectableVisibleApplications.length === 0}
-                      className="rounded border-gray-300"
-                      aria-label="Select all visible applications"
-                    />
-                  </label>
-                  {['Parent', 'Child Name', 'Age / Grade', 'Program', 'Status', 'Approved', 'Tags', 'Submitted', 'Actions'].map((h) => (
-                    <span key={h} className="text-[11px] font-semibold uppercase tracking-wide" style={{ color: colors.textTertiary }}>
-                      {h}
-                    </span>
-                  ))}
-                </div>
-
-                {/* Rows */}
-                <div className="divide-y" style={{ borderColor: colors.border }}>
-                  {tableFilteredApplications.map((app) => {
-                    const isApproving = approvingId === app.id
-                    return (
-                      <div
-                        key={app.id}
-                        onClick={() => setSelectedApp(app)}
-                        className="grid gap-4 px-2 py-2.5 cursor-pointer transition-colors duration-100 hover:bg-[var(--admin-elevated)] items-center"
-                        style={{
-                          gridTemplateColumns: '32px 1.5fr 1fr 0.75fr 1fr 100px 90px 1fr 80px 140px',
-                          borderColor: colors.border,
-                        }}
-                      >
-                        <div className="flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
-                          <input
-                            type="checkbox"
-                            checked={selectedAppIds.has(app.id)}
-                            onChange={() => toggleAppSelection(app.id)}
-                            disabled={!app.g1_email}
-                            title={app.g1_email ? 'Select application' : 'No parent email'}
-                            className="rounded border-gray-300 disabled:opacity-40"
-                            aria-label={`Select ${app.child_legal_name ?? 'application'}`}
-                          />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="text-xs font-medium truncate" style={{ color: colors.textPrimary }}>{app.g1_full_name ?? '—'}</div>
-                          <div className="text-xs truncate" style={{ color: colors.textTertiary }}>{app.g1_email ?? '—'}</div>
-                        </div>
-                        <div className="min-w-0">
-                          <div className="text-xs truncate" style={{ color: colors.textSecondary }}>{app.child_legal_name ?? '—'}</div>
-                          {app.preferred_name && (
-                            <div className="text-xs truncate" style={{ color: colors.textTertiary }}>&ldquo;{app.preferred_name}&rdquo;</div>
-                          )}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="text-xs" style={{ color: colors.textSecondary }}>{app.child_age != null ? `Age ${app.child_age}` : '—'}</div>
-                          {app.child_grade && (
-                            <div className="text-xs" style={{ color: colors.textTertiary }}>{app.child_grade}</div>
-                          )}
-                        </div>
-                        <span className="text-xs truncate" style={{ color: colors.textSecondary }}>{formatProgram(app.program)}</span>
-                        <span className={`inline-flex items-center px-2 py-0.5 text-xs font-semibold rounded-full border w-fit ${formatStatus(app.status).className}`}>
-                          {formatStatus(app.status).label}
-                        </span>
-                        <div>
-                          {app.approved ? (
-                            <span className="inline-flex items-center px-2 py-0.5 text-xs font-semibold rounded-full bg-green-50 text-green-700 border border-green-200">
-                              Approved
-                            </span>
-                          ) : app.denied ? (
-                            <span className="inline-flex items-center px-2 py-0.5 text-xs font-semibold rounded-full bg-red-50 text-red-600 border border-red-200">
-                              Denied
-                            </span>
-                          ) : (
-                            <span style={{ color: colors.textTertiary }}>—</span>
-                          )}
-                        </div>
-                        <div onClick={(e) => e.stopPropagation()}>
-                          <TagCell app={app} onTagsChanged={handleTagsChanged} />
-                        </div>
-                        <span className="text-xs" style={{ color: colors.textSecondary }}>
-                          {app.created_at ? new Date(app.created_at).toLocaleDateString() : '—'}
-                        </span>
-                        <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
-                          <button
-                            onClick={(e) => { e.stopPropagation(); setSelectedApp(app) }}
-                            className="border border-gray-200 rounded-lg px-3 py-1.5 text-xs font-semibold text-gray-500 hover:bg-gray-50 transition-colors cursor-pointer"
-                          >
-                            View
-                          </button>
-                          <button
-                            onClick={(e) => handleRowApprove(e, app)}
-                            disabled={app.approved || app.denied || isApproving}
-                            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                              app.approved
-                                ? 'bg-green-50 text-green-700 border border-green-200'
-                                : app.denied || isApproving
-                                ? 'bg-[#2C5F2E] text-white opacity-60 cursor-not-allowed'
-                                : 'bg-[#2C5F2E] text-white hover:bg-[#234d25] cursor-pointer'
-                            }`}
-                          >
-                            {isApproving ? '...' : app.approved ? 'Approved' : 'Approve'}
-                          </button>
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
-              </>
+                <EnrollmentPipelineView
+                  applications={filteredApplications as Parameters<typeof EnrollmentPipelineView>[0]['applications']}
+                  setSelectedApp={(app) => setSelectedApp(app as Application)}
+                  selectedAppIds={selectedAppIds}
+                  onToggleSelection={toggleAppSelection}
+                />
+              </motion.div>
             ) : (
-              <div className="bg-white border border-gray-200 rounded-xl p-8 shadow-sm text-center">
-                <p className="text-gray-500">No applications yet</p>
-              </div>
-            )}
-          </motion.div>
-        ) : view === 'pipeline' ? (
-          <motion.div
-            key="pipeline"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
-          >
-            <EnrollmentPipelineView
-              applications={filteredApplications as Parameters<typeof EnrollmentPipelineView>[0]['applications']}
-              setSelectedApp={(app) => setSelectedApp(app as Application)}
-              selectedAppIds={selectedAppIds}
-              onToggleSelection={toggleAppSelection}
-            />
-          </motion.div>
-        ) : (
-          <motion.div
-            key="kanban"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
-            className="overflow-x-auto pb-2"
-            style={{ overflowX: 'auto', overflowY: 'visible' }}
-          >
-            <div className="flex gap-4 pb-4" style={{ minWidth: 'max-content' }}>
-            {KANBAN_COLUMNS.map(col => {
-              const cards = col.filter(kanbanApplications)
-              const isCollapsed = col.collapsible && collapsedCols.has(col.key)
-              const toggleCollapse = () => {
-                setCollapsedCols(prev => {
-                  const next = new Set(prev)
-                  next.has(col.key) ? next.delete(col.key) : next.add(col.key)
-                  return next
-                })
-              }
-
-              if (isCollapsed) {
-                return (
-                  <div
-                    key={col.key}
-                    onClick={toggleCollapse}
-                    className="flex-shrink-0 w-10 flex flex-col items-center gap-2 bg-gray-50 rounded-2xl py-3 border border-gray-200 cursor-pointer hover:bg-gray-100 transition-colors"
-                    title={`${col.label} (${cards.length}) — click to expand`}
-                  >
-                    <div className="w-0.5 h-5 rounded-full" style={{ backgroundColor: col.accent }} />
-                    <span
-                      className="text-[10px] font-semibold text-gray-400 select-none"
-                      style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)', letterSpacing: '0.05em' }}
-                    >
-                      {col.label}
-                    </span>
-                    <span className="text-[10px] font-bold mt-auto mb-1" style={{ color: col.accent }}>
-                      {cards.length}
-                    </span>
-                  </div>
-                )
-              }
-
-              return (
-                <div key={col.key} className="flex-shrink-0 w-72 flex flex-col gap-3 bg-gray-50 rounded-2xl p-3 border border-gray-200">
-                  <div
-                    className="flex items-center justify-between pl-3 py-1.5 mb-1"
-                    style={{ borderLeft: `3px solid ${col.accent}` }}
-                  >
-                    <span className="text-sm font-semibold text-gray-700">{col.label}</span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-gray-400 font-medium">{cards.length}</span>
-                      {col.collapsible && (
-                        <button
-                          onClick={toggleCollapse}
-                          className="text-gray-300 hover:text-gray-500 transition-colors leading-none text-base"
-                          title="Collapse column"
-                        >
-                          ‹
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                  {cards.length === 0 ? (
-                    <div className="text-xs text-gray-400 italic px-1">No applications</div>
-                  ) : (
-                    cards.map(app => (
-                      <div
-                        key={app.id}
-                        onClick={() => setSelectedApp(app)}
-                        className="bg-white rounded-xl border border-gray-100 p-4 cursor-pointer hover:shadow-md transition-shadow relative"
-                      >
-                        <div
-                          className="absolute top-3 right-3"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={selectedAppIds.has(app.id)}
-                            onChange={() => toggleAppSelection(app.id)}
-                            disabled={!app.g1_email}
-                            title={app.g1_email ? 'Select application' : 'No parent email'}
-                            className="rounded border-gray-300 disabled:opacity-40"
-                            aria-label={`Select ${app.child_legal_name ?? 'application'}`}
-                          />
-                        </div>
-                        {/* Child name + latest paid month */}
-                        <div
-                          className={`flex flex-wrap items-center gap-1.5 text-sm font-bold text-gray-900 leading-snug pr-6 ${merriweather.className}`}
-                        >
-                          <span>{app.child_legal_name ?? '—'}</span>
-                          {app.status === 'enrolled' &&
-                            app.student_id != null &&
-                            isSchoolYearApp(app) &&
-                            latestPaidMonthByStudentId[app.student_id] != null && (
-                              <span
-                                className="inline-flex items-center px-2 py-0.5 text-[10px] font-semibold rounded-full bg-green-50 text-green-700 border border-green-200 normal-case tracking-normal"
-                                title={`Paid for ${schoolYearMonthLabel(latestPaidMonthByStudentId[app.student_id])}`}
-                              >
-                                Paid for{' '}
-                                {schoolYearMonthShort(
-                                  latestPaidMonthByStudentId[app.student_id],
-                                )}
-                              </span>
-                            )}
-                        </div>
-
-                        {/* Tags (replaces preferred name) */}
-                        <KanbanTagEditor app={app} onTagsChanged={handleTagsChanged} />
-
-                        {/* Program + Grade badges */}
-                        <div className="flex flex-wrap gap-1.5 mt-2.5">
-                          {app.program === 'summer_26' && (
-                            <span className="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full bg-amber-50 text-amber-700 border border-amber-200">
-                              Summer 2026
-                            </span>
-                          )}
-                          {app.program === 'school_year_26_27' && (
-                            <span className="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
-                              School Year
-                            </span>
-                          )}
-                          {app.program === 'both' && (
-                            <span className="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                              Both Programs
-                            </span>
-                          )}
-                          {app.program === 'homeschool_drop_in' && app.drop_in_program && (
-                            <span className="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full bg-teal-50 text-teal-700 border border-teal-200">
-                              {formatProgram(app.drop_in_program)}
-                            </span>
-                          )}
-                          {app.child_grade && (
-                            <span className="inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full bg-gray-100 text-gray-600 border border-gray-200">
-                              Grade {app.child_grade}
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Parent info */}
-                        {app.g1_full_name && (
-                          <div className="mt-3 pt-3 border-t border-gray-100 flex items-center gap-1.5">
-                            <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3 text-gray-400 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
-                            </svg>
-                            <span className="text-xs text-gray-600 truncate">{app.g1_full_name}</span>
-                            {app.g1_relationship && (
-                              <span className="text-xs text-gray-400 flex-shrink-0">· {app.g1_relationship}</span>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    ))
+              <motion.div
+                key="kanban"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+                className="min-w-0"
+              >
+                <Board
+                  label="Applications board"
+                  columns={KANBAN_COLUMNS.map((col) => ({
+                    key: col.key,
+                    label: col.label,
+                    tint: col.tint,
+                    collapsible: col.collapsible,
+                    items: col.filter(kanbanApplications),
+                  }))}
+                  collapsed={collapsedCols}
+                  onToggleCollapse={toggleCollapse}
+                  itemKey={(app) => app.id}
+                  itemLabel={(app) => `Open ${appName(app)}`}
+                  onOpen={setSelectedApp}
+                  isActive={(app) => selectedApp?.id === app.id}
+                  emptyLabel="No applications"
+                  renderCard={(app) => (
+                    <KanbanCard
+                      app={app}
+                      paidPill={paidMonthPill(app)}
+                      selected={selectedAppIds.has(app.id)}
+                      onToggleSelected={() => toggleAppSelection(app.id)}
+                      onTagsChanged={handleTagsChanged}
+                    />
                   )}
-                </div>
-              )
-            })}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </>
+      )}
 
       {selectedApp && (
         <ApplicationDetailSidebar
@@ -1252,6 +905,119 @@ export default function ApplicationsPage() {
         selectedAppIds={selectedAppIds}
         onClearSelection={clearSelection}
       />
-    </div>
+    </AdminPage>
+  )
+}
+
+/** Phone card for the table view (tap opens the sheet). */
+function ApplicationCard({ app, paidPill }: { app: Application; paidPill: React.ReactNode }) {
+  const s = formatStatus(app.status)
+  return (
+    <>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <StatusPill tint={s.tint} size="xs" dot>{s.label}</StatusPill>
+          <ApprovalPill app={app} />
+          {paidPill}
+        </div>
+        <span className="shrink-0 text-xs font-bold tabular-nums text-[var(--sf-soft)]">
+          {app.created_at ? new Date(app.created_at).toLocaleDateString() : '—'}
+        </span>
+      </div>
+      <p className="truncate text-base font-extrabold">
+        {app.child_legal_name ?? '—'}
+        {app.preferred_name ? <span className="font-semibold text-[var(--sf-soft)]"> &ldquo;{app.preferred_name}&rdquo;</span> : null}
+      </p>
+      <p className="truncate text-sm font-semibold text-[var(--sf-soft)]">
+        {app.g1_full_name ?? '—'}
+        {app.g1_email ? ` · ${app.g1_email}` : ''}
+      </p>
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        <ProgramPill program={app.program} />
+        {app.child_age != null ? <span className="text-xs font-bold text-[var(--sf-sage-deep)]">Age {app.child_age}</span> : null}
+        {app.child_grade ? <span className="text-xs font-bold text-[var(--sf-soft)]">· {app.child_grade}</span> : null}
+      </div>
+      {(app.admin_tags ?? []).length > 0 ? (
+        <div className="mt-2 flex flex-wrap gap-1">
+          {(app.admin_tags ?? []).map((tag) => (
+            <TagChip key={tag} tag={tag} size="xs" />
+          ))}
+        </div>
+      ) : null}
+    </>
+  )
+}
+
+const BOARD_PROGRAM_LABEL: Record<string, string> = {
+  summer_26: 'Summer 2026',
+  school_year_26_27: 'School Year',
+  both: 'Both Programs',
+}
+
+/** Board card: name + paid month, tags (presets), program + grade, parent. */
+function KanbanCard({
+  app,
+  paidPill,
+  selected,
+  onToggleSelected,
+  onTagsChanged,
+}: {
+  app: Application
+  paidPill: React.ReactNode
+  selected: boolean
+  onToggleSelected: () => void
+  onTagsChanged: (id: string, tags: string[]) => void
+}) {
+  return (
+    <>
+      <label
+        className="absolute -right-2 -top-2 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full"
+        data-row-stop
+        title={app.g1_email ? 'Select application' : 'No parent email'}
+      >
+        <input
+          type="checkbox"
+          checked={selected}
+          onChange={onToggleSelected}
+          disabled={!app.g1_email}
+          aria-label={`Select ${app.child_legal_name ?? 'application'}`}
+          className="h-4 w-4 cursor-pointer accent-[var(--sf-sage)] disabled:cursor-not-allowed disabled:opacity-40"
+        />
+      </label>
+      <div className="flex flex-wrap items-center gap-1.5 pr-7 text-[15px] font-extrabold leading-snug">
+        <span>{app.child_legal_name ?? '—'}</span>
+        {paidPill}
+      </div>
+
+      <div className="mt-1.5">
+        <AppTags app={app} onTagsChanged={onTagsChanged} allowCustom={false} />
+      </div>
+
+      <div className="mt-2.5 flex flex-wrap gap-1.5">
+        {app.program && BOARD_PROGRAM_LABEL[app.program] ? (
+          <StatusPill tint={tintFor(PROGRAM_TINT, app.program)} size="xs">
+            {BOARD_PROGRAM_LABEL[app.program]}
+          </StatusPill>
+        ) : null}
+        {app.program === 'homeschool_drop_in' && app.drop_in_program ? (
+          <StatusPill tint="sky" size="xs">
+            {formatProgram(app.drop_in_program as string)}
+          </StatusPill>
+        ) : null}
+        {app.child_grade ? (
+          <span className="inline-flex items-center rounded-full bg-[var(--sf-ink)]/[0.06] px-2 py-0.5 text-[11px] font-extrabold text-[var(--sf-soft)]">
+            Grade {app.child_grade}
+          </span>
+        ) : null}
+      </div>
+
+      {app.g1_full_name ? (
+        <div className="mt-3 flex items-center gap-1.5 border-t border-[var(--sf-ink)]/[0.06] pt-3 text-xs font-semibold">
+          <span aria-hidden="true">👤</span>
+          <span className="truncate">{app.g1_full_name}</span>
+          {app.g1_relationship ? <span className="shrink-0 text-[var(--sf-soft)]">· {app.g1_relationship}</span> : null}
+        </div>
+      ) : null}
+    </>
   )
 }

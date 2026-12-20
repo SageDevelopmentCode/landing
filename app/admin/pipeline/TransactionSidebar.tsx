@@ -1,9 +1,13 @@
 'use client'
 
-import { useState } from 'react'
-import { DetailSidebar } from '../components/DetailSidebar'
+import { useId, useState } from 'react'
 import { EmailThread } from '../components/EmailThread'
-import { cssColors as colors, radius } from '../design-system'
+import AdminSheet from '../_garden/AdminSheet'
+import { SheetSection } from '../_garden/sheetParts'
+import { EMAIL_SEND_TINT, StatusPill, tintFor } from '../_garden/status'
+import { useNotify } from '../_garden/feedback'
+import { Spinner, btnGhostSm, btnSageSm, linkSoft } from '@/app/parent/_garden/ui'
+import { inputCls } from '@/app/parent/_garden/fields'
 
 type Transaction = {
   id: string
@@ -53,26 +57,15 @@ function formatDate(iso: string) {
   })
 }
 
-function Label({ children }: { children: React.ReactNode }) {
-  return (
-    <p style={{
-      fontSize: 10,
-      fontWeight: 600,
-      color: colors.textTertiary,
-      textTransform: 'uppercase',
-      letterSpacing: '0.07em',
-      marginBottom: 4,
-      marginTop: 0,
-    }}>
-      {children}
-    </p>
-  )
-}
+const EMAIL_STATUS_LABEL = { sent: '✓ Sent', error: '✕ Error', missing: '⚠ Missing' } as const
 
-function Section({ children }: { children: React.ReactNode }) {
+const boxCls = 'rounded-[18px] bg-[var(--sf-cream)] px-4 py-3 ring-1 ring-[var(--sf-ink)]/[0.06]'
+
+function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div style={{ marginBottom: 24 }}>
-      {children}
+    <div className="flex min-w-0 items-center justify-between gap-4">
+      <dt className="shrink-0 text-sm font-bold text-[var(--sf-soft)]">{label}</dt>
+      <dd className="min-w-0 truncate text-right text-sm font-semibold text-[var(--sf-ink)]">{children}</dd>
     </div>
   )
 }
@@ -89,16 +82,39 @@ export function TransactionSidebar({ row, onClose }: TransactionSidebarProps) {
   const [emailThreadKey, setEmailThreadKey] = useState(0)
   const [showResendForm, setShowResendForm] = useState(false)
   const [resendEmail, setResendEmail] = useState('')
+  const resendInputId = useId()
+  const notify = useNotify()
 
-  const tx = row?.tx ?? null
-  const emailStatus = row?.emailStatus ?? 'missing'
-  const emailLog = row?.email ?? null
+  // Keep the last row on screen while the sheet slides out, and start each transaction with a clean
+  // resend state (the sheet stays mounted between rows).
+  const [shown, setShown] = useState(row)
+  if (row && row !== shown) {
+    if (row.tx.id !== shown?.tx.id) {
+      setSendResult(null)
+      setSendError(null)
+      setShowResendForm(false)
+      setResendEmail('')
+    }
+    setShown(row)
+  }
+
+  const tx = shown?.tx ?? null
+  const emailStatus = shown?.emailStatus ?? 'missing'
+  const emailLog = shown?.email ?? null
 
   const handleResend = async (overrideEmail?: string) => {
     if (!tx || sending) return
     setSending(true)
     setSendResult(null)
     setSendError(null)
+    const who = tx.payer_name || tx.payer_email || 'this payment'
+    const to = overrideEmail?.trim() || tx.payer_email || ''
+    const toastOpts = {
+      success: `Confirmation email sent · ${who}`,
+      successMessage: to ? `Sent to ${to}` : undefined,
+      error: `Couldn't send confirmation email · ${who}`,
+      retry: () => void handleResend(overrideEmail),
+    }
     try {
       const res = await fetch('/api/admin/resend-payment-email', {
         method: 'POST',
@@ -107,269 +123,169 @@ export function TransactionSidebar({ row, onClose }: TransactionSidebarProps) {
       })
       const json = await res.json().catch(() => ({}))
       if (!res.ok) {
+        const message = json.error ?? 'Something went wrong.'
         setSendResult('error')
-        setSendError(json.error ?? 'Something went wrong.')
+        setSendError(message)
+        notify({ success: false, error: message }, toastOpts)
       } else {
         setSendResult('success')
         setEmailThreadKey((k) => k + 1)
+        notify({ success: true }, toastOpts)
       }
     } catch {
       setSendResult('error')
       setSendError('Network error. Please try again.')
+      notify({ success: false, error: 'Network error. Please try again.' }, toastOpts)
     } finally {
       setSending(false)
     }
   }
 
   const canResend = tx && tx.payer_email && emailStatus !== 'sent'
+  const title = tx ? (PAYMENT_TYPE_LABELS[tx.payment_type] ?? tx.payment_type) : 'Transaction'
 
   return (
-    <DetailSidebar
+    <AdminSheet
       isOpen={!!row}
       onClose={onClose}
-      title={tx ? (PAYMENT_TYPE_LABELS[tx.payment_type] ?? tx.payment_type) : 'Transaction'}
+      title={title}
+      icon="💳"
+      note={tx ? [tx.payer_name, formatUSD(tx.amount_cents)].filter(Boolean).join(' · ') : undefined}
     >
       {tx && (
         <>
-          {/* Payment Details */}
-          <Section>
-            <Label>Payment Details</Label>
-            <div style={{
-              backgroundColor: colors.elevated,
-              border: `1px solid ${colors.border}`,
-              borderRadius: radius.md,
-              padding: '12px 14px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 8,
-            }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: 13, color: colors.textSecondary }}>Amount</span>
-                <span style={{ fontSize: 15, fontWeight: 700, color: colors.textPrimary }}>{formatUSD(tx.amount_cents)}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: 13, color: colors.textSecondary }}>Date</span>
-                <span style={{ fontSize: 13, color: colors.textPrimary }}>{formatDate(tx.created_at)}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: 13, color: colors.textSecondary }}>Type</span>
-                <span style={{ fontSize: 13, color: colors.textPrimary }}>{PAYMENT_TYPE_LABELS[tx.payment_type] ?? tx.payment_type}</span>
-              </div>
-              {tx.payer_name && (
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: 13, color: colors.textSecondary }}>Payer</span>
-                  <span style={{ fontSize: 13, color: colors.textPrimary }}>{tx.payer_name}</span>
-                </div>
-              )}
+          <SheetSection title="Payment Details">
+            <dl className={`${boxCls} flex flex-col gap-2.5`}>
+              <DetailRow label="Amount">
+                <span className="text-base font-extrabold tabular-nums">{formatUSD(tx.amount_cents)}</span>
+              </DetailRow>
+              <DetailRow label="Date">{formatDate(tx.created_at)}</DetailRow>
+              <DetailRow label="Type">{PAYMENT_TYPE_LABELS[tx.payment_type] ?? tx.payment_type}</DetailRow>
+              {tx.payer_name && <DetailRow label="Payer">{tx.payer_name}</DetailRow>}
               {tx.payer_email && (
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: 13, color: colors.textSecondary }}>Email</span>
-                  <span style={{ fontSize: 12, color: colors.textSecondary, fontFamily: 'monospace' }}>{tx.payer_email}</span>
-                </div>
+                <DetailRow label="Email">
+                  <span className="font-mono text-[13px] text-[var(--sf-soft)]" title={tx.payer_email}>{tx.payer_email}</span>
+                </DetailRow>
               )}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ fontSize: 13, color: colors.textSecondary }}>Email status</span>
-                {emailStatus === 'sent' ? (
-                  <span style={{ fontSize: 11, fontWeight: 600, color: colors.success }}>✓ Sent</span>
-                ) : emailStatus === 'error' ? (
-                  <span style={{ fontSize: 11, fontWeight: 600, color: colors.error }}>✕ Error</span>
-                ) : (
-                  <span style={{ fontSize: 11, fontWeight: 600, color: colors.warning }}>⚠ Missing</span>
-                )}
-              </div>
-            </div>
-          </Section>
+              <DetailRow label="Email status">
+                <StatusPill tint={tintFor(EMAIL_SEND_TINT, emailStatus, 'butter')} size="xs">
+                  {EMAIL_STATUS_LABEL[emailStatus]}
+                </StatusPill>
+              </DetailRow>
+            </dl>
+          </SheetSection>
 
-          {/* Resend Email */}
-          <Section>
-            <Label>Confirmation Email</Label>
+          <SheetSection title="Confirmation Email">
             {canResend ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <p style={{ fontSize: 11.5, color: colors.textTertiary, margin: 0, lineHeight: 1.5 }}>
+              <div className="flex flex-col gap-2.5">
+                <p className="text-[13px] font-semibold leading-relaxed text-[var(--sf-soft)]">
                   Our system has no record of sending this — check the Zoho email history below before resending, in case it was already delivered.
                 </p>
                 <button
+                  type="button"
                   onClick={() => handleResend()}
                   disabled={sending || sendResult === 'success'}
-                  style={{
-                    width: '100%',
-                    padding: '10px 16px',
-                    backgroundColor: sendResult === 'success' ? colors.success : colors.accent,
-                    color: '#fff',
-                    border: 'none',
-                    borderRadius: radius.md,
-                    fontSize: 13,
-                    fontWeight: 600,
-                    cursor: sending || sendResult === 'success' ? 'default' : 'pointer',
-                    opacity: sending ? 0.7 : 1,
-                    transition: 'background-color 0.15s',
-                  }}
+                  aria-busy={sending || undefined}
+                  className={`${btnSageSm} w-full ${sendResult === 'success' ? '!bg-[var(--sf-mint)] !text-[var(--sf-sage-deep)] !opacity-100 !shadow-none' : ''}`}
                 >
+                  {sending ? <Spinner /> : null}
                   {sending ? 'Sending…' : sendResult === 'success' ? '✓ Email sent!' : 'Resend confirmation email'}
                 </button>
                 {sendResult === 'error' && sendError && (
-                  <p style={{ fontSize: 12, color: colors.error, margin: 0 }}>{sendError}</p>
+                  <p role="alert" className="text-xs font-bold text-[var(--sf-coral-deep)]">{sendError}</p>
                 )}
                 {emailLog && (
-                  <p style={{ fontSize: 11, color: colors.textTertiary, margin: 0 }}>
+                  <p className="text-xs font-semibold text-[var(--sf-soft)]">
                     Last attempt: {formatDate(emailLog.sent_at)} — {emailLog.status === 'error' ? (emailLog.error_message ?? 'Error') : emailLog.subject}
                   </p>
                 )}
               </div>
             ) : emailStatus === 'sent' ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <div style={{
-                  padding: '10px 14px',
-                  backgroundColor: colors.elevated,
-                  border: `1px solid ${colors.border}`,
-                  borderRadius: radius.md,
-                }}>
-                  <p style={{ fontSize: 13, color: colors.success, margin: 0 }}>
+              <div className="flex flex-col gap-2.5">
+                <div className="rounded-[18px] bg-[var(--sf-mint)]/50 px-4 py-3">
+                  <p className="text-sm font-extrabold text-[var(--sf-sage-deep)]">
                     ✓ Confirmation email was sent
                   </p>
                   {emailLog && (
-                    <p style={{ fontSize: 11, color: colors.textTertiary, marginTop: 4, marginBottom: 0 }}>
+                    <p className="mt-1 text-xs font-semibold text-[var(--sf-soft)]">
                       {formatDate(emailLog.sent_at)} · {emailLog.subject}
                     </p>
                   )}
                   {emailLog?.to_address && (
-                    <p style={{ fontSize: 11, color: colors.textTertiary, marginTop: 2, marginBottom: 0 }}>
-                      Sent to: <span style={{ fontFamily: 'monospace' }}>{emailLog.to_address}</span>
+                    <p className="mt-0.5 break-all text-xs font-semibold text-[var(--sf-soft)]">
+                      Sent to: <span className="font-mono">{emailLog.to_address}</span>
                     </p>
                   )}
                 </div>
                 {!showResendForm ? (
                   <button
+                    type="button"
                     onClick={() => { setShowResendForm(true); setResendEmail(tx.payer_email ?? ''); setSendResult(null); setSendError(null); }}
-                    style={{
-                      alignSelf: 'flex-start',
-                      background: 'none',
-                      border: 'none',
-                      padding: 0,
-                      fontSize: 12,
-                      color: colors.textSecondary,
-                      cursor: 'pointer',
-                      textDecoration: 'underline',
-                    }}
+                    className={`${linkSoft} self-start`}
                   >
                     Resend to a different address
                   </button>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <div className="flex flex-col gap-2">
+                    <label htmlFor={resendInputId} className="sr-only">Email address</label>
                     <input
+                      id={resendInputId}
                       type="email"
                       value={resendEmail}
                       onChange={(e) => setResendEmail(e.target.value)}
                       placeholder="Email address"
-                      style={{
-                        width: '100%',
-                        padding: '8px 10px',
-                        fontSize: 13,
-                        border: `1px solid ${colors.border}`,
-                        borderRadius: radius.md,
-                        backgroundColor: colors.elevated,
-                        color: colors.textPrimary,
-                        boxSizing: 'border-box',
-                      }}
+                      autoComplete="off"
+                      className={inputCls}
                     />
-                    <div style={{ display: 'flex', gap: 6 }}>
+                    <div className="flex gap-2">
                       <button
+                        type="button"
                         onClick={() => handleResend(resendEmail)}
                         disabled={sending || !resendEmail.trim() || sendResult === 'success'}
-                        style={{
-                          flex: 1,
-                          padding: '8px 12px',
-                          backgroundColor: sendResult === 'success' ? colors.success : colors.accent,
-                          color: '#fff',
-                          border: 'none',
-                          borderRadius: radius.md,
-                          fontSize: 13,
-                          fontWeight: 600,
-                          cursor: sending || !resendEmail.trim() || sendResult === 'success' ? 'default' : 'pointer',
-                          opacity: sending || !resendEmail.trim() ? 0.6 : 1,
-                        }}
+                        aria-busy={sending || undefined}
+                        className={`${btnSageSm} flex-1 ${sendResult === 'success' ? '!bg-[var(--sf-mint)] !text-[var(--sf-sage-deep)] !opacity-100 !shadow-none' : ''}`}
                       >
+                        {sending ? <Spinner /> : null}
                         {sending ? 'Sending…' : sendResult === 'success' ? '✓ Sent!' : 'Send'}
                       </button>
                       <button
+                        type="button"
                         onClick={() => { setShowResendForm(false); setSendResult(null); setSendError(null); }}
-                        style={{
-                          padding: '8px 12px',
-                          background: 'none',
-                          border: `1px solid ${colors.border}`,
-                          borderRadius: radius.md,
-                          fontSize: 13,
-                          color: colors.textSecondary,
-                          cursor: 'pointer',
-                        }}
+                        className={btnGhostSm}
                       >
                         Cancel
                       </button>
                     </div>
                     {sendResult === 'error' && sendError && (
-                      <p style={{ fontSize: 12, color: colors.error, margin: 0 }}>{sendError}</p>
+                      <p role="alert" className="text-xs font-bold text-[var(--sf-coral-deep)]">{sendError}</p>
                     )}
                   </div>
                 )}
               </div>
             ) : (
-              <div style={{
-                padding: '10px 14px',
-                backgroundColor: colors.elevated,
-                border: `1px solid ${colors.border}`,
-                borderRadius: radius.md,
-              }}>
-                <p style={{ fontSize: 13, color: colors.textTertiary, margin: 0 }}>No email address on file — cannot resend.</p>
-              </div>
+              <p className={`${boxCls} text-sm font-semibold text-[var(--sf-soft)]`}>No email address on file — cannot resend.</p>
             )}
-          </Section>
+          </SheetSection>
 
-          {/* Email History */}
           {tx.payer_email && (
-            <Section>
-              <Label>Zoho Email History</Label>
+            <SheetSection title="Zoho Email History">
               <EmailThread key={emailThreadKey} emailAddress={tx.payer_email} />
-            </Section>
+            </SheetSection>
           )}
 
-          {/* Stripe Session */}
-          <Section>
-            <Label>Stripe Session</Label>
-            <div style={{
-              backgroundColor: colors.elevated,
-              border: `1px solid ${colors.border}`,
-              borderRadius: radius.md,
-              padding: '10px 12px',
-            }}>
-              <p style={{ fontSize: 11, color: colors.textSecondary, fontFamily: 'monospace', margin: 0, wordBreak: 'break-all' }}>
-                {tx.stripe_session_id}
-              </p>
-            </div>
-          </Section>
+          <SheetSection title="Stripe Session">
+            <p className={`${boxCls} break-all font-mono text-xs text-[var(--sf-soft)]`}>
+              {tx.stripe_session_id}
+            </p>
+          </SheetSection>
 
-          {/* Stripe Metadata */}
-          <Section>
-            <Label>Stripe Metadata</Label>
-            <pre style={{
-              fontSize: 11,
-              color: colors.textSecondary,
-              backgroundColor: colors.elevated,
-              border: `1px solid ${colors.border}`,
-              borderRadius: radius.md,
-              padding: '10px 12px',
-              overflow: 'auto',
-              maxHeight: 280,
-              margin: 0,
-              fontFamily: 'monospace',
-              lineHeight: 1.6,
-              whiteSpace: 'pre-wrap',
-              wordBreak: 'break-all',
-            }}>
+          <SheetSection title="Stripe Metadata">
+            <pre className={`${boxCls} max-h-[280px] overflow-auto whitespace-pre-wrap break-all font-mono text-xs leading-relaxed text-[var(--sf-soft)]`}>
               {JSON.stringify(tx.metadata, null, 2)}
             </pre>
-          </Section>
+          </SheetSection>
         </>
       )}
-    </DetailSidebar>
+    </AdminSheet>
   )
 }

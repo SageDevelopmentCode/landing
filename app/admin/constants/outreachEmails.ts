@@ -112,6 +112,11 @@ export const OUTREACH_EMAIL_CATALOG: OutreachEmailCatalogEntry[] = [
     category: "schoolYear",
   },
   {
+    id: "aftercare-december-17-reminder",
+    label: "Send Aftercare for Thursday, December 17 ($35)",
+    category: "schoolYear",
+  },
+  {
     id: "school-year-week-one-newsletter",
     label: "Send School Year Week One Newsletter",
     category: "schoolYear",
@@ -179,6 +184,11 @@ export const OUTREACH_EMAIL_CATALOG: OutreachEmailCatalogEntry[] = [
   {
     id: "school-year-week-fifteen-newsletter",
     label: "Send School Year Week Fifteen Newsletter",
+    category: "schoolYear",
+  },
+  {
+    id: "school-year-week-sixteen-newsletter",
+    label: "Send School Year Week Sixteen Newsletter",
     category: "schoolYear",
   },
   {

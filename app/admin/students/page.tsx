@@ -1,13 +1,7 @@
 import { createAdminClient } from '@/app/lib/supabase-server'
-import { cssColors as colors } from '../design-system'
-import { Poppins } from 'next/font/google'
+import { AdminPage, AdminPageHeader } from '../_garden/AdminPage'
 import { StudentsClient } from './StudentsClient'
 import { getAllStudentAssignments } from '../../actions/teacherAssignments'
-
-const merriweather = Poppins({
-  weight: ['300', '400', '700', '900'],
-  subsets: ['latin'],
-})
 
 type Student = {
   id: string
@@ -114,24 +108,17 @@ export default async function StudentsPage() {
   const assignmentsByStudentId = await getAllStudentAssignments()
 
   return (
-    <div className="space-y-6 pt-6">
-      <div>
-        <h1
-          className={`text-2xl font-bold ${merriweather.className}`}
-          style={{ color: colors.mistyForest }}
-        >
-          Students
-        </h1>
-        <p className="mt-2" style={{ color: colors.textSecondary }}>
-          {rowsWithParents.length} student{rowsWithParents.length !== 1 ? 's' : ''}
-        </p>
-      </div>
+    <AdminPage width="wide">
+      <AdminPageHeader
+        title="Students"
+        subtitle={`${rowsWithParents.length} student${rowsWithParents.length !== 1 ? 's' : ''}`}
+      />
 
       <StudentsClient
         students={rowsWithParents}
         fetchStudentDetail={fetchStudentDetail}
         assignmentsByStudentId={assignmentsByStudentId}
       />
-    </div>
+    </AdminPage>
   )
 }

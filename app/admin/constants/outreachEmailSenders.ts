@@ -1,4 +1,5 @@
 import { sendActivityPreferenceReminderPreview } from "@/app/actions/sendActivityPreferenceReminderEmail";
+import { sendAftercareDecember17ReminderEmail } from "@/app/actions/sendAftercareDecember17ReminderEmail";
 import { sendAftercareTodayReminderEmail } from "@/app/actions/sendAftercareTodayReminderEmail";
 import { sendCommunityChannelUnreadDigestPreview } from "@/app/actions/sendCommunityChannelUnreadDigestPreview";
 import { sendCommunityGardenDayInviteEmail } from "@/app/actions/sendCommunityGardenDayInviteEmail";
@@ -57,6 +58,7 @@ import { sendSchoolYearWeekElevenNewsletterEmail } from "@/app/actions/sendSchoo
 import { sendSchoolYearWeekTwelveNewsletterEmail } from "@/app/actions/sendSchoolYearWeekTwelveNewsletterEmail";
 import { sendSchoolYearWeekThirteenNewsletterEmail } from "@/app/actions/sendSchoolYearWeekThirteenNewsletterEmail";
 import { sendSchoolYearWeekFifteenNewsletterEmail } from "@/app/actions/sendSchoolYearWeekFifteenNewsletterEmail";
+import { sendSchoolYearWeekSixteenNewsletterEmail } from "@/app/actions/sendSchoolYearWeekSixteenNewsletterEmail";
 import { sendSummerFirstDayEmail } from "@/app/actions/sendSummerFirstDayEmail";
 import { sendSummerStartingEmail } from "@/app/actions/sendSummerStartingEmail";
 import { sendSummerTuitionConfirmationEmail } from "@/app/actions/sendSummerTuitionConfirmationEmail";
@@ -368,6 +370,14 @@ const OUTREACH_EMAIL_SENDERS: Record<string, OutreachEmailSender> = {
         email,
       }),
     ),
+  "aftercare-december-17-reminder": (app) =>
+    withEmail(app, (email) =>
+      sendAftercareDecember17ReminderEmail({
+        g1FullName: app.g1_full_name ?? "",
+        childLegalName: app.child_legal_name ?? "",
+        email,
+      }),
+    ),
   "school-year-week-one-newsletter": (app) =>
     withEmail(app, (email) =>
       sendSchoolYearWeekOneNewsletterEmail({
@@ -475,6 +485,14 @@ const OUTREACH_EMAIL_SENDERS: Record<string, OutreachEmailSender> = {
   "school-year-week-fifteen-newsletter": (app) =>
     withEmail(app, (email) =>
       sendSchoolYearWeekFifteenNewsletterEmail({
+        g1FullName: app.g1_full_name ?? "",
+        childLegalName: app.child_legal_name ?? "",
+        email,
+      }),
+    ),
+  "school-year-week-sixteen-newsletter": (app) =>
+    withEmail(app, (email) =>
+      sendSchoolYearWeekSixteenNewsletterEmail({
         g1FullName: app.g1_full_name ?? "",
         childLegalName: app.child_legal_name ?? "",
         email,

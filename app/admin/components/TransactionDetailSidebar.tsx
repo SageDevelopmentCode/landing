@@ -1,16 +1,18 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { ChevronRight, ExternalLink } from 'lucide-react'
-import { DetailSidebar } from './DetailSidebar'
+import AdminSheet, { AdminConfirm } from '../_garden/AdminSheet'
+import { SheetField, SheetSection } from '../_garden/sheetParts'
+import { StatusPill, TRANSACTION_STATUS_TINT, tintFor } from '../_garden/status'
+import { PersonAvatar } from '../_garden/avatar'
+import { useNotify } from '../_garden/feedback'
+import { Spinner, btnGhostSm, linkSoft } from '@/app/parent/_garden/ui'
 import { getTransactionRelatedRecords } from '@/app/actions/getTransactionRelatedRecords'
 import { deleteTransaction } from '@/app/actions/deleteTransaction'
 import { toggleTransactionExclusion } from '@/app/actions/toggleTransactionExclusion'
 import { getParentDetail } from '@/app/actions/getParentDetail'
 import { getStudentDetail } from '@/app/actions/getStudentDetail'
-import { SidebarField, SidebarSection } from '../../components/SidebarPrimitives'
-import { cssColors as colors } from '../design-system'
 import { ApplicationDetailSidebar } from './ApplicationDetailSidebar'
 import { ParentDetailSidebar } from './ParentDetailSidebar'
 import { StudentDetailSidebar } from './StudentDetailSidebar'
@@ -209,11 +211,6 @@ function formatProgram(value: string | null): string {
   return PROGRAM_LABELS[value] ?? value
 }
 
-function getInitials(name: string | null): string {
-  if (!name) return '?'
-  return name.trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase()
-}
-
 export function formatPaymentType(type: string): string {
   const labels: Record<string, string> = {
     registration_fee: 'Registration Fee',
@@ -274,12 +271,23 @@ export function TransactionDetailSidebar({ transaction, onClose, onDeleted, onEx
   const [isExcluded, setIsExcluded] = useState(false)
   const [isTogglingExclusion, setIsTogglingExclusion] = useState(false)
 
+  const notify = useNotify()
+  const who = transaction
+    ? transaction.payer_name ?? transaction.payer_email ?? formatPaymentType(transaction.payment_type)
+    : 'transaction'
+
   const handleDelete = async () => {
     if (!transaction || isDeleting) return
     setIsDeleting(true)
     setDeleteError(null)
     const result = await deleteTransaction(transaction.id)
     setIsDeleting(false)
+    notify(result, {
+      success: `Transaction deleted · ${who}`,
+      successMessage: `${formatPaymentType(transaction.payment_type)} · ${formatCents(transaction.amount_cents, transaction.currency)}`,
+      error: `Couldn't delete transaction · ${who}`,
+      retry: () => void handleDelete(),
+    })
     if (result.success) {
       setShowDeleteConfirm(false)
       onDeleted?.(transaction.id)
@@ -295,6 +303,11 @@ export function TransactionDetailSidebar({ transaction, onClose, onDeleted, onEx
     const newExcluded = !isExcluded
     const result = await toggleTransactionExclusion(transaction.id, newExcluded)
     setIsTogglingExclusion(false)
+    notify(result, {
+      success: `${newExcluded ? 'Excluded from revenue' : 'Included in revenue'} · ${who}`,
+      error: `Couldn't ${newExcluded ? 'exclude' : 'include'} in revenue · ${who}`,
+      retry: () => void handleToggleExclusion(),
+    })
     if (result.success) {
       setIsExcluded(newExcluded)
       onExclusionToggled?.(transaction.id, newExcluded)
@@ -404,262 +417,198 @@ export function TransactionDetailSidebar({ transaction, onClose, onDeleted, onEx
     Object.keys(transaction.metadata).length === 0
 
   const footer = (
-    <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center gap-2.5">
       <button
+        type="button"
         onClick={handleToggleExclusion}
         disabled={isTogglingExclusion}
-        className="px-3 py-1.5 text-sm font-semibold rounded-lg transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
-        style={{
-          backgroundColor: 'transparent',
-          border: isExcluded ? '1px solid #BBF7D0' : '1px solid #FED7AA',
-          color: isExcluded ? '#16A34A' : '#D97706',
-          borderRadius: '8px',
-          cursor: isTogglingExclusion ? 'not-allowed' : 'pointer',
-        }}
+        aria-busy={isTogglingExclusion || undefined}
+        aria-pressed={isExcluded}
+        className={`${btnGhostSm} ${isExcluded ? '!text-[var(--sf-sage-deep)]' : '!text-[#a2552e]'}`}
       >
+        {isTogglingExclusion ? <Spinner /> : null}
         {isTogglingExclusion ? '...' : isExcluded ? 'Include in Revenue' : 'Exclude from Revenue'}
       </button>
       <button
-        onClick={() => setShowDeleteConfirm(true)}
-        className="px-3 py-1.5 text-sm font-semibold rounded-lg transition-colors hover:bg-red-50"
-        style={{
-          backgroundColor: 'transparent',
-          border: '1px solid #FECACA',
-          color: '#DC2626',
-          borderRadius: '8px',
-          cursor: 'pointer',
-        }}
+        type="button"
+        onClick={() => { setDeleteError(null); setShowDeleteConfirm(true) }}
+        className={`${btnGhostSm} !text-[var(--sf-coral-deep)]`}
       >
         Delete Transaction
       </button>
     </div>
   )
 
+  const openStudentById = async (id: string) => {
+    setStudentDetailLoading(true)
+    const data = await getStudentDetail(id)
+    setStudentDetailLoading(false)
+    if (data) { setOpenStudent(data as FullStudent); setShowTransactionSidebar(false) }
+  }
+
+  const dobLine = (r: StudentRecord) =>
+    r.dob_month && r.dob_day && r.dob_year ? `DOB: ${r.dob_month}/${r.dob_day}/${r.dob_year}` : 'No DOB'
+
   return (
     <>
-      {showDeleteConfirm && createPortal(
-        <div
-          className="fixed inset-0 flex items-center justify-center"
-          style={{ zIndex: 60, backgroundColor: 'rgba(0,0,0,0.4)' }}
-          onClick={() => setShowDeleteConfirm(false)}
-        >
-          <div
-            className="p-6 w-80"
-            style={{
-              backgroundColor: 'white',
-              borderRadius: '16px',
-              border: '1px solid #E5E7EB',
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 className="text-base font-semibold mb-2 text-gray-800">
-              Delete this transaction?
-            </h2>
-            <p className="text-sm mb-5 text-gray-500">
-              This transaction will be hidden from the admin panel. The record is preserved and can be recovered from the database if needed.
-            </p>
+      <AdminConfirm
+        open={showDeleteConfirm}
+        onClose={() => setShowDeleteConfirm(false)}
+        onConfirm={() => void handleDelete()}
+        title="Delete this transaction?"
+        body={
+          <>
+            This transaction will be hidden from the admin panel. The record is preserved and can be recovered from the database if needed.
             {deleteError && (
-              <p className="text-sm mb-3 text-red-600">{deleteError}</p>
+              <span role="alert" className="mt-3 block text-sm font-bold text-[var(--sf-coral-deep)]">{deleteError}</span>
             )}
-            <div className="flex gap-3 justify-end">
-              <button
-                onClick={() => setShowDeleteConfirm(false)}
-                className="px-3 py-1.5 text-sm font-medium rounded-lg hover:bg-gray-50 transition-colors"
-                style={{
-                  border: '1px solid #E5E7EB',
-                  color: '#374151',
-                  backgroundColor: 'transparent',
-                  cursor: 'pointer',
-                  borderRadius: '8px',
-                }}
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleDelete}
-                disabled={isDeleting}
-                className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-red-700 disabled:opacity-60 disabled:cursor-not-allowed"
-                style={{
-                  backgroundColor: '#DC2626',
-                  border: 'none',
-                  borderRadius: '8px',
-                }}
-              >
-                {isDeleting ? 'Deleting...' : 'Confirm Delete'}
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
-      <DetailSidebar isOpen={!!transaction && showTransactionSidebar} onClose={onClose} title={title} footer={footer}>
+          </>
+        }
+        confirmLabel="Confirm Delete"
+        busyLabel="Deleting..."
+        busy={isDeleting}
+      />
+      <AdminSheet
+        isOpen={!!transaction && showTransactionSidebar}
+        onClose={onClose}
+        title={title}
+        icon="💳"
+        note={
+          transaction
+            ? `${formatPaymentType(transaction.payment_type)} · ${formatCents(transaction.amount_cents, transaction.currency)}`
+            : undefined
+        }
+        footer={footer}
+      >
         {transaction && (
-          <div className="space-y-4">
-            <SidebarSection title="Payment">
-              <SidebarField label="Type" value={formatPaymentType(transaction.payment_type)} />
-              <SidebarField label="Status" value={transaction.status} />
+          <div>
+            {isExcluded && (
+              <p className="mb-4 rounded-[18px] bg-[var(--sf-peach)]/60 px-4 py-3 text-sm font-bold text-[#a2552e]">
+                Excluded from revenue
+              </p>
+            )}
+            <SheetSection title="Payment">
+              <SheetField label="Type" value={formatPaymentType(transaction.payment_type)} />
+              <div className="flex min-w-0 flex-col gap-1">
+                <span className="text-xs font-bold text-[var(--sf-soft)]">Status</span>
+                <span>
+                  <StatusPill tint={tintFor(TRANSACTION_STATUS_TINT, transaction.status, 'butter')} size="xs">
+                    {transaction.status}
+                  </StatusPill>
+                </span>
+              </div>
               {transaction.cover_fees ? (
-                <div className="space-y-1.5 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-gray-500">Base</span>
-                    <span className="text-gray-800">{formatCents(transaction.intended_amount_cents, transaction.currency)}</span>
+                <dl className="flex flex-col gap-1.5 rounded-[18px] bg-[var(--sf-cream)] px-4 py-3 text-sm">
+                  <div className="flex justify-between gap-3">
+                    <dt className="font-bold text-[var(--sf-soft)]">Base</dt>
+                    <dd className="font-semibold tabular-nums">{formatCents(transaction.intended_amount_cents, transaction.currency)}</dd>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-gray-500">Processing fee</span>
-                    <span className="text-gray-800">{formatCents(transaction.amount_cents - (transaction.intended_amount_cents ?? 0), transaction.currency)}</span>
+                  <div className="flex justify-between gap-3">
+                    <dt className="font-bold text-[var(--sf-soft)]">Processing fee</dt>
+                    <dd className="font-semibold tabular-nums">{formatCents(transaction.amount_cents - (transaction.intended_amount_cents ?? 0), transaction.currency)}</dd>
                   </div>
-                  <div className="flex justify-between font-semibold border-t border-gray-100 pt-1.5">
-                    <span className="text-gray-800">Total</span>
-                    <span className="text-gray-800">{formatCents(transaction.amount_cents, transaction.currency)}</span>
+                  <div className="flex justify-between gap-3 border-t border-[var(--sf-ink)]/10 pt-1.5">
+                    <dt className="font-extrabold">Total</dt>
+                    <dd className="font-extrabold tabular-nums">{formatCents(transaction.amount_cents, transaction.currency)}</dd>
                   </div>
-                </div>
+                </dl>
               ) : (
-                <SidebarField label="Amount" value={formatCents(transaction.amount_cents, transaction.currency)} />
+                <SheetField label="Amount" value={formatCents(transaction.amount_cents, transaction.currency)} />
               )}
-              <SidebarField label="Currency" value={transaction.currency.toUpperCase()} />
-              <SidebarField label="Description" value={transaction.description} />
-              <SidebarField label="Deleted" value={transaction.is_deleted ? 'Yes' : 'No'} />
-            </SidebarSection>
+              <SheetField label="Currency" value={transaction.currency.toUpperCase()} />
+              <SheetField label="Description" value={transaction.description} />
+              <SheetField label="Deleted" value={transaction.is_deleted ? 'Yes' : 'No'} />
+            </SheetSection>
 
-            <SidebarSection title="Payer">
+            <SheetSection title="Payer">
               {(transaction.payer_name ?? userRecord?.full_name) && (
-                <SidebarField label="Name" value={transaction.payer_name ?? userRecord?.full_name ?? null} />
+                <SheetField label="Name" value={transaction.payer_name ?? userRecord?.full_name ?? null} />
               )}
-              <SidebarField label="Email" value={transaction.payer_email ?? userRecord?.email ?? null} />
-            </SidebarSection>
+              <SheetField label="Email" value={transaction.payer_email ?? userRecord?.email ?? null} />
+            </SheetSection>
 
-            <SidebarSection title="References">
-              <SidebarField label="Session ID" value={transaction.stripe_session_id} />
-              <SidebarField label="Payment Intent ID" value={transaction.stripe_payment_intent_id} />
+            <SheetSection title="References">
+              <SheetField label="Session ID" value={transaction.stripe_session_id} />
+              <SheetField label="Payment Intent ID" value={transaction.stripe_payment_intent_id} />
               {stripeUrl(transaction) && (
                 <a
                   href={stripeUrl(transaction)!}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-sm font-medium"
-                  style={{ color: colors.mistyForest }}
+                  className={`${linkSoft} inline-flex items-center gap-1.5 self-start`}
                 >
                   View in Stripe Dashboard
-                  <ExternalLink className="w-3.5 h-3.5" />
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="sr-only">(opens in a new tab)</span>
                 </a>
               )}
-            </SidebarSection>
+            </SheetSection>
 
             {studentRecord && (
-              <SidebarSection title="Student">
-                <button
+              <SheetSection title="Student">
+                <RecordLink
+                  id={studentRecord.id}
+                  name={studentRecord.child_legal_name ?? '—'}
+                  sub={dobLine(studentRecord)}
+                  tint="bg-[var(--sf-mint)]/45"
+                  loading={studentDetailLoading}
                   onClick={handleOpenStudent}
-                  disabled={studentDetailLoading}
-                  style={{ backgroundColor: colors.pastelSage + '33' }}
-                  className="w-full text-left rounded-xl px-4 py-3 hover:brightness-95 transition-all flex items-center gap-3 disabled:opacity-60 cursor-pointer"
-                >
-                  <div
-                    className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
-                    style={{ backgroundColor: colors.pastelSage }}
-                  >
-                    <span className="text-xs font-semibold" style={{ color: colors.mistyForest }}>{getInitials(studentRecord.child_legal_name)}</span>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-gray-800">{studentRecord.child_legal_name ?? '—'}</p>
-                    <p className="text-xs text-gray-500">
-                      {studentRecord.dob_month && studentRecord.dob_day && studentRecord.dob_year
-                        ? `DOB: ${studentRecord.dob_month}/${studentRecord.dob_day}/${studentRecord.dob_year}`
-                        : 'No DOB'}
-                    </p>
-                  </div>
-                  <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: colors.mistyForest }} />
-                </button>
-              </SidebarSection>
+                />
+              </SheetSection>
             )}
             {!studentRecord && multiStudentRecords && multiStudentRecords.length > 0 && (
-              <SidebarSection title="Students">
-                <div className="space-y-2">
-                  {multiStudentRecords.map((s) => (
-                    <button
-                      key={s.id}
-                      onClick={async () => {
-                        setStudentDetailLoading(true)
-                        const data = await getStudentDetail(s.id)
-                        setStudentDetailLoading(false)
-                        if (data) { setOpenStudent(data as FullStudent); setShowTransactionSidebar(false) }
-                      }}
-                      disabled={studentDetailLoading}
-                      style={{ backgroundColor: colors.pastelSage + '33' }}
-                      className="w-full text-left rounded-xl px-4 py-3 hover:brightness-95 transition-all flex items-center gap-3 disabled:opacity-60 cursor-pointer"
-                    >
-                      <div
-                        className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
-                        style={{ backgroundColor: colors.pastelSage }}
-                      >
-                        <span className="text-xs font-semibold" style={{ color: colors.mistyForest }}>{getInitials(s.child_legal_name)}</span>
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-gray-800">{s.child_legal_name ?? '—'}</p>
-                        <p className="text-xs text-gray-500">
-                          {s.dob_month && s.dob_day && s.dob_year
-                            ? `DOB: ${s.dob_month}/${s.dob_day}/${s.dob_year}`
-                            : 'No DOB'}
-                        </p>
-                      </div>
-                      <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: colors.mistyForest }} />
-                    </button>
-                  ))}
-                </div>
-              </SidebarSection>
+              <SheetSection title="Students">
+                {multiStudentRecords.map((s) => (
+                  <RecordLink
+                    key={s.id}
+                    id={s.id}
+                    name={s.child_legal_name ?? '—'}
+                    sub={dobLine(s)}
+                    tint="bg-[var(--sf-mint)]/45"
+                    loading={studentDetailLoading}
+                    onClick={() => void openStudentById(s.id)}
+                  />
+                ))}
+              </SheetSection>
             )}
 
             {applicationRecord && (
-              <SidebarSection title="Application">
-                <button
+              <SheetSection title="Application">
+                <RecordLink
+                  name={applicationRecord.child_legal_name ?? '—'}
+                  sub={`${formatProgram(applicationRecord.program)}${applicationRecord.program === 'homeschool_drop_in' && applicationRecord.drop_in_program ? ` · Drop-In: ${formatProgram(applicationRecord.drop_in_program)}` : ''} · ${applicationRecord.status}`}
+                  tint="bg-[var(--sf-sky)]/45"
+                  loading={applicationLoading}
                   onClick={handleOpenApplication}
-                  disabled={applicationLoading}
-                  style={{ backgroundColor: colors.powderBlue + '33' }}
-                  className="w-full text-left rounded-xl px-4 py-3 hover:brightness-95 transition-all flex items-center gap-3 disabled:opacity-60 cursor-pointer"
-                >
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-gray-800">{applicationRecord.child_legal_name ?? '—'}</p>
-                    <p className="text-xs text-gray-500">{formatProgram(applicationRecord.program)}{applicationRecord.program === 'homeschool_drop_in' && applicationRecord.drop_in_program ? ` · Drop-In: ${formatProgram(applicationRecord.drop_in_program)}` : ''} · {applicationRecord.status}</p>
-                  </div>
-                  <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: colors.infoText }} />
-                </button>
-              </SidebarSection>
+                />
+              </SheetSection>
             )}
 
             {userRecord && (
-              <SidebarSection title="Parent">
-                <button
+              <SheetSection title="Parent">
+                <RecordLink
+                  id={userRecord.id}
+                  name={userRecord.full_name ?? '—'}
+                  sub={userRecord.email ?? '—'}
+                  tint="bg-[var(--sf-butter)]/45"
+                  loading={parentDetailLoading}
                   onClick={handleOpenParent}
-                  disabled={parentDetailLoading}
-                  style={{ backgroundColor: colors.paleMarigold + '33' }}
-                  className="w-full text-left rounded-xl px-4 py-3 hover:brightness-95 transition-all flex items-center gap-3 disabled:opacity-60 cursor-pointer"
-                >
-                  <div
-                    className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
-                    style={{ backgroundColor: colors.paleMarigold }}
-                  >
-                    <span className="text-xs font-semibold" style={{ color: colors.warningText }}>{getInitials(userRecord.full_name)}</span>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-gray-800">{userRecord.full_name ?? '—'}</p>
-                    <p className="text-xs text-gray-500">{userRecord.email ?? '—'}</p>
-                  </div>
-                  <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: colors.warningText }} />
-                </button>
-              </SidebarSection>
+                />
+              </SheetSection>
             )}
 
-            <SidebarSection title="Metadata">
+            <SheetSection title="Metadata">
               {metadataIsEmpty ? (
-                <span className="text-sm text-gray-400 font-body">No metadata</span>
+                <span className="text-sm font-semibold text-[var(--sf-soft)]">No metadata</span>
               ) : (
-                <pre className="text-xs text-gray-700 bg-gray-50 rounded-lg p-3 overflow-x-auto whitespace-pre-wrap break-all font-mono">
+                <pre className="max-h-[320px] overflow-auto whitespace-pre-wrap break-all rounded-[18px] bg-[var(--sf-cream)] p-3 font-mono text-xs leading-relaxed text-[var(--sf-soft)]">
                   {JSON.stringify(transaction.metadata, null, 2)}
                 </pre>
               )}
-            </SidebarSection>
+            </SheetSection>
           </div>
         )}
-      </DetailSidebar>
+      </AdminSheet>
 
       {openApplication && (
         <ApplicationDetailSidebar
@@ -684,12 +633,46 @@ export function TransactionDetailSidebar({ transaction, onClose, onDeleted, onEx
 
       {(openStudent || studentDetailLoading) && (
         <StudentDetailSidebar
-          key={openStudent?.id ?? 'none'}
+          key={`student-${openStudent?.id ?? 'none'}`}
           student={openStudent}
           loading={studentDetailLoading}
           onClose={() => { setOpenStudent(null); setShowTransactionSidebar(true) }}
         />
       )}
     </>
+  )
+}
+
+/** A related record (student, application, parent) that opens its own drawer. */
+function RecordLink({
+  id,
+  name,
+  sub,
+  tint,
+  loading,
+  onClick,
+}: {
+  id?: string
+  name: string
+  sub: string
+  tint: string
+  loading: boolean
+  onClick: () => void
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={loading}
+      aria-busy={loading || undefined}
+      className={`flex w-full items-center gap-3 rounded-[18px] px-4 py-3 text-left transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] disabled:opacity-60 cursor-pointer ${tint}`}
+    >
+      {id ? <PersonAvatar id={id} name={name} /> : null}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-extrabold text-[var(--sf-ink)]">{name}</span>
+        <span className="block truncate text-xs font-semibold text-[var(--sf-soft)]">{sub}</span>
+      </span>
+      {loading ? <Spinner /> : <ChevronRight className="h-4 w-4 shrink-0 text-[var(--sf-soft)]" aria-hidden="true" />}
+    </button>
   )
 }

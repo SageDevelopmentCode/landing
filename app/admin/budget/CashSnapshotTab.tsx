@@ -4,10 +4,10 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Download, FileText, RefreshCw } from "lucide-react";
 import {
-  cssColors as colors,
-  radius,
-  cssShadows as shadows,
-} from "../design-system";
+  gardenColors as colors,
+  gardenRadius as radius,
+  gardenShadows as shadows,
+} from "../_garden/tokens";
 import {
   buildCashSnapshot,
   cashSnapshotToCsv,

@@ -1,8 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { cssColors as colors, radius, cssShadows as shadows } from '../design-system'
-import { Table, TableRow, TableCell } from '../components/Table'
+import { DataTable, type DataColumn } from '../_garden/table'
+import { StatusPill } from '../_garden/status'
+import { MarketingEmpty, MarketingStats, useLatched } from './marketingParts'
 import { FieldFridaySignupDetailSidebar } from './FieldFridaySignupDetailSidebar'
 import type { SchoolYearFieldFridaySignup } from '@/app/lib/admin-school-year-field-friday-signups'
 
@@ -38,21 +39,7 @@ const SOURCE_LABELS: Record<SchoolYearFieldFridaySignup['signupSource'], string>
 
 function PaymentBadge({ status }: { status: 'paid' | 'pending' }) {
   const paid = status === 'paid'
-  return (
-    <span
-      style={{
-        display: 'inline-block',
-        padding: '2px 8px',
-        borderRadius: '999px',
-        fontSize: '11px',
-        fontWeight: 600,
-        backgroundColor: paid ? '#dcfce7' : '#fef9c3',
-        color: paid ? '#166534' : '#854d0e',
-      }}
-    >
-      {paid ? 'Paid' : 'Pending'}
-    </span>
-  )
+  return <StatusPill tint={paid ? 'mint' : 'butter'} size="xs">{paid ? 'Paid' : 'Pending'}</StatusPill>
 }
 
 export function FieldFridaySignupsView({
@@ -72,121 +59,61 @@ export function FieldFridaySignupsView({
     0,
   )
 
+  const shown = useLatched(selected)
+
   if (signups.length === 0) {
-    return (
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          minHeight: '240px',
-          backgroundColor: 'white',
-          borderRadius: radius.lg,
-          boxShadow: shadows.soft,
-          border: `1px solid ${colors.border}`,
-          padding: '32px',
-          textAlign: 'center',
-        }}
-      >
-        <p style={{ fontSize: '14px', color: colors.textSecondary }}>
-          No Field Friday signups yet (parent portal or /friday page).
-        </p>
-      </div>
-    )
+    return <MarketingEmpty>No Field Friday signups yet (parent portal or /friday page).</MarketingEmpty>
   }
 
+  const columns: DataColumn<SchoolYearFieldFridaySignup>[] = [
+    { key: 'activity', label: 'Last Activity', width: '8rem', render: (s) => <span className="whitespace-nowrap text-[var(--sf-soft)]">{formatDate(s.lastPaymentAt)}</span> },
+    { key: 'parent', label: 'Parent', render: (s) => <span className="block max-w-[180px] truncate font-extrabold">{s.parentName ?? '—'}</span> },
+    { key: 'email', label: 'Email', render: (s) => <span className="block max-w-[200px] truncate text-[var(--sf-soft)]">{s.parentEmail}</span> },
+    { key: 'child', label: 'Child', render: (s) => <span className="block max-w-[160px] truncate">{s.childName}</span> },
+    { key: 'source', label: 'Source', width: '8rem', render: (s) => SOURCE_LABELS[s.signupSource] },
+    { key: 'payment', label: 'Payment', width: '6.5rem', render: (s) => <PaymentBadge status={s.paymentStatus} /> },
+    { key: 'fridays', label: 'Paid Fridays', width: '8rem', render: (s) => formatFridaySummary(s.paidFridays) },
+  ]
+
   return (
-    <div>
-      <div
-        style={{
-          display: 'flex',
-          gap: '16px',
-          marginBottom: '20px',
-          flexWrap: 'wrap',
-        }}
-      >
-        {[
+    <div className="flex flex-col gap-5">
+      <MarketingStats
+        label="Field Friday totals"
+        stats={[
           { label: 'Students', value: signups.length },
-          { label: 'Families', value: uniqueParentEmails },
-          { label: 'Paid Friday Days', value: totalPaidFridays },
-        ].map((stat) => (
-          <div
-            key={stat.label}
-            style={{
-              backgroundColor: 'white',
-              borderRadius: radius.md,
-              boxShadow: shadows.soft,
-              border: `1px solid ${colors.border}`,
-              padding: '12px 20px',
-              minWidth: '100px',
-            }}
-          >
-            <p
-              style={{
-                fontSize: '22px',
-                fontWeight: 700,
-                color: colors.mistyForest,
-                lineHeight: 1,
-                marginBottom: '4px',
-              }}
-            >
-              {stat.value}
-            </p>
-            <p style={{ fontSize: '12px', color: colors.textSecondary }}>
-              {stat.label}
+          { label: 'Families', value: uniqueParentEmails, tint: 'sky' },
+          { label: 'Paid Friday Days', value: totalPaidFridays, tint: 'butter' },
+        ]}
+      />
+
+      <DataTable
+        caption="Field Friday signups"
+        columns={columns}
+        rows={signups}
+        rowKey={(s) => s.studentId}
+        rowLabel={(s) => `Open signup · ${s.childName}`}
+        onRowClick={setSelected}
+        activeKey={selected?.studentId ?? null}
+        cardsBelow="lg"
+        renderCard={(s) => (
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-start justify-between gap-2">
+              <p className="min-w-0 truncate text-[15px] font-extrabold">{s.childName}</p>
+              <PaymentBadge status={s.paymentStatus} />
+            </div>
+            <p className="truncate text-sm font-semibold">{s.parentName ?? '—'}<span className="font-normal text-[var(--sf-soft)]"> · {s.parentEmail}</span></p>
+            <p className="text-sm text-[var(--sf-soft)]">
+              {SOURCE_LABELS[s.signupSource]} · {formatFridaySummary(s.paidFridays)} · {formatDate(s.lastPaymentAt)}
             </p>
           </div>
-        ))}
-      </div>
+        )}
+      />
 
-      <Table
-        headers={[
-          'Last Activity',
-          'Parent',
-          'Email',
-          'Child',
-          'Source',
-          'Payment',
-          'Paid Fridays',
-        ]}
-      >
-        {signups.map((signup, i) => (
-          <TableRow
-            key={signup.studentId}
-            index={i}
-            onClick={() => setSelected(signup)}
-            style={{ cursor: 'pointer' }}
-          >
-            <TableCell className="whitespace-nowrap text-gray-400 text-xs">
-              {formatDate(signup.lastPaymentAt)}
-            </TableCell>
-            <TableCell className="font-medium max-w-[140px] truncate">
-              {signup.parentName ?? '—'}
-            </TableCell>
-            <TableCell className="max-w-[180px] truncate text-gray-500 text-xs">
-              {signup.parentEmail}
-            </TableCell>
-            <TableCell className="max-w-[120px] truncate">
-              {signup.childName}
-            </TableCell>
-            <TableCell className="text-xs text-gray-600 max-w-[90px]">
-              {SOURCE_LABELS[signup.signupSource]}
-            </TableCell>
-            <TableCell>
-              <PaymentBadge status={signup.paymentStatus} />
-            </TableCell>
-            <TableCell className="text-xs text-gray-600">
-              {formatFridaySummary(signup.paidFridays)}
-            </TableCell>
-          </TableRow>
-        ))}
-      </Table>
-
-      {selected && (
+      {shown && (
         <FieldFridaySignupDetailSidebar
-          key={selected.studentId}
-          signup={selected}
+          key={shown.studentId}
+          signup={shown}
+          isOpen={!!selected}
           onClose={() => setSelected(null)}
         />
       )}

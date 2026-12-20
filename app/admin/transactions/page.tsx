@@ -1,12 +1,6 @@
 import { createAdminClient } from '@/app/lib/supabase-server'
-import { cssColors as colors } from '../design-system'
-import { Poppins } from 'next/font/google'
 import { TransactionsClient } from './TransactionsClient'
-
-const merriweather = Poppins({
-  weight: ['300', '400', '700', '900'],
-  subsets: ['latin'],
-})
+import { AdminPage } from '../_garden/AdminPage'
 
 type PendingPaymentRequest = {
   id: string
@@ -173,6 +167,8 @@ export default async function TransactionsPage() {
   const pendingRequests = (pendingData ?? []) as PendingPaymentRequest[]
 
   return (
-    <TransactionsClient transactions={rows} studentMap={studentMap} parentNameMap={parentNameMap} pendingRequests={pendingRequests} enrolledChildrenMap={enrolledChildrenMap} paidHomeschoolByStudent={paidHomeschoolByStudent} />
+    <AdminPage width="wide">
+      <TransactionsClient transactions={rows} studentMap={studentMap} parentNameMap={parentNameMap} pendingRequests={pendingRequests} enrolledChildrenMap={enrolledChildrenMap} paidHomeschoolByStudent={paidHomeschoolByStudent} />
+    </AdminPage>
   )
 }

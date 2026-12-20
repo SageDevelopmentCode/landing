@@ -1,8 +1,8 @@
 'use client'
 
-import { useState } from 'react'
-import { DetailSidebar } from '../components/DetailSidebar'
-import { SidebarField, SidebarSection } from '../../components/SidebarPrimitives'
+import AdminSheet from '../_garden/AdminSheet'
+import { SheetField, SheetFieldGrid, SheetSection, SendButton } from '../_garden/sheetParts'
+import { RsvpStatusPill, useEmailSend } from './marketingParts'
 import { EmailThread } from '../components/EmailThread'
 import { sendCommunityGardenDayThankYouExistingFamilyEmail } from '../../actions/sendCommunityGardenDayThankYouExistingFamilyEmail'
 import { sendCommunityGardenDayThankYouNewFamilyEmail } from '../../actions/sendCommunityGardenDayThankYouNewFamilyEmail'
@@ -36,137 +36,79 @@ function formatDate(iso: string) {
 interface CommunityGardenDayRsvpDetailSidebarProps {
   rsvp: CommunityGardenDayRsvp
   onClose: () => void
+  /** Lets the caller keep the sheet mounted while it closes (focus returns). Defaults to open. */
+  isOpen?: boolean
 }
 
 export function CommunityGardenDayRsvpDetailSidebar({
   rsvp,
   onClose,
+  isOpen = true,
 }: CommunityGardenDayRsvpDetailSidebarProps) {
-  const [existingSending, setExistingSending] = useState(false)
-  const [existingSent, setExistingSent] = useState(false)
-  const [existingError, setExistingError] = useState<string | null>(null)
-  const [newSending, setNewSending] = useState(false)
-  const [newSent, setNewSent] = useState(false)
-  const [newError, setNewError] = useState<string | null>(null)
+  const existing = useEmailSend('Failed to send')
+  const fresh = useEmailSend('Failed to send')
 
-  async function handleSendExistingThankYou() {
-    if (existingSending || existingSent) return
-    setExistingSending(true)
-    setExistingError(null)
-    const result = await sendCommunityGardenDayThankYouExistingFamilyEmail({
-      parentName: rsvp.parent_name,
-      email: rsvp.email,
-    })
-    setExistingSending(false)
-    if (result.success) {
-      setExistingSent(true)
-      setTimeout(() => setExistingSent(false), 3000)
-    } else {
-      setExistingError(result.error ?? 'Failed to send')
-    }
+  function handleSendExistingThankYou() {
+    existing.run(
+      () => sendCommunityGardenDayThankYouExistingFamilyEmail({ parentName: rsvp.parent_name, email: rsvp.email }),
+      'Thank-you (existing family)',
+      rsvp.parent_name,
+    )
   }
 
-  async function handleSendNewThankYou() {
-    if (newSending || newSent) return
-    setNewSending(true)
-    setNewError(null)
-    const result = await sendCommunityGardenDayThankYouNewFamilyEmail({
-      parentName: rsvp.parent_name,
-      email: rsvp.email,
-    })
-    setNewSending(false)
-    if (result.success) {
-      setNewSent(true)
-      setTimeout(() => setNewSent(false), 3000)
-    } else {
-      setNewError(result.error ?? 'Failed to send')
-    }
+  function handleSendNewThankYou() {
+    fresh.run(
+      () => sendCommunityGardenDayThankYouNewFamilyEmail({ parentName: rsvp.parent_name, email: rsvp.email }),
+      'Thank-you (new family)',
+      rsvp.parent_name,
+    )
   }
 
   return (
-    <DetailSidebar
-      isOpen={true}
-      onClose={onClose}
-      title={rsvp.parent_name}
-    >
-      <div className="space-y-4">
-        <SidebarSection title="RSVP Details">
-          <SidebarField label="Parent" value={rsvp.parent_name} />
-          <SidebarField label="Email" value={rsvp.email} />
-          <SidebarField label="Phone" value={rsvp.phone ?? '—'} />
-          <SidebarField label="Adults" value={rsvp.adults_attending} />
-          <SidebarField label="Children" value={rsvp.children_attending} />
-          <SidebarField
+    <AdminSheet isOpen={isOpen} onClose={onClose} title={rsvp.parent_name} icon="🌻" note="Community Garden Day">
+      <SheetSection title="RSVP Details" action={<RsvpStatusPill status={rsvp.status} />}>
+        <SheetFieldGrid>
+          <SheetField label="Parent" value={rsvp.parent_name} />
+          <SheetField label="Email" value={rsvp.email} />
+          <SheetField label="Phone" value={rsvp.phone ?? '—'} />
+          <SheetField label="Adults" value={rsvp.adults_attending} />
+          <SheetField label="Children" value={rsvp.children_attending} />
+          <SheetField
             label="Sage Field Family"
-            value={
-              FAMILY_LABELS[rsvp.is_sage_field_family] ??
-              rsvp.is_sage_field_family
-            }
+            value={FAMILY_LABELS[rsvp.is_sage_field_family] ?? rsvp.is_sage_field_family}
           />
-          <SidebarField
+          <SheetField
             label="How Heard"
-            value={
-              rsvp.hear_about_us
-                ? (HEAR_LABELS[rsvp.hear_about_us] ?? rsvp.hear_about_us)
-                : '—'
-            }
+            value={rsvp.hear_about_us ? (HEAR_LABELS[rsvp.hear_about_us] ?? rsvp.hear_about_us) : '—'}
           />
-          <SidebarField label="Notes" value={rsvp.notes ?? '—'} />
-          <SidebarField label="Status" value={rsvp.status} />
-          <SidebarField label="Submitted" value={formatDate(rsvp.created_at)} />
-        </SidebarSection>
+          <SheetField label="Status" value={rsvp.status} />
+        </SheetFieldGrid>
+        <SheetField label="Notes" value={rsvp.notes ?? '—'} />
+        <SheetField label="Submitted" value={formatDate(rsvp.created_at)} />
+      </SheetSection>
 
-        <SidebarSection title="Outreach">
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center gap-3 flex-wrap">
-              <button
-                onClick={handleSendExistingThankYou}
-                disabled={existingSending || existingSent}
-                className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                style={{
-                  backgroundColor: '#2C5F2E',
-                  border: 'none',
-                  borderRadius: '8px',
-                }}
-              >
-                {existingSending
-                  ? 'Sending…'
-                  : existingSent
-                    ? '✓ Sent!'
-                    : 'Send Thank You (Existing Family)'}
-              </button>
-              {existingError && (
-                <span className="text-xs text-red-600">{existingError}</span>
-              )}
-            </div>
-            <div className="flex items-center gap-3 flex-wrap">
-              <button
-                onClick={handleSendNewThankYou}
-                disabled={newSending || newSent}
-                className="px-3 py-1.5 text-sm font-semibold text-white rounded-lg transition-colors hover:bg-[#234d25] disabled:opacity-50 disabled:cursor-not-allowed"
-                style={{
-                  backgroundColor: '#2C5F2E',
-                  border: 'none',
-                  borderRadius: '8px',
-                }}
-              >
-                {newSending
-                  ? 'Sending…'
-                  : newSent
-                    ? '✓ Sent!'
-                    : 'Send Thank You (New Family)'}
-              </button>
-              {newError && (
-                <span className="text-xs text-red-600">{newError}</span>
-              )}
-            </div>
-          </div>
-        </SidebarSection>
+      <SheetSection title="Outreach">
+        <div className="flex flex-col gap-2">
+          <SendButton
+            label="Send Thank You (Existing Family)"
+            sending={existing.sending}
+            sent={existing.sent}
+            error={existing.error}
+            onClick={handleSendExistingThankYou}
+          />
+          <SendButton
+            label="Send Thank You (New Family)"
+            sending={fresh.sending}
+            sent={fresh.sent}
+            error={fresh.error}
+            onClick={handleSendNewThankYou}
+          />
+        </div>
+      </SheetSection>
 
-        <SidebarSection title="Email History">
-          <EmailThread emailAddress={rsvp.email} />
-        </SidebarSection>
-      </div>
-    </DetailSidebar>
+      <SheetSection title="Email History">
+        <EmailThread emailAddress={rsvp.email} />
+      </SheetSection>
+    </AdminSheet>
   )
 }

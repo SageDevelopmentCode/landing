@@ -1,5 +1,6 @@
 import { createAdminClient } from '@/app/lib/supabase-server'
 import { PhotoPermissionsClient } from './PhotoPermissionsClient'
+import { AdminPage, AdminPageHeader } from '../_garden/AdminPage'
 
 export type PhotoConsentRow = {
   id: string
@@ -54,15 +55,11 @@ export default async function PhotoPermissionsPage() {
   const pendingCount = rows.filter((r) => r.consent_level === null).length
 
   return (
-    <div className="space-y-6 pt-6">
-      <div>
-        <h1 className="text-xl font-semibold" style={{ color: 'var(--admin-text-primary)' }}>
-          Photo Permissions
-        </h1>
-        <p className="text-sm mt-1" style={{ color: 'var(--admin-text-tertiary)' }}>
-          {rows.length} students · {pendingCount} not yet submitted
-        </p>
-      </div>
+    <AdminPage width="wide">
+      <AdminPageHeader
+        title="Photo Permissions"
+        subtitle={<>{rows.length} students · {pendingCount} not yet submitted</>}
+      />
       <PhotoPermissionsClient
         rows={rows}
         fullCount={fullCount}
@@ -70,6 +67,6 @@ export default async function PhotoPermissionsPage() {
         noCount={noCount}
         pendingCount={pendingCount}
       />
-    </div>
+    </AdminPage>
   )
 }

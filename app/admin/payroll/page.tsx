@@ -1,11 +1,8 @@
 import { createAdminClient } from '@/app/lib/supabase-server'
-import { cssColors as colors } from '../design-system'
-import { Poppins } from 'next/font/google'
+import { AdminPage, AdminPageHeader } from '../_garden/AdminPage'
 import { PayrollClient } from './PayrollClient'
 import { getAllPaystubs } from '@/app/actions/paystubs'
 import { getClockSessionsForDate } from '@/app/actions/timeclock'
-
-const poppins = Poppins({ weight: ['300', '400', '700', '900'], subsets: ['latin'] })
 
 async function getTeachersWithRates() {
   const adminClient = createAdminClient()
@@ -50,28 +47,29 @@ export default async function AdminPayrollPage() {
   const fmt = (n: number) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' })
 
   return (
-    <div className="space-y-6 pt-6">
-      <div>
-        <h1
-          className={`text-2xl font-bold ${poppins.className}`}
-          style={{ color: colors.mistyForest }}
-        >
-          Payroll
-        </h1>
-        <p className="mt-1 text-sm" style={{ color: colors.textSecondary }}>
-          {paystubs.length} total &middot; {pending} pending &middot; {approved} approved
-        </p>
-        <p className="mt-0.5 text-sm" style={{ color: colors.textSecondary }}>
-          {fmt(totalPaid)} paid &middot; {fmt(totalPending)} awaiting &middot; {teachersWithPending} teacher{teachersWithPending !== 1 ? 's' : ''} with pending items
-        </p>
-      </div>
+    <AdminPage width="wide">
+      <div className="flex flex-col gap-6">
+        <AdminPageHeader
+          title="Payroll"
+          subtitle={
+            <>
+              <span className="block">
+                {paystubs.length} total &middot; {pending} pending &middot; {approved} approved
+              </span>
+              <span className="block">
+                {fmt(totalPaid)} paid &middot; {fmt(totalPending)} awaiting &middot; {teachersWithPending} teacher{teachersWithPending !== 1 ? 's' : ''} with pending items
+              </span>
+            </>
+          }
+        />
 
-      <PayrollClient
-        paystubs={paystubs}
-        teachers={teachers}
-        clockSessions={clockSessions}
-        clockSessionsDate={today}
-      />
-    </div>
+        <PayrollClient
+          paystubs={paystubs}
+          teachers={teachers}
+          clockSessions={clockSessions}
+          clockSessionsDate={today}
+        />
+      </div>
+    </AdminPage>
   )
 }

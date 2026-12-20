@@ -2,7 +2,11 @@
 
 import { useState } from 'react'
 import { ParentDetailSidebar } from '../components/ParentDetailSidebar'
-import { cssColors as colors } from '../design-system'
+import { DataTable, type DataColumn } from '../_garden/table'
+import { FilterBar, SearchField } from '../_garden/filters'
+import { PersonAvatar } from '../_garden/avatar'
+import { EmptyState } from '@/app/parent/_garden/states'
+import { useToast } from '@/app/_garden/toast'
 
 type Parent = {
   id: string
@@ -47,25 +51,41 @@ interface ParentsClientProps {
   fetchParentDetail: (parentId: string) => Promise<ParentDetail>
 }
 
-const HEADERS = ['Full Name', 'G1 Cell Phone', 'G2 Full Name', 'G2 Relationship', 'G2 Email', 'G2 Cell Phone']
-const COLS = 'grid-cols-[2fr_1fr_1.5fr_1fr_1.5fr_1fr]'
+const dash = <span className="text-[var(--sf-soft)]/70">—</span>
 
-const AVATAR_COLORS = [
-  '#4a7c59', '#5E7C68', '#6b9e7a', '#3d6b4f', '#527a60',
-  '#4f8865', '#3a6b52', '#629973', '#456a55', '#5a8c6a',
+const COLUMNS: DataColumn<Parent>[] = [
+  {
+    key: 'name',
+    label: 'Full Name',
+    width: '24%',
+    render: (p) => (
+      <span className="flex min-w-0 items-center gap-2.5">
+        <PersonAvatar id={p.id} name={p.full_name} src={p.profile_image_url} />
+        <span className="truncate font-extrabold">{p.full_name ?? '—'}</span>
+      </span>
+    ),
+  },
+  { key: 'g1_cell', label: 'G1 Cell Phone', render: (p) => p.g1_cell_phone ?? dash },
+  { key: 'g2_name', label: 'G2 Full Name', render: (p) => p.g2_full_name ?? dash },
+  { key: 'g2_rel', label: 'G2 Relationship', render: (p) => p.g2_relationship ?? dash },
+  { key: 'g2_email', label: 'G2 Email', render: (p) => <span className="block truncate">{p.g2_email ?? dash}</span> },
+  { key: 'g2_cell', label: 'G2 Cell Phone', render: (p) => p.g2_cell_phone ?? dash },
 ]
 
-function avatarColor(id: string): string {
-  let hash = 0
-  for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) & 0xfffffff
-  return AVATAR_COLORS[hash % AVATAR_COLORS.length]
-}
-
-function getInitials(name: string | null): string {
-  if (!name) return '?'
-  const parts = name.trim().split(/\s+/)
-  if (parts.length === 1) return parts[0][0].toUpperCase()
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+function ParentCard({ parent }: { parent: Parent }) {
+  const g2 = [parent.g2_full_name, parent.g2_relationship].filter(Boolean).join(' · ')
+  return (
+    <span className="flex min-w-0 items-center gap-3">
+      <PersonAvatar id={parent.id} name={parent.full_name} src={parent.profile_image_url} size="md" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[15px] font-extrabold">{parent.full_name ?? '—'}</span>
+        {parent.g1_cell_phone && (
+          <span className="block truncate text-sm font-semibold text-[var(--sf-soft)]">{parent.g1_cell_phone}</span>
+        )}
+        {g2 && <span className="block truncate text-xs font-bold text-[var(--sf-soft)]/80">G2: {g2}</span>}
+      </span>
+    </span>
+  )
 }
 
 export function ParentsClient({ parents: initialParents, fetchParentDetail }: ParentsClientProps) {
@@ -75,6 +95,8 @@ export function ParentsClient({ parents: initialParents, fetchParentDetail }: Pa
   const [detail, setDetail] = useState<ParentDetail | null>(null)
   const [loading, setLoading] = useState(false)
 
+  const toast = useToast()
+
   const handleRowClick = async (parent: Parent) => {
     setSelectedParent(parent)
     setDetail(null)
@@ -82,6 +104,13 @@ export function ParentsClient({ parents: initialParents, fetchParentDetail }: Pa
     try {
       const result = await fetchParentDetail(parent.id)
       setDetail(result)
+    } catch {
+      toast.show({
+        tone: 'error',
+        title: `Couldn't load ${parent.full_name ?? 'this parent'}`,
+        message: 'Please check your connection and try again.',
+        action: { label: 'Try again', onClick: () => void handleRowClick(parent) },
+      })
     } finally {
       setLoading(false)
     }
@@ -112,87 +141,29 @@ export function ParentsClient({ parents: initialParents, fetchParentDetail }: Pa
 
   return (
     <>
-      <div className="flex items-center gap-1.5 p-1 rounded-xl w-fit mb-4" style={{ backgroundColor: '#F5F0E8', border: '1px solid #E8E0D0' }}>
-        <svg className="ml-1.5 w-3.5 h-3.5 flex-shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
-        </svg>
-        <input
-          type="text"
-          placeholder="Search..."
-          value={searchQuery}
-          onChange={e => setSearchQuery(e.target.value)}
-          className="pr-2 py-0.5 text-xs font-semibold bg-transparent border-none outline-none w-40 placeholder:font-normal text-gray-500"
+      <FilterBar
+        search={
+          <SearchField value={searchQuery} onChange={setSearchQuery} placeholder="Search..." label="Search parents" />
+        }
+        activeCount={0}
+        resultCount={filteredParents.length}
+        resultNoun={filteredParents.length === 1 ? 'parent' : 'parents'}
+      />
+
+      {filteredParents.length === 0 ? (
+        <EmptyState emoji="👪" title="No parents found." />
+      ) : (
+        <DataTable
+          caption="Parents"
+          columns={COLUMNS}
+          rows={filteredParents}
+          rowKey={(p) => p.id}
+          rowLabel={(p) => `Open ${p.full_name ?? 'parent'}`}
+          onRowClick={handleRowClick}
+          activeKey={selectedParent?.id ?? null}
+          renderCard={(p) => <ParentCard parent={p} />}
         />
-      </div>
-
-      {/* Column header row */}
-      <div
-        className={`grid ${COLS} gap-4 px-2 py-2`}
-        style={{ borderBottom: `1px solid ${colors.border}` }}
-      >
-        {HEADERS.map((h) => (
-          <span
-            key={h}
-            className="text-[11px] font-semibold uppercase tracking-wide"
-            style={{ color: colors.textTertiary }}
-          >
-            {h}
-          </span>
-        ))}
-      </div>
-
-      {/* Rows */}
-      <div className="divide-y" style={{ borderColor: colors.border }}>
-        {filteredParents.length === 0 && (
-          <div className="px-2 py-12 text-center text-sm" style={{ color: colors.textTertiary }}>
-            No parents found.
-          </div>
-        )}
-        {filteredParents.map((parent) => (
-          <div
-            key={parent.id}
-            onClick={() => handleRowClick(parent)}
-            className={`grid ${COLS} gap-4 px-2 py-2.5 cursor-pointer transition-colors duration-100 hover:bg-[var(--admin-elevated)] items-center`}
-            style={{ borderColor: colors.border }}
-          >
-            {/* Name + avatar */}
-            <div className="flex items-center gap-2.5 min-w-0">
-              {parent.profile_image_url ? (
-                <img
-                  src={parent.profile_image_url}
-                  alt={parent.full_name ?? 'Parent'}
-                  className="w-7 h-7 rounded-full object-cover flex-shrink-0"
-                />
-              ) : (
-                <div
-                  className="w-7 h-7 rounded-full flex items-center justify-center text-white text-[10px] font-bold flex-shrink-0"
-                  style={{ backgroundColor: avatarColor(parent.id) }}
-                >
-                  {getInitials(parent.full_name)}
-                </div>
-              )}
-              <span className="text-xs font-medium truncate" style={{ color: colors.textPrimary }}>
-                {parent.full_name ?? '—'}
-              </span>
-            </div>
-            <span className="text-xs truncate" style={{ color: colors.textSecondary }}>
-              {parent.g1_cell_phone ?? '—'}
-            </span>
-            <span className="text-xs truncate" style={{ color: colors.textSecondary }}>
-              {parent.g2_full_name ?? '—'}
-            </span>
-            <span className="text-xs truncate" style={{ color: colors.textSecondary }}>
-              {parent.g2_relationship ?? '—'}
-            </span>
-            <span className="text-xs truncate" style={{ color: colors.textSecondary }}>
-              {parent.g2_email ?? '—'}
-            </span>
-            <span className="text-xs truncate" style={{ color: colors.textSecondary }}>
-              {parent.g2_cell_phone ?? '—'}
-            </span>
-          </div>
-        ))}
-      </div>
+      )}
 
       <ParentDetailSidebar
         parent={selectedParent}

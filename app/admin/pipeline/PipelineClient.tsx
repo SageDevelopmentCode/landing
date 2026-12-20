@@ -1,7 +1,11 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import { cssColors as colors, radius, shadows } from '../design-system'
+import { DataTable, type DataColumn } from '../_garden/table'
+import { FilterBar, FilterChips, SearchField, StatTiles } from '../_garden/filters'
+import { EMAIL_SEND_TINT, StatusPill, tintFor } from '../_garden/status'
+import { PersonAvatar } from '../_garden/avatar'
+import { EmptyState } from '@/app/parent/_garden/states'
 import { TransactionSidebar } from './TransactionSidebar'
 
 type Transaction = {
@@ -67,70 +71,101 @@ function formatDate(iso: string) {
   })
 }
 
-function StatusBadge({ status }: { status: 'sent' | 'error' | 'missing' }) {
-  if (status === 'sent') {
-    return (
-      <span style={{
-        backgroundColor: colors.successBg,
-        color: colors.success,
-        border: `1px solid ${colors.successBorder}`,
-        borderRadius: radius.full,
-        padding: '2px 10px',
-        fontSize: '11px',
-        fontWeight: 600,
-        whiteSpace: 'nowrap',
-      }}>✓ Sent</span>
-    )
-  }
-  if (status === 'error') {
-    return (
-      <span style={{
-        backgroundColor: colors.errorBg,
-        color: colors.error,
-        border: `1px solid ${colors.errorBorder}`,
-        borderRadius: radius.full,
-        padding: '2px 10px',
-        fontSize: '11px',
-        fontWeight: 600,
-        whiteSpace: 'nowrap',
-      }}>✕ Error</span>
-    )
-  }
+const EMAIL_STATUS_LABEL: Record<PipelineRow['emailStatus'], string> = {
+  sent: '✓ Sent',
+  error: '✕ Error',
+  missing: '⚠ Missing',
+}
+
+function EmailStatusPill({ status }: { status: PipelineRow['emailStatus'] }) {
   return (
-    <span style={{
-      backgroundColor: colors.warningBg,
-      color: colors.warning,
-      border: `1px solid ${colors.warningBorder}`,
-      borderRadius: radius.full,
-      padding: '2px 10px',
-      fontSize: '11px',
-      fontWeight: 600,
-      whiteSpace: 'nowrap',
-    }}>⚠ Missing</span>
+    <StatusPill tint={tintFor(EMAIL_SEND_TINT, status, 'butter')} size="xs" className="whitespace-nowrap">
+      {EMAIL_STATUS_LABEL[status]}
+    </StatusPill>
   )
 }
 
-function StatCard({ label, value, sub, color }: { label: string; value: string | number; sub?: string; color?: string }) {
+function emailDetail(row: PipelineRow) {
+  return row.email?.status === 'error' ? row.email.error_message ?? 'Error' :
+    row.email?.subject ?? (row.emailStatus === 'missing' ? 'No email log found' : '—')
+}
+
+const typeLabel = (t: string) => PAYMENT_TYPE_LABELS[t] ?? t
+
+const COLUMNS: DataColumn<PipelineRow>[] = [
+  {
+    key: 'date',
+    label: 'Date',
+    width: '15%',
+    render: (r) => <span className="text-[13px] font-semibold text-[var(--sf-soft)]">{formatDate(r.tx.created_at)}</span>,
+  },
+  {
+    key: 'parent',
+    label: 'Parent',
+    width: '24%',
+    render: (r) => (
+      <span className="flex min-w-0 items-center gap-2.5">
+        <PersonAvatar id={r.tx.payer_email ?? r.tx.id} name={r.tx.payer_name} />
+        <span className="min-w-0">
+          <span className="block truncate font-extrabold">{r.tx.payer_name || '—'}</span>
+          <span className="block truncate text-xs font-semibold text-[var(--sf-soft)]">{r.tx.payer_email || '—'}</span>
+        </span>
+      </span>
+    ),
+  },
+  { key: 'type', label: 'Type', width: '14%', render: (r) => <span className="text-[13px] font-semibold">{typeLabel(r.tx.payment_type)}</span> },
+  {
+    key: 'amount',
+    label: 'Amount',
+    width: '10%',
+    render: (r) => <span className="font-extrabold tabular-nums">{formatUSD(r.tx.amount_cents)}</span>,
+  },
+  { key: 'email', label: 'Email', width: '10%', render: (r) => <EmailStatusPill status={r.emailStatus} /> },
+  {
+    key: 'subject',
+    label: 'Subject / Error',
+    render: (r) => (
+      <span
+        className={`block truncate text-[13px] font-semibold ${r.emailStatus === 'error' ? 'text-[var(--sf-coral-deep)]' : 'text-[var(--sf-soft)]'}`}
+        title={emailDetail(r)}
+      >
+        {emailDetail(r)}
+      </span>
+    ),
+  },
+]
+
+function PipelineCard({ row }: { row: PipelineRow }) {
   return (
-    <div style={{
-      backgroundColor: colors.surface,
-      border: `1px solid ${colors.border}`,
-      borderRadius: radius.lg,
-      padding: '16px 20px',
-      minWidth: 120,
-    }}>
-      <div style={{ fontSize: '22px', fontWeight: 700, color: color ?? colors.textPrimary }}>{value}</div>
-      <div style={{ fontSize: '12px', color: colors.textSecondary, marginTop: 2 }}>{label}</div>
-      {sub && <div style={{ fontSize: '11px', color: colors.textTertiary, marginTop: 2 }}>{sub}</div>}
-    </div>
+    <span className="flex min-w-0 flex-col gap-2">
+      <span className="flex min-w-0 items-center gap-3">
+        <PersonAvatar id={row.tx.payer_email ?? row.tx.id} name={row.tx.payer_name} size="md" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[15px] font-extrabold">{row.tx.payer_name || '—'}</span>
+          <span className="block truncate text-sm font-semibold text-[var(--sf-soft)]">{row.tx.payer_email || '—'}</span>
+        </span>
+        <span className="shrink-0 text-[15px] font-extrabold tabular-nums">{formatUSD(row.tx.amount_cents)}</span>
+      </span>
+      <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold text-[var(--sf-soft)]">
+        <EmailStatusPill status={row.emailStatus} />
+        <span>{typeLabel(row.tx.payment_type)}</span>
+        <span aria-hidden="true">·</span>
+        <span>{formatDate(row.tx.created_at)}</span>
+      </span>
+      <span className={`block truncate text-xs font-semibold ${row.emailStatus === 'error' ? 'text-[var(--sf-coral-deep)]' : 'text-[var(--sf-soft)]/80'}`}>
+        {emailDetail(row)}
+      </span>
+    </span>
   )
 }
+
+const DEFAULT_RANGE = 30
 
 export function PipelineClient({ transactions, emailLogs }: { transactions: Transaction[]; emailLogs: EmailLog[] }) {
   const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState('all')
-  const [dateRange, setDateRange] = useState(30)
+  const [dateRange, setDateRange] = useState(DEFAULT_RANGE)
   const [selectedRow, setSelectedRow] = useState<PipelineRow | null>(null)
 
   const rows = useMemo<PipelineRow[]>(() => {
@@ -199,185 +234,85 @@ export function PipelineClient({ transactions, emailLogs }: { transactions: Tran
     return types.sort()
   }, [transactions])
 
+  const activeCount = (typeFilter !== 'all' ? 1 : 0) + (statusFilter !== 'all' ? 1 : 0) + (dateRange !== DEFAULT_RANGE ? 1 : 0)
+  const clearFilters = () => {
+    setTypeFilter('all')
+    setStatusFilter('all')
+    setDateRange(DEFAULT_RANGE)
+  }
+
   return (
-    <div style={{ padding: '24px 0', minHeight: '100%' }}>
-      {/* Header */}
-      <div style={{ marginBottom: 24 }}>
-        <h1 style={{ fontSize: 22, fontWeight: 700, color: colors.textPrimary, margin: 0 }}>Pipeline</h1>
-        <p style={{ fontSize: 13, color: colors.textSecondary, marginTop: 4, marginBottom: 0 }}>
-          Payment → email flow for every transaction
-        </p>
-      </div>
+    <div className="flex flex-col gap-5">
+      <StatTiles
+        label="Pipeline totals"
+        tiles={[
+          { value: 'payments', label: 'Payments', count: stats.total, tint: 'sky' },
+          { value: 'sent', label: 'Emails Sent', count: stats.sent, tint: 'mint' },
+          { value: 'missing', label: 'Emails Missing', count: stats.missing, tint: 'butter' },
+          { value: 'errors', label: 'Errors', count: stats.errors, tint: 'coral' },
+          {
+            value: 'rate',
+            label: 'Missing Rate',
+            count: `${stats.errorRate}%`,
+            tint: stats.errorRate > 20 ? 'coral' : 'lav',
+            hint: 'missing + errors',
+          },
+        ]}
+      />
 
-      {/* Stats */}
-      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 24 }}>
-        <StatCard label="Payments" value={stats.total} />
-        <StatCard label="Emails Sent" value={stats.sent} color={colors.success} />
-        <StatCard label="Emails Missing" value={stats.missing} color={colors.warning} />
-        <StatCard label="Errors" value={stats.errors} color={colors.error} />
-        <StatCard label="Missing Rate" value={`${stats.errorRate}%`} color={stats.errorRate > 20 ? colors.error : colors.textSecondary} sub="missing + errors" />
-      </div>
-
-      {/* Filters */}
-      <div style={{
-        display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 20,
-        backgroundColor: colors.surface,
-        border: `1px solid ${colors.border}`,
-        borderRadius: radius.lg,
-        padding: '12px 16px',
-      }}>
-        <input
-          type="text"
-          value={search}
-          onChange={e => setSearch(e.target.value)}
-          placeholder="Search email or name…"
-          style={{
-            backgroundColor: colors.elevated,
-            border: `1px solid ${colors.border}`,
-            borderRadius: radius.md,
-            color: colors.textPrimary,
-            fontSize: 13,
-            padding: '6px 12px',
-            outline: 'none',
-            width: 200,
-          }}
+      <FilterBar
+        search={<SearchField value={search} onChange={setSearch} placeholder="Search email or name…" label="Search payments" />}
+        activeCount={activeCount}
+        resultCount={filtered.length}
+        resultNoun={filtered.length === 1 ? 'row' : 'rows'}
+        onClear={clearFilters}
+      >
+        <FilterChips
+          label="Date"
+          options={DATE_RANGES.map((dr) => ({ value: dr.label, label: dr.label }))}
+          isActive={(v) => DATE_RANGES.find((dr) => dr.label === v)?.days === dateRange}
+          onToggle={(v) => setDateRange(DATE_RANGES.find((dr) => dr.label === v)?.days ?? DEFAULT_RANGE)}
         />
-        <select
-          value={typeFilter}
-          onChange={e => setTypeFilter(e.target.value)}
-          style={{
-            backgroundColor: colors.elevated,
-            border: `1px solid ${colors.border}`,
-            borderRadius: radius.md,
-            color: colors.textPrimary,
-            fontSize: 13,
-            padding: '6px 10px',
-            outline: 'none',
-          }}
-        >
-          <option value="all">All types</option>
-          {paymentTypes.map(t => (
-            <option key={t} value={t}>{PAYMENT_TYPE_LABELS[t] ?? t}</option>
-          ))}
-        </select>
-        <select
-          value={statusFilter}
-          onChange={e => setStatusFilter(e.target.value)}
-          style={{
-            backgroundColor: colors.elevated,
-            border: `1px solid ${colors.border}`,
-            borderRadius: radius.md,
-            color: colors.textPrimary,
-            fontSize: 13,
-            padding: '6px 10px',
-            outline: 'none',
-          }}
-        >
-          <option value="all">All statuses</option>
-          <option value="sent">Sent</option>
-          <option value="missing">Missing</option>
-          <option value="error">Error</option>
-        </select>
-        <div style={{ display: 'flex', gap: 4 }}>
-          {DATE_RANGES.map(dr => (
-            <button
-              key={dr.label}
-              onClick={() => setDateRange(dr.days)}
-              style={{
-                backgroundColor: dateRange === dr.days ? colors.accent : colors.elevated,
-                color: dateRange === dr.days ? '#fff' : colors.textSecondary,
-                border: `1px solid ${dateRange === dr.days ? colors.accent : colors.border}`,
-                borderRadius: radius.md,
-                fontSize: 12,
-                fontWeight: 600,
-                padding: '6px 12px',
-                cursor: 'pointer',
-              }}
-            >
-              {dr.label}
-            </button>
-          ))}
-        </div>
-        <span style={{ fontSize: 12, color: colors.textTertiary, alignSelf: 'center', marginLeft: 4 }}>
-          {filtered.length} row{filtered.length !== 1 ? 's' : ''}
-        </span>
-      </div>
+        <FilterChips
+          label="Email"
+          options={[
+            { value: 'sent', label: 'Sent', tint: 'mint' },
+            { value: 'missing', label: 'Missing', tint: 'butter' },
+            { value: 'error', label: 'Error', tint: 'coral' },
+          ]}
+          isActive={(v) => statusFilter === v}
+          onToggle={(v) => setStatusFilter((cur) => (cur === v ? 'all' : v))}
+          onClear={statusFilter !== 'all' ? () => setStatusFilter('all') : undefined}
+          clearLabel="All statuses"
+        />
+        <FilterChips
+          label="Type"
+          options={paymentTypes.map((t) => ({ value: t, label: typeLabel(t) }))}
+          isActive={(v) => typeFilter === v}
+          onToggle={(v) => setTypeFilter((cur) => (cur === v ? 'all' : v))}
+          onClear={typeFilter !== 'all' ? () => setTypeFilter('all') : undefined}
+          clearLabel="All types"
+        />
+      </FilterBar>
 
-      {/* Table */}
-      <div style={{
-        backgroundColor: colors.surface,
-        border: `1px solid ${colors.border}`,
-        borderRadius: radius.lg,
-        overflow: 'hidden',
-      }}>
-        {/* Table header */}
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: '160px 1fr 140px 90px 90px 1fr',
-          padding: '10px 16px',
-          borderBottom: `1px solid ${colors.border}`,
-          gap: 12,
-        }}>
-          {['Date', 'Parent', 'Type', 'Amount', 'Email', 'Subject / Error'].map(h => (
-            <div key={h} style={{ fontSize: 11, fontWeight: 600, color: colors.textTertiary, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-              {h}
-            </div>
-          ))}
-        </div>
+      <p className="-mt-1 text-sm font-bold text-[var(--sf-soft)]" aria-live="polite">
+        {filtered.length} row{filtered.length !== 1 ? 's' : ''}
+      </p>
 
-        {/* Rows */}
-        {filtered.length === 0 ? (
-          <div style={{ padding: '40px 16px', textAlign: 'center', color: colors.textTertiary, fontSize: 13 }}>
-            No transactions found
-          </div>
-        ) : (
-          filtered.map(row => {
-            const isSelected = selectedRow?.tx.id === row.tx.id
-            return (
-              <div key={row.tx.id} style={{ borderBottom: `1px solid ${colors.border}` }}>
-                <div
-                  onClick={() => setSelectedRow(isSelected ? null : row)}
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: '160px 1fr 140px 90px 90px 1fr',
-                    padding: '11px 16px',
-                    gap: 12,
-                    cursor: 'pointer',
-                    alignItems: 'center',
-                    backgroundColor: isSelected ? colors.elevated : 'transparent',
-                    transition: 'background-color 0.1s',
-                  }}
-                  onMouseEnter={e => { if (!isSelected) (e.currentTarget as HTMLDivElement).style.backgroundColor = colors.elevated }}
-                  onMouseLeave={e => { if (!isSelected) (e.currentTarget as HTMLDivElement).style.backgroundColor = 'transparent' }}
-                >
-                  <div style={{ fontSize: 12, color: colors.textSecondary }}>
-                    {formatDate(row.tx.created_at)}
-                  </div>
-                  <div>
-                    <div style={{ fontSize: 13, color: colors.textPrimary, fontWeight: 500 }}>
-                      {row.tx.payer_name || '—'}
-                    </div>
-                    <div style={{ fontSize: 11, color: colors.textTertiary }}>
-                      {row.tx.payer_email || '—'}
-                    </div>
-                  </div>
-                  <div style={{ fontSize: 12, color: colors.textSecondary }}>
-                    {PAYMENT_TYPE_LABELS[row.tx.payment_type] ?? row.tx.payment_type}
-                  </div>
-                  <div style={{ fontSize: 13, color: colors.textPrimary, fontWeight: 500 }}>
-                    {formatUSD(row.tx.amount_cents)}
-                  </div>
-                  <StatusBadge status={row.emailStatus} />
-                  <div style={{ fontSize: 12, color: row.emailStatus === 'error' ? colors.error : colors.textTertiary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {row.email?.status === 'error' ? row.email.error_message ?? 'Error' :
-                     row.email?.subject ?? (row.emailStatus === 'missing' ? 'No email log found' : '—')}
-                  </div>
-                </div>
-              </div>
-            )
-          })
-        )}
-      </div>
+      {filtered.length === 0 ? (
+        <EmptyState emoji="💳" title="No transactions found" />
+      ) : (
+        <DataTable
+          caption="Payments and their confirmation emails"
+          columns={COLUMNS}
+          rows={filtered}
+          rowKey={(r) => r.tx.id}
+          rowLabel={(r) => `Open ${r.tx.payer_name || r.tx.payer_email || typeLabel(r.tx.payment_type)}`}
+          onRowClick={(row) => setSelectedRow(selectedRow?.tx.id === row.tx.id ? null : row)}
+          activeKey={selectedRow?.tx.id ?? null}
+          renderCard={(r) => <PipelineCard row={r} />}
+        />
+      )}
 
       <TransactionSidebar
         row={selectedRow}

@@ -21,6 +21,18 @@ import { useMediaQuery } from "@/app/_garden/motion";
 const PortalContext = createContext<HTMLElement | null>(null);
 export const SheetPortalProvider = PortalContext.Provider;
 
+/** True anywhere inside a PortalShell (even before its portal container has mounted). */
+const InShellContext = createContext(false);
+export const InGardenShellProvider = InShellContext.Provider;
+export function useInGardenShell(): boolean {
+  return useContext(InShellContext);
+}
+
+/** The Garden portal container, or `null` outside a PortalShell (e.g. a legacy admin page). */
+export function useSheetPortal(): HTMLElement | null {
+  return useContext(PortalContext);
+}
+
 export function InPortal({ children }: { children: ReactNode }) {
   const container = useContext(PortalContext);
   return container ? createPortal(children, container) : <>{children}</>;
@@ -29,11 +41,25 @@ export function InPortal({ children }: { children: ReactNode }) {
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+// One page-scroll lock shared by every open sheet, so sheets that open and close out of
+// order (a drawer handing off to a nested one) never leave the page stuck locked or unlocked.
+let scrollLocks = 0;
+let savedOverflow = "";
+function lockScroll() {
+  if (scrollLocks++ === 0) {
+    savedOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+  }
+}
+function unlockScroll() {
+  if (scrollLocks > 0 && --scrollLocks === 0) document.body.style.overflow = savedOverflow;
+}
+
 /**
  * Moves focus into `ref` when it mounts, restores it to the trigger when it unmounts,
  * locks page scroll, and returns a keydown handler that closes on Esc and traps Tab.
  */
-function useDialogBehaviour(ref: RefObject<HTMLElement | null>, onClose: () => void) {
+export function useDialogBehaviour(ref: RefObject<HTMLElement | null>, onClose: () => void) {
   useEffect(() => {
     const previouslyFocused = document.activeElement as HTMLElement | null;
     const el = ref.current;
@@ -41,11 +67,14 @@ function useDialogBehaviour(ref: RefObject<HTMLElement | null>, onClose: () => v
     const target = el?.querySelector<HTMLElement>("[data-autofocus]") ?? el;
     target?.focus({ preventScroll: true });
 
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    lockScroll();
     return () => {
-      document.body.style.overflow = prevOverflow;
-      if (previouslyFocused && document.contains(previouslyFocused)) {
+      unlockScroll();
+      // Hand focus back only if nothing else has claimed it: when one sheet hands off to
+      // another (a nested drawer), the newer sheet already holds focus and keeps it.
+      const active = document.activeElement;
+      const focusIsFree = !active || active === document.body || (el?.contains(active) ?? false);
+      if (focusIsFree && previouslyFocused && document.contains(previouslyFocused)) {
         previouslyFocused.focus({ preventScroll: true });
       }
     };
@@ -107,8 +136,11 @@ type SheetProps = {
   footer?: ReactNode;
   onBack?: () => void;
   backLabel?: string;
-  /** `wide` (720px) for long reading: contracts, feed posts. Phones always get the bottom sheet. */
-  size?: "default" | "wide";
+  /**
+   * `wide` (720px) for long reading: contracts, feed posts. `split` (1040px) for two-column admin
+   * sheets (record + notes side by side). Phones always get the bottom sheet.
+   */
+  size?: "default" | "wide" | "split";
   /** Ref to the scrolling body, e.g. to scroll to the next unsigned section. */
   bodyRef?: RefObject<HTMLDivElement | null>;
   children: ReactNode;
@@ -155,7 +187,7 @@ function SheetPanel({ onClose, title, icon, note, toolbar, footer, onBack, backL
         animate={shown}
         exit={hidden}
         transition={{ type: "spring", damping: 32, stiffness: 320 }}
-        className={`pointer-events-auto fixed inset-x-0 bottom-0 z-[60] flex max-h-[92dvh] flex-col overflow-hidden rounded-t-[32px] bg-[var(--sf-cream)] text-[var(--sf-ink)] shadow-[0_-20px_60px_-30px_rgba(43,42,38,0.6)] outline-none sm:inset-y-0 sm:left-auto sm:right-0 sm:max-h-none ${size === "wide" ? "sm:w-[min(720px,calc(100vw-3rem))]" : "sm:w-[480px]"} sm:rounded-none sm:rounded-l-[36px]`}
+        className={`pointer-events-auto fixed inset-x-0 bottom-0 z-[60] flex max-h-[92dvh] flex-col overflow-hidden rounded-t-[32px] bg-[var(--sf-cream)] text-[var(--sf-ink)] shadow-[0_-20px_60px_-30px_rgba(43,42,38,0.6)] outline-none sm:inset-y-0 sm:left-auto sm:right-0 sm:max-h-none ${size === "split" ? "sm:w-[min(1040px,calc(100vw-3rem))]" : size === "wide" ? "sm:w-[min(720px,calc(100vw-3rem))]" : "sm:w-[480px]"} sm:rounded-none sm:rounded-l-[36px]`}
       >
         <div className="mx-auto mt-2.5 h-1.5 w-12 shrink-0 rounded-full bg-[var(--sf-ink)]/15 sm:hidden" aria-hidden="true" />
         <div className="flex shrink-0 items-start gap-3 px-5 pb-3 pt-3 sm:px-6 sm:pt-6">

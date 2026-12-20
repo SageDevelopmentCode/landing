@@ -1,7 +1,9 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { Poppins } from 'next/font/google'
+import { Board } from '../_garden/board'
+import { PROGRAM_TINT, StatusPill, tintFor, type Tint } from '../_garden/status'
+import { EmptyState, Skeleton } from '@/app/parent/_garden/states'
 import { getAdminEnrollmentDataBulk } from '../../actions/getAdminEnrollmentDataBulk'
 import type { AdminEnrollmentData } from '../../actions/getAdminEnrollmentData'
 import {
@@ -14,11 +16,6 @@ import {
   CONTRACT_8_ID, CONTRACT_8_TOTAL_SECTIONS,
 } from '@/app/types/enrollment-signatures'
 import type { SignatureMap } from '@/app/types/enrollment-signatures'
-
-const merriweather = Poppins({
-  weight: ['700'],
-  subsets: ['latin'],
-})
 
 type PipelineApplication = {
   id: string
@@ -78,29 +75,27 @@ function computeRequiredCompletion(
   return { completedCount, completionMap }
 }
 
-const PIPELINE_STAGES = [
-  { label: 'Not Started', accent: '#9ca3af', test: (n: number) => n === 0 },
-  { label: 'In Progress', accent: '#f59e0b', test: (n: number) => n >= 1 && n <= 6 },
-  { label: 'Almost Done', accent: '#3b82f6', test: (n: number) => n === 7 },
+const PIPELINE_STAGES: { label: string; tint: Tint; test: (n: number) => boolean }[] = [
+  { label: 'Not Started', tint: 'peach', test: (n: number) => n === 0 },
+  { label: 'In Progress', tint: 'butter', test: (n: number) => n >= 1 && n <= 6 },
+  { label: 'Almost Done', tint: 'sky', test: (n: number) => n === 7 },
 ]
 
-const PROGRAM_BADGES: Record<string, { label: string; className: string }> = {
-  summer_26:          { label: 'Summer 2026',    className: 'bg-amber-50 text-amber-700 border-amber-200' },
-  school_year_26_27:  { label: 'School Year',    className: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
-  both:               { label: 'Both Programs',  className: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-  homeschool_drop_in: { label: 'Drop-In',        className: 'bg-teal-50 text-teal-700 border-teal-200' },
+const PROGRAM_BADGES: Record<string, string> = {
+  summer_26: 'Summer 2026',
+  school_year_26_27: 'School Year',
+  both: 'Both Programs',
+  homeschool_drop_in: 'Drop-In',
 }
 
 function PipelineCard({
   app,
   enrollmentData,
-  onClick,
   selected,
   onToggleSelection,
 }: {
   app: PipelineApplication
   enrollmentData: AdminEnrollmentData | null
-  onClick: () => void
   selected?: boolean
   onToggleSelection?: (id: string) => void
 }) {
@@ -112,96 +107,90 @@ function PipelineCard({
 
   const { completedCount, completionMap } = isLoaded
     ? computeRequiredCompletion(signatureMap, immunizationCount, registrationFeePaid)
-    : { completedCount: 0, completionMap: {} }
+    : { completedCount: 0, completionMap: {} as Record<number, boolean> }
 
   const programBadge = app.program ? PROGRAM_BADGES[app.program] : null
 
   return (
-    <div
-      onClick={onClick}
-      className="bg-white rounded-xl border border-gray-100 p-4 cursor-pointer hover:shadow-md transition-shadow relative"
-    >
+    <>
       {onToggleSelection && (
-        <div
-          className="absolute top-3 right-3"
-          onClick={(e) => e.stopPropagation()}
+        <label
+          className="absolute -right-2 -top-2 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full"
+          data-row-stop
+          title={app.g1_email ? 'Select application' : 'No parent email'}
         >
           <input
             type="checkbox"
             checked={selected ?? false}
             onChange={() => onToggleSelection(app.id)}
             disabled={!app.g1_email}
-            title={app.g1_email ? 'Select application' : 'No parent email'}
-            className="rounded border-gray-300 disabled:opacity-40"
+            className="h-4 w-4 cursor-pointer accent-[var(--sf-sage)] disabled:cursor-not-allowed disabled:opacity-40"
             aria-label={`Select ${app.child_legal_name ?? 'application'}`}
           />
-        </div>
+        </label>
       )}
-      <div className={`text-sm font-bold text-gray-900 leading-snug ${onToggleSelection ? 'pr-6' : ''} ${merriweather.className}`}>
+      <div className={`text-[15px] font-extrabold leading-snug ${onToggleSelection ? 'pr-7' : ''}`}>
         {app.child_legal_name ?? '—'}
       </div>
       {app.preferred_name && (
-        <div className="text-xs text-gray-400 italic mt-0.5">&ldquo;{app.preferred_name}&rdquo;</div>
+        <div className="mt-0.5 text-xs font-semibold italic text-[var(--sf-soft)]">&ldquo;{app.preferred_name}&rdquo;</div>
       )}
 
       {(programBadge || (isLoaded && registrationFeePaid)) && (
-        <div className="flex flex-wrap gap-1.5 mt-2">
+        <div className="mt-2 flex flex-wrap gap-1.5">
           {programBadge && (
-            <span className={`inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full border ${programBadge.className}`}>
-              {programBadge.label}
-            </span>
+            <StatusPill tint={tintFor(PROGRAM_TINT, app.program)} size="xs">
+              {programBadge}
+            </StatusPill>
           )}
           {isLoaded && registrationFeePaid && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full border bg-emerald-50 text-emerald-700 border-emerald-200">
-              <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-              Paid
-            </span>
+            <StatusPill tint="mint" size="xs">
+              ✓ Paid
+            </StatusPill>
           )}
         </div>
       )}
 
-      {/* Dots row */}
-      <div className="flex items-center gap-1 mt-3">
+      <div className="mt-3 flex items-center gap-1">
         {isLoaded ? (
           REQUIRED_ITEMS.map((item) => (
-            <div
+            <span
               key={item.id}
               title={item.label}
-              className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${
-                completionMap[item.id] ? 'bg-emerald-400' : 'bg-gray-200'
+              className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+                completionMap[item.id] ? 'bg-[var(--sf-sage)]' : 'bg-[var(--sf-ink)]/[0.12]'
               }`}
             />
           ))
         ) : (
           Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="w-2.5 h-2.5 rounded-full flex-shrink-0 bg-gray-100 animate-pulse" />
+            <span key={i} className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-[var(--sf-ink)]/[0.08]" />
           ))
         )}
-        <span className="ml-1 text-xs text-gray-400 flex-shrink-0">
+        <span className="ml-1 shrink-0 text-xs font-bold tabular-nums text-[var(--sf-soft)]">
           {isLoaded ? `${completedCount} / 8` : '— / 8'}
+          <span className="sr-only"> items complete</span>
         </span>
       </div>
 
       {app.g1_full_name && (
-        <div className="mt-3 pt-3 border-t border-gray-100 flex items-center gap-1.5">
-          <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3 text-gray-400 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
-          </svg>
-          <span className="text-xs text-gray-600 truncate">{app.g1_full_name}</span>
+        <div className="mt-3 flex items-center gap-1.5 border-t border-[var(--sf-ink)]/[0.06] pt-3 text-xs font-semibold">
+          <span aria-hidden="true">👤</span>
+          <span className="truncate">{app.g1_full_name}</span>
         </div>
       )}
-    </div>
+    </>
   )
 }
 
 function SkeletonCard() {
   return (
-    <div className="bg-white rounded-xl border border-gray-100 p-4 animate-pulse">
-      <div className="h-3.5 bg-gray-200 rounded w-3/4 mb-2" />
-      <div className="h-2.5 bg-gray-100 rounded w-1/2 mb-3" />
-      <div className="flex gap-1 mt-3">
+    <div className="flex flex-col gap-2" aria-hidden="true">
+      <Skeleton className="h-3.5 w-3/4" />
+      <Skeleton className="h-2.5 w-1/2" />
+      <div className="mt-2 flex gap-1">
         {Array.from({ length: 8 }).map((_, i) => (
-          <div key={i} className="w-2.5 h-2.5 rounded-full bg-gray-100" />
+          <span key={i} className="h-2.5 w-2.5 rounded-full bg-[var(--sf-ink)]/[0.08]" />
         ))}
       </div>
     </div>
@@ -240,11 +229,7 @@ export function EnrollmentPipelineView({
   }, [enrollingApps.length])
 
   if (enrollingApps.length === 0) {
-    return (
-      <div className="bg-white border border-gray-200 rounded-xl p-8 shadow-sm text-center">
-        <p className="text-gray-500">No applications currently enrolling</p>
-      </div>
-    )
+    return <EmptyState emoji="🌱" title="No applications currently enrolling" />
   }
 
   const getCompletedCount = (app: PipelineApplication): number => {
@@ -256,48 +241,35 @@ export function EnrollmentPipelineView({
   }
 
   return (
-    <div className="flex gap-4 overflow-x-auto pb-4">
-      {PIPELINE_STAGES.map((stage) => {
-        const stageApps = isLoading
-          ? enrollingApps
-          : enrollingApps.filter((app) => stage.test(getCompletedCount(app)))
-
-        return (
-          <div
-            key={stage.label}
-            className="flex-shrink-0 w-72 flex flex-col gap-3 bg-gray-50 rounded-2xl p-3 border border-gray-200"
-          >
-            <div
-              className="flex items-center justify-between pl-3 py-1.5 mb-1"
-              style={{ borderLeft: `3px solid ${stage.accent}` }}
-            >
-              <span className="text-sm font-semibold text-gray-700">{stage.label}</span>
-              <span className="text-xs text-gray-400 font-medium">
-                {isLoading ? '—' : stageApps.length}
-              </span>
-            </div>
-
-            {isLoading ? (
-              stage.label === 'In Progress'
-                ? enrollingApps.slice(0, 3).map((app) => <SkeletonCard key={app.id} />)
-                : <div className="text-xs text-gray-300 italic px-1 animate-pulse">Loading…</div>
-            ) : stageApps.length === 0 ? (
-              <div className="text-xs text-gray-400 italic px-1">No applications</div>
-            ) : (
-              stageApps.map((app) => (
-                <PipelineCard
-                  key={app.id}
-                  app={app}
-                  enrollmentData={enrollmentData}
-                  onClick={() => setSelectedApp(app)}
-                  selected={selectedAppIds?.has(app.id)}
-                  onToggleSelection={onToggleSelection}
-                />
-              ))
-            )}
-          </div>
+    <Board
+      label="Enrollment pipeline"
+      loading={isLoading}
+      columns={PIPELINE_STAGES.map((stage) => ({
+        key: stage.label,
+        label: stage.label,
+        tint: stage.tint,
+        items: isLoading
+          ? stage.label === 'In Progress'
+            ? enrollingApps.slice(0, 3)
+            : []
+          : enrollingApps.filter((app) => stage.test(getCompletedCount(app))),
+      }))}
+      itemKey={(app) => app.id}
+      itemLabel={(app) => `Open ${app.child_legal_name ?? 'application'}`}
+      onOpen={isLoading ? undefined : setSelectedApp}
+      emptyLabel={isLoading ? 'Loading…' : 'No applications'}
+      renderCard={(app) =>
+        isLoading ? (
+          <SkeletonCard />
+        ) : (
+          <PipelineCard
+            app={app}
+            enrollmentData={enrollmentData}
+            selected={selectedAppIds?.has(app.id)}
+            onToggleSelection={onToggleSelection}
+          />
         )
-      })}
-    </div>
+      }
+    />
   )
 }

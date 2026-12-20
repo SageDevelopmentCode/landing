@@ -1,10 +1,10 @@
 "use client";
 
 import {
-  cssColors as colors,
-  radius,
-  cssShadows as shadows,
-} from "../design-system";
+  gardenColors as colors,
+  gardenRadius as radius,
+  gardenShadows as shadows,
+} from "../_garden/tokens";
 import {
   FORECAST_2026_ROWS,
   FORECAST_MONTHS,

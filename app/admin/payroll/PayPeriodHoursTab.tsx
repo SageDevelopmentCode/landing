@@ -1,8 +1,8 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { cssColors as colors, radius } from '../design-system'
-import { Table, TableRow, TableCell } from '../components/Table'
+import { DataTable, type DataColumn } from '../_garden/table'
+import { EmptyState } from '@/app/parent/_garden/states'
 import type { PaystubWithTeacher } from '@/app/actions/paystubs'
 import { fmtDate, fmtMoney, formatHours, StatusBadge } from './PayrollClient'
 
@@ -54,52 +54,43 @@ export function PayPeriodHoursTab({ paystubs }: Props) {
   )
 
   if (periods.length === 0) {
-    return (
-      <p className="text-sm text-center py-12" style={{ color: colors.textTertiary }}>
-        No pay period data found.
-      </p>
-    )
+    return <EmptyState emoji="🗓️" title="No pay period data found." />
   }
 
+  const columns: DataColumn<PaystubWithTeacher>[] = [
+    { key: 'teacher', label: 'Teacher', render: (row) => <span className="font-bold">{row.teacher_name ?? '—'}</span> },
+    { key: 'hours', label: 'Hours', width: '14%', render: (row) => <span className="tabular-nums">{formatHours(row.total_hours)}</span> },
+    { key: 'rate', label: 'Rate', width: '14%', render: (row) => <span className="tabular-nums text-[var(--sf-soft)]">${row.hourly_rate_snapshot}/hr</span> },
+    { key: 'gross', label: 'Gross Pay', width: '16%', render: (row) => <span className="font-extrabold tabular-nums">{fmtMoney(row.gross_pay)}</span> },
+    { key: 'status', label: 'Status', width: '14%', render: (row) => <StatusBadge status={row.status} /> },
+  ]
+
   return (
-    <div className="flex gap-4" style={{ minHeight: '400px' }}>
+    <div className="flex flex-col gap-4 lg:min-h-[400px] lg:flex-row">
       {/* Left panel — period selector */}
       <div
-        className="shrink-0 overflow-y-auto flex flex-col gap-1"
-        style={{
-          width: '220px',
-          maxHeight: '600px',
-        }}
+        role="listbox"
+        aria-label="Pay periods"
+        className="-mx-4 flex shrink-0 snap-x gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:max-h-[600px] lg:w-[220px] lg:flex-col lg:gap-1.5 lg:overflow-x-visible lg:overflow-y-auto lg:px-0 lg:pb-0"
       >
         {periods.map((p) => {
           const active = p.key === selectedKey
           return (
             <button
               key={p.key}
+              type="button"
+              role="option"
+              aria-selected={active}
               onClick={() => setSelectedKey(p.key)}
-              className="w-full text-left px-3 py-2.5 rounded-lg transition-colors"
-              style={{
-                borderRadius: radius.md,
-                backgroundColor: active ? colors.accentLight : 'transparent',
-                border: `1px solid ${active ? 'transparent' : colors.border}`,
-              }}
+              className={`w-[170px] shrink-0 snap-start rounded-[18px] px-3.5 py-2.5 text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] lg:w-full cursor-pointer ${
+                active
+                  ? 'bg-[var(--sf-mint)] text-[var(--sf-sage-deep)]'
+                  : 'bg-white text-[var(--sf-ink)] shadow-[0_3px_0_0_rgba(43,42,38,0.06)] ring-1 ring-[var(--sf-ink)]/[0.06] hover:bg-[var(--sf-cream)]'
+              }`}
             >
-              <p
-                className="text-xs font-semibold"
-                style={{ color: active ? colors.accent : colors.textPrimary }}
-              >
-                {fmtDate(p.period_start)}
-              </p>
-              <p
-                className="text-xs"
-                style={{ color: active ? colors.accent : colors.textSecondary }}
-              >
-                → {fmtDate(p.period_end)}
-              </p>
-              <p
-                className="text-[10px] mt-0.5"
-                style={{ color: active ? colors.accent : colors.textTertiary }}
-              >
+              <p className="text-sm font-extrabold">{fmtDate(p.period_start)}</p>
+              <p className={`text-xs font-semibold ${active ? '' : 'text-[var(--sf-soft)]'}`}>→ {fmtDate(p.period_end)}</p>
+              <p className={`mt-0.5 text-[11px] font-bold ${active ? '' : 'text-[var(--sf-soft)]'}`}>
                 {p.rows.length} teacher{p.rows.length !== 1 ? 's' : ''}
               </p>
             </button>
@@ -108,54 +99,47 @@ export function PayPeriodHoursTab({ paystubs }: Props) {
       </div>
 
       {/* Right panel — hours table */}
-      <div className="flex-1 flex flex-col gap-3">
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
         {selectedPeriod ? (
           <>
-            <Table headers={['Teacher', 'Hours', 'Rate', 'Gross Pay', 'Status']}>
-              {sortedRows.map((row, i) => (
-                <TableRow key={row.id} index={i}>
-                  <TableCell style={{ color: colors.textPrimary, fontWeight: 500 }}>
-                    {row.teacher_name ?? '—'}
-                  </TableCell>
-                  <TableCell>{formatHours(row.total_hours)}</TableCell>
-                  <TableCell>${row.hourly_rate_snapshot}/hr</TableCell>
-                  <TableCell style={{ color: colors.textPrimary, fontWeight: 500 }}>
-                    {fmtMoney(row.gross_pay)}
-                  </TableCell>
-                  <TableCell>
+            <DataTable
+              caption={`Hours · ${fmtDate(selectedPeriod.period_start)} – ${fmtDate(selectedPeriod.period_end)}`}
+              columns={columns}
+              rows={sortedRows}
+              rowKey={(row) => row.id}
+              rowLabel={(row) => row.teacher_name ?? '—'}
+              renderCard={(row) => (
+                <span className="flex min-w-0 flex-col gap-1.5">
+                  <span className="flex min-w-0 items-start justify-between gap-3">
+                    <span className="block truncate text-[15px] font-extrabold">{row.teacher_name ?? '—'}</span>
+                    <span className="shrink-0 text-[15px] font-extrabold tabular-nums">{fmtMoney(row.gross_pay)}</span>
+                  </span>
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold text-[var(--sf-soft)]">
                     <StatusBadge status={row.status} />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </Table>
+                    <span>{formatHours(row.total_hours)} · ${row.hourly_rate_snapshot}/hr</span>
+                  </span>
+                </span>
+              )}
+            />
 
             {/* Totals footer */}
-            <div
-              className="flex justify-end gap-6 px-4 py-2.5 rounded-lg text-xs"
-              style={{
-                background: colors.elevated,
-                border: `1px solid ${colors.border}`,
-                borderRadius: radius.md,
-              }}
-            >
-              <span style={{ color: colors.textSecondary }}>
+            <div className="flex flex-wrap justify-end gap-x-6 gap-y-1 rounded-[18px] bg-[var(--sf-mint)]/50 px-4 py-3 text-sm">
+              <span className="text-[var(--sf-soft)]">
                 Total hours:{' '}
-                <span className="font-semibold" style={{ color: colors.textPrimary }}>
+                <span className="font-extrabold tabular-nums text-[var(--sf-ink)]">
                   {formatHours(periodTotals.hours)}
                 </span>
               </span>
-              <span style={{ color: colors.textSecondary }}>
+              <span className="text-[var(--sf-soft)]">
                 Total gross:{' '}
-                <span className="font-semibold" style={{ color: colors.textPrimary }}>
+                <span className="font-extrabold tabular-nums text-[var(--sf-ink)]">
                   {fmtMoney(periodTotals.gross)}
                 </span>
               </span>
             </div>
           </>
         ) : (
-          <p className="text-sm text-center py-12" style={{ color: colors.textTertiary }}>
-            Select a pay period.
-          </p>
+          <EmptyState emoji="🗓️" title="Select a pay period." />
         )}
       </div>
     </div>
