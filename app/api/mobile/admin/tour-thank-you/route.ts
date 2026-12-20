@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { sendTourThankYouEmail } from "@/app/actions/sendTourThankYouEmail";
+// Auth is checked by requireSuperAdminFromRequest (bearer token), so this
+// calls the Zoho helpers directly rather than the cookie-guarded server action.
+import { buildTourThankYouEmail, sendZohoEmail } from "@/app/lib/zoho";
 import { requireSuperAdminFromRequest } from "../_auth";
 
 export async function POST(request: NextRequest) {
@@ -17,7 +19,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const result = await sendTourThankYouEmail({ firstName, email });
+    const { subject, content } = await buildTourThankYouEmail({ firstName });
+    const result = await sendZohoEmail({ toAddress: email, subject, content });
 
     if (!result.success) {
       return NextResponse.json(

@@ -1,4 +1,5 @@
 "use server";
+import { assertSuperAdmin } from "@/app/lib/assertSuperAdmin";
 
 import { createAdminClient } from "@/app/lib/supabase-server";
 import {
@@ -14,6 +15,9 @@ export async function sendCommunityChannelUnreadDigestPreview(opts: {
   g1FullName: string;
   userId: string;
 }): Promise<{ success: boolean; error?: string }> {
+  const auth = await assertSuperAdmin();
+  if (!auth.ok) return { success: false, error: auth.error };
+
   if (!opts.userId) {
     return { success: false, error: "No parent user account linked to application" };
   }

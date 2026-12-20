@@ -1,4 +1,5 @@
 "use server"
+import { assertSuperAdmin } from "@/app/lib/assertSuperAdmin"
 import { buildAftercareTodayReminderEmail, sendZohoEmail } from "../lib/zoho"
 
 export async function sendAftercareTodayReminderEmail(opts: {
@@ -6,6 +7,9 @@ export async function sendAftercareTodayReminderEmail(opts: {
   childLegalName: string
   email: string
 }): Promise<{ success: boolean; error?: string }> {
+  const auth = await assertSuperAdmin()
+  if (!auth.ok) return { success: false, error: auth.error }
+
   const { subject, content } = await buildAftercareTodayReminderEmail({
     g1FullName: opts.g1FullName,
     childLegalName: opts.childLegalName,

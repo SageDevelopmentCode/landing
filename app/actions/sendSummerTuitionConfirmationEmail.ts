@@ -1,4 +1,5 @@
 'use server'
+import { assertSuperAdmin } from '@/app/lib/assertSuperAdmin'
 
 import { createAdminClient } from '@/app/lib/supabase-server'
 import { buildSummerTuitionConfirmationEmail, sendZohoEmail } from '../lib/zoho'
@@ -10,6 +11,9 @@ export async function sendSummerTuitionConfirmationEmail(opts: {
   childLegalName: string
   email: string
 }): Promise<{ success: boolean; error?: string }> {
+  const auth = await assertSuperAdmin()
+  if (!auth.ok) return { success: false, error: auth.error }
+
   const supabase = createAdminClient()
 
   const { data: transactions } = await supabase

@@ -1,4 +1,5 @@
 "use server"
+import { assertSuperAdmin } from "@/app/lib/assertSuperAdmin"
 
 import { buildPaySummerTuitionEmail2, sendZohoEmail } from "../lib/zoho"
 
@@ -7,6 +8,9 @@ export async function sendPaySummerTuitionEmail2(opts: {
   childLegalName: string
   email: string
 }): Promise<{ success: boolean; error?: string }> {
+  const auth = await assertSuperAdmin()
+  if (!auth.ok) return { success: false, error: auth.error }
+
   const { subject, content } = await buildPaySummerTuitionEmail2({
     g1FullName: opts.g1FullName,
     childLegalName: opts.childLegalName,

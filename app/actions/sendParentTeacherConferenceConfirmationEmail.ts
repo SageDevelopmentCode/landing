@@ -1,4 +1,5 @@
 "use server";
+import { assertSuperAdmin } from "@/app/lib/assertSuperAdmin";
 
 import {
   buildParentTeacherConferenceConfirmationEmail,
@@ -14,6 +15,9 @@ export async function sendParentTeacherConferenceConfirmationEmail(opts: {
   format: "in_person" | "virtual";
   email: string;
 }): Promise<{ success: boolean; error?: string }> {
+  const auth = await assertSuperAdmin();
+  if (!auth.ok) return { success: false, error: auth.error };
+
   const { subject, content } =
     await buildParentTeacherConferenceConfirmationEmail(opts);
   return sendZohoEmail({ toAddress: opts.email, subject, content });

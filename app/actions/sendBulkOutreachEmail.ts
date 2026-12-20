@@ -1,5 +1,6 @@
 "use server";
 
+import { assertSuperAdmin } from "@/app/lib/assertSuperAdmin";
 import { createAdminClient } from "@/app/lib/supabase-server";
 import { getHouseholdMembers } from "@/app/lib/parent-access";
 import { getOutreachEmailCatalogEntry } from "@/app/admin/constants/outreachEmails";
@@ -19,6 +20,11 @@ export async function sendBulkOutreachEmail(opts: {
   skipped: number;
   errors: string[];
 }> {
+  const auth = await assertSuperAdmin();
+  if (!auth.ok) {
+    return { sent: 0, failed: 0, skipped: 0, errors: [auth.error] };
+  }
+
   const catalogEntry = getOutreachEmailCatalogEntry(opts.emailKey);
   if (!catalogEntry) {
     return {
