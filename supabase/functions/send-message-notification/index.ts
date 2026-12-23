@@ -143,12 +143,27 @@ Deno.serve(async (req) => {
   const isStaffGroup = conversation.kind === "staff_group";
   const isStaffChat = isStaffGroup || conversation.kind === "staff_direct";
 
-  const { data: parts } = await admin
+  let partsQuery = admin
     .schema("messaging")
     .from("conversation_participants")
     .select("user_id")
     .eq("conversation_id", record.conversation_id)
     .neq("user_id", record.sender_id);
+  if (isStaffChat) {
+    // Same rule as messaging.can_read_message: only messages sent since they
+    // joined (NULL = from the start). They may have been added after the send.
+    partsQuery = partsQuery.or(
+      `joined_at.is.null,joined_at.lte."${record.created_at}"`,
+    );
+  }
+  const { data: parts, error: partsError } = await partsQuery;
+  if (partsError) {
+    console.error("send-message-notification: participant lookup failed", partsError.message);
+    return new Response(JSON.stringify({ ok: false, error: "participant lookup failed" }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
 
   const recipientIds = (parts ?? []).map((p: { user_id: string }) => p.user_id);
 

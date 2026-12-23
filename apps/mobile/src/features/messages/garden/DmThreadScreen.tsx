@@ -140,6 +140,19 @@ export function DmThreadScreen() {
     [t, toast],
   );
 
+  const openImage = useCallback(
+    async (stored: string) => {
+      try {
+        const url = await t.freshLinkFor(stored);
+        if (!url) throw new Error("No link");
+        setViewerUrl(url);
+      } catch {
+        toast.show({ tone: "error", title: "Couldn't open that photo" });
+      }
+    },
+    [t, toast],
+  );
+
   // Newest first for the inverted list.
   const items = useMemo(() => [...buildChatItems(t.messages)].reverse(), [t.messages]);
   const canSend = (!!t.inputText.trim() || !!t.pendingImage || !!t.pendingFile) && !t.isReadOnlyPreview;
@@ -164,7 +177,7 @@ export function DmThreadScreen() {
           failed={failed}
           groupStart={item.isGroupStart}
           groupEnd={item.isGroupEnd}
-          onImagePress={() => setViewerUrl(t.linkFor(msg.image_url))}
+          onImagePress={() => msg.image_url && void openImage(msg.image_url)}
           onFilePress={() => msg.file_url && void openFile(msg.file_url)}
           onPress={failed ? () => void retryMessage(msg.id) : undefined}
           accessibilityLabel={`${mine ? "You" : (t.senderNames[msg.sender_id] ?? t.name)}: ${msg.body || msg.file_name || "Photo"}. ${formatClock(msg.created_at)}`}

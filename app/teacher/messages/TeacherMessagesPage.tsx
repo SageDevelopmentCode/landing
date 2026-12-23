@@ -30,6 +30,7 @@ import {
   isGroupConversation,
 } from "@/app/messages/conversation-display";
 import { isPrivateAttachment, isStaffChatKind } from "@/app/messages/staff-chat";
+import { mergeFetchedMessages } from "@/app/messages/merge-messages";
 import {
   getChannels,
   ensureDefaultChannelMembership,
@@ -307,15 +308,18 @@ export default function TeacherMessagesPage({
     setShowChildInfo(false);
     setChildInfoData([]);
     if (!activeId) return;
+    let cancelled = false;
     setLoadingMessages(true);
     getMessages(activeId).then((data) => {
-      setMessages(data);
+      if (cancelled) return;
+      setMessages((prev) => mergeFetchedMessages(prev, data, activeId));
       setLoadingMessages(false);
       markMessagesRead(activeId, userId);
       setConversations((prev) =>
         prev.map((c) => (c.id === activeId ? { ...c, unreadCount: 0 } : c))
       );
     });
+    return () => { cancelled = true; };
   }, [activeId, userId]);
 
   useEffect(() => {
@@ -345,7 +349,9 @@ export default function TeacherMessagesPage({
           // The live row has no sender name, and staff attachments need a link.
           if (newMsg.sender_id !== userId && (activeIsGroup || newMsg.image_url || newMsg.file_url)) {
             void getMessages(activeId).then((rows) => {
-              if (!stopped && rows.length) setMessages(rows);
+              if (!stopped && rows.length) {
+                setMessages((prev) => mergeFetchedMessages(prev, rows, activeId));
+              }
             });
           }
           setConversations((prev) =>
@@ -526,8 +532,13 @@ export default function TeacherMessagesPage({
     setConversations(updated);
 
     if (lastSentConvoId && lastSavedMessage) {
+      const sent: MessageRow = lastSavedMessage;
       setActiveId(lastSentConvoId);
-      setMessages([lastSavedMessage]);
+      // If this chat was already open it won't reload, so keep its history.
+      setMessages((prev) => [
+        ...prev.filter((m) => m.conversation_id === sent.conversation_id && m.id !== sent.id),
+        sent,
+      ]);
       setActiveChannelId(null);
       setMobileShowChat(true);
     }
