@@ -32,6 +32,9 @@ type ActionName =
   | 'joinChannel'
   | 'createChannel'
   | 'getDashboardSnapshot'
+  | 'sendMessage'
+  | 'getAllConversations'
+  | 'getConversationMessages'
 
 const ACTION_FILES: Record<ActionName, string> = {
   getConversations: 'app/parent/messages/actions.ts',
@@ -48,6 +51,9 @@ const ACTION_FILES: Record<ActionName, string> = {
   joinChannel: 'app/messages/channel-actions.ts',
   createChannel: 'app/messages/channel-actions.ts',
   getDashboardSnapshot: 'app/actions/getDashboardSnapshot.ts',
+  sendMessage: 'app/parent/messages/actions.ts',
+  getAllConversations: 'app/admin/moderation/actions.ts',
+  getConversationMessages: 'app/admin/moderation/actions.ts',
 }
 
 /**
@@ -116,6 +122,9 @@ test.describe.serial('server actions check the caller', () => {
   let conversationId = ''
   let channelId = ''
   let messageId = ''
+  let staffGroupId = ''
+  const staffBody = `secret-staff-${Date.now()}`
+  const colleagues = ['bd562de1-18c2-4b47-91d7-5f0b93fee107', '68709384-b054-4f38-a4ee-81554dad2eb8']
   const body = `secret-dm-${Date.now()}`
   const contexts: Record<string, APIRequestContext> = {}
 
@@ -167,6 +176,26 @@ test.describe.serial('server actions check the caller', () => {
     await db.schema('messaging').from('channel_members').insert({ channel_id: channelId, user_id: ids.teacher })
     await db.schema('messaging').from('channel_messages').insert({ channel_id: channelId, sender_id: ids.teacher, body })
 
+    // A staff group the teacher is in. The super admin is NOT a member.
+    const { data: group, error: gErr } = await db
+      .schema('messaging')
+      .from('conversations')
+      .insert({ kind: 'staff_group', name: 'E2E staff group', owner_id: ids.teacher })
+      .select('id')
+      .single()
+    if (gErr) throw gErr
+    staffGroupId = group.id
+    const { error: gpErr } = await db
+      .schema('messaging')
+      .from('conversation_participants')
+      .insert([ids.teacher, ...colleagues].map((user_id) => ({ conversation_id: staffGroupId, user_id })))
+    if (gpErr) throw gpErr
+    const { error: gmErr } = await db
+      .schema('messaging')
+      .from('messages')
+      .insert({ conversation_id: staffGroupId, sender_id: colleagues[0], body: staffBody })
+    if (gmErr) throw gmErr
+
     const mk = (storage?: string) =>
       pwRequest.newContext({ baseURL: BASE_URL, storageState: storage ? path.join(AUTH_DIR, storage) : undefined })
     contexts.anon = await mk()
@@ -180,6 +209,7 @@ test.describe.serial('server actions check the caller', () => {
   test.afterAll(async () => {
     for (const c of Object.values(contexts)) await c.dispose()
     if (channelId) await db.schema('messaging').from('channels').delete().eq('id', channelId)
+    if (staffGroupId) await db.schema('messaging').from('conversations').delete().eq('id', staffGroupId)
     if (conversationId) await db.schema('messaging').from('conversations').delete().eq('id', conversationId)
   })
 
@@ -249,5 +279,51 @@ test.describe.serial('server actions check the caller', () => {
     await call('owner', 'markMessagesRead', [conversationId, ids.owner])
     const { data: m } = await db.schema('messaging').from('messages').select('read_at').eq('id', messageId).single()
     expect(m?.read_at).not.toBeNull()
+  })
+
+  // Staff chats: members only. The super admin and the parents' linked account get nothing.
+  for (const who of ['anon', 'outsider', 'owner', 'grantee', 'admin'] as const) {
+    test(`${who}: cannot see or join a staff chat`, async () => {
+      const call = (n: ActionName, a: unknown[]) => callAction(contexts[who], actions, n, a).then(valueOf)
+      expect(await call('getMessages', [staffGroupId])).toEqual([])
+      expect(await call('getConversationParticipants', [staffGroupId])).toEqual([])
+      expect(await call('sendMessage', [staffGroupId, 'let me in'])).toBeNull()
+      // "View as" the teacher never lists their staff chats.
+      expect(JSON.stringify(await call('getConversations', [ids.teacher]))).not.toContain(staffGroupId)
+      const { count } = await db
+        .schema('messaging')
+        .from('messages')
+        .select('id', { count: 'exact', head: true })
+        .eq('conversation_id', staffGroupId)
+      expect(count).toBe(1)
+    })
+  }
+
+  test('teacher: reads, answers and marks a staff chat read', async () => {
+    const call = (n: ActionName, a: unknown[]) => callAction(contexts.teacher, actions, n, a).then(valueOf)
+    type Conv = { id: string; displayName: string; unreadCount: number; kind: string }
+    const mine = async () => ((await call('getConversations', [ids.teacher])) as Conv[]).find((c) => c.id === staffGroupId)
+    expect(await mine()).toMatchObject({ displayName: 'E2E staff group', unreadCount: 1, kind: 'staff_group' })
+    expect(JSON.stringify(await call('getMessages', [staffGroupId]))).toContain(staffBody)
+    await call('markMessagesRead', [staffGroupId, ids.teacher])
+    expect((await mine())?.unreadCount).toBe(0)
+    expect(await call('sendMessage', [staffGroupId, 'on it'])).toMatchObject({ body: 'on it' })
+    // Sharing a group must not make it "the" conversation with that colleague.
+    const direct = await call('createConversation', [ids.teacher, colleagues[0]])
+    expect(typeof direct).toBe('string')
+    expect(direct).not.toBe(staffGroupId)
+    await db.schema('messaging').from('conversations').delete().eq('id', direct as string)
+  })
+
+  test('moderation: super admins only, and never staff chats', async () => {
+    for (const who of ['outsider', 'owner', 'teacher'] as const) {
+      expect(await callAction(contexts[who], actions, 'getAllConversations', []).then(valueOf)).toEqual([])
+      expect(await callAction(contexts[who], actions, 'getConversationMessages', [conversationId]).then(valueOf)).toEqual([])
+    }
+    const all = JSON.stringify(await callAction(contexts.admin, actions, 'getAllConversations', []).then(valueOf))
+    expect(all).toContain(conversationId)
+    expect(all).not.toContain(staffGroupId)
+    expect(await callAction(contexts.admin, actions, 'getConversationMessages', [staffGroupId]).then(valueOf)).toEqual([])
+    expect(await callAction(contexts.admin, actions, 'getConversationMessages', [conversationId]).then(valueOf)).not.toEqual([])
   })
 })

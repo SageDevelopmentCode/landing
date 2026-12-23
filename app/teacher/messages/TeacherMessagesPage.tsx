@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
-import { Search, Send, ChevronLeft, SquarePen, X, Loader2, ImageIcon, Paperclip, FileText, Download, GraduationCap, Hash, Plus, Check, Users } from "lucide-react";
+import { Search, Send, ChevronLeft, SquarePen, X, Loader2, ImageIcon, Paperclip, FileText, Download, GraduationCap, Hash, Plus, Check, Users, Lock } from "lucide-react";
 import { createClient } from "@/app/lib/supabase-browser";
 import {
   getConversations,
@@ -29,6 +29,7 @@ import {
   conversationSubtitle,
   isGroupConversation,
 } from "@/app/messages/conversation-display";
+import { isPrivateAttachment, isStaffChatKind } from "@/app/messages/staff-chat";
 import {
   getChannels,
   ensureDefaultChannelMembership,
@@ -227,6 +228,7 @@ export default function TeacherMessagesPage({
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const active = conversations.find((c) => c.id === activeId) ?? null;
+  const activeIsGroup = !!active && isGroupConversation(active);
   const activeChannel = channels.find((c) => c.id === activeChannelId) ?? null;
 
   useEffect(() => {
@@ -322,6 +324,7 @@ export default function TeacherMessagesPage({
 
   useEffect(() => {
     if (!activeId) return;
+    let stopped = false;
     const supabase = createClient();
     const channel = supabase
       .channel(`messages:${activeId}`)
@@ -339,6 +342,12 @@ export default function TeacherMessagesPage({
             if (prev.find((m) => m.id === newMsg.id)) return prev;
             return [...prev, newMsg];
           });
+          // The live row has no sender name, and staff attachments need a link.
+          if (newMsg.sender_id !== userId && (activeIsGroup || newMsg.image_url || newMsg.file_url)) {
+            void getMessages(activeId).then((rows) => {
+              if (!stopped && rows.length) setMessages(rows);
+            });
+          }
           setConversations((prev) =>
             sortByRecent(
               prev.map((c) =>
@@ -364,9 +373,10 @@ export default function TeacherMessagesPage({
       .subscribe();
 
     return () => {
+      stopped = true;
       supabase.removeChannel(channel);
     };
-  }, [activeId, userId]);
+  }, [activeId, userId, activeIsGroup]);
 
   const handleRecipientSearch = useCallback((query: string) => {
     setRecipientSearch(query);
@@ -838,7 +848,8 @@ export default function TeacherMessagesPage({
                         )}
                       </div>
                       {conversationSubtitle(convo) && (
-                        <p className="text-[11px] text-gray-400 font-body">
+                        <p className="flex items-center gap-1 text-[11px] text-gray-400 font-body">
+                          {isStaffChatKind(convo.kind) && <Lock className="w-3 h-3" aria-hidden="true" />}
                           {conversationSubtitle(convo)}
                         </p>
                       )}
@@ -1137,14 +1148,14 @@ export default function TeacherMessagesPage({
                             {msg.sender_name}
                           </p>
                         )}
-                        {msg.image_url && (
+                        {msg.image_url && !isPrivateAttachment(msg.image_url) && (
                           <HeicImage
                             src={msg.image_url}
                             className="rounded-xl max-w-full max-h-60 object-cover cursor-pointer mb-1"
                             onClick={() => window.open(msg.image_url!, "_blank")}
                           />
                         )}
-                        {msg.file_url && msg.file_name && (
+                        {msg.file_url && msg.file_name && !isPrivateAttachment(msg.file_url) && (
                           <a
                             href={msg.file_url}
                             target="_blank"

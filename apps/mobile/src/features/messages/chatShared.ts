@@ -3,6 +3,7 @@ import { supabase } from "@/lib/supabase";
 import * as DocumentPicker from "expo-document-picker";
 import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
+import { STAFF_BUCKET } from "./staffChatApi";
 
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL!;
 
@@ -41,9 +42,13 @@ export async function pickChatFile(): Promise<PickResult<PendingFile>> {
   }
 }
 
-/** Upload for direct messages (same buckets/paths/public URL as before). */
+/**
+ * Upload for direct messages. Parent chats use the public buckets and get a
+ * link back. Staff chats use the private bucket and get the storage path back:
+ * that path is what the message stores, and only members can turn it into a link.
+ */
 export async function uploadDmAttachment(
-  bucket: "message-images" | "message-files",
+  bucket: "message-images" | "message-files" | typeof STAFF_BUCKET,
   userId: string,
   conversationId: string,
   uri: string,
@@ -63,6 +68,7 @@ export async function uploadDmAttachment(
     body: blob,
   });
   if (!res.ok) throw new Error(`Upload failed: ${res.status} ${await res.text()}`);
+  if (bucket === STAFF_BUCKET) return path;
   return `${SUPABASE_URL}/storage/v1/object/public/${bucket}/${path}`;
 }
 

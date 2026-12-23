@@ -149,6 +149,18 @@ export function InboxScreen() {
             accessibilityLabel="Search conversations"
           />
         ) : null}
+        {isDm && m.isStaff && m.rows.length > 0 ? (
+          <GardenSegmented
+            accessibilityLabel="Show conversations with"
+            value={m.audience}
+            onChange={m.setAudience}
+            options={[
+              { value: "all", label: "All" },
+              { value: "parents", label: "Parents" },
+              { value: "staff", label: "Staff" },
+            ]}
+          />
+        ) : null}
       </View>
     </View>
   );
@@ -302,6 +314,20 @@ function DmEmpty({
           ))}
         </ScrollView>
       </Animated.View>
+    );
+  }
+  if (m.isStaff && m.rows.length > 0 && m.audience !== "all") {
+    return (
+      <View style={{ paddingHorizontal: GUTTER }}>
+        <GardenEmpty
+          emoji="💬"
+          title={m.audience === "staff" ? "No staff chats yet" : "No parent chats yet"}
+          body={m.audience === "staff" ? "Message a colleague or start a group. Parents can't see staff chats." : undefined}
+          tint="mint"
+          actionLabel="New Message"
+          onAction={() => m.router.push({ pathname: "/(staff)/messages/compose", params: { to: m.audience } })}
+        />
+      </View>
     );
   }
   return (

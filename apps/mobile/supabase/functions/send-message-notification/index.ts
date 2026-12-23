@@ -124,6 +124,25 @@ Deno.serve(async (req) => {
     (Deno.env.get("SB_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"))!,
   );
 
+  // Staff-only chats: message text must never leave the chat, so nothing about
+  // them is posted to Discord, and only active staff are notified. If the kind
+  // can't be read, stop: better a missed push than a leaked staff message.
+  const { data: conversation, error: conversationError } = await admin
+    .schema("messaging")
+    .from("conversations")
+    .select("*")
+    .eq("id", record.conversation_id)
+    .maybeSingle();
+  if (conversationError || !conversation) {
+    console.error("send-message-notification: conversation lookup failed", conversationError?.message);
+    return new Response(JSON.stringify({ ok: false, error: "conversation lookup failed" }), {
+      status: 500,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+  const isStaffGroup = conversation.kind === "staff_group";
+  const isStaffChat = isStaffGroup || conversation.kind === "staff_direct";
+
   const { data: parts } = await admin
     .schema("messaging")
     .from("conversation_participants")
@@ -140,7 +159,7 @@ Deno.serve(async (req) => {
     .eq("id", record.sender_id)
     .single();
 
-  if (sender?.role === "parent" && recipientIds.length > 0) {
+  if (!isStaffChat && sender?.role === "parent" && recipientIds.length > 0) {
     const notifyEmail =
       Deno.env.get("MESSAGES_NOTIFY_EMAIL") ?? DEFAULT_NOTIFY_EMAIL;
     const { data: recipients } = await admin
@@ -166,14 +185,16 @@ Deno.serve(async (req) => {
     }
   }
 
-  const pushTitle = sender?.full_name ?? "New Message";
-  const pushBody = record.body?.trim()
+  const senderName = sender?.full_name ?? "New Message";
+  const messagePreview = record.body?.trim()
     ? record.body.slice(0, 140)
     : record.image_url
       ? "Sent a photo"
       : record.file_url
         ? "Sent an attachment"
         : "New message";
+  const pushTitle = isStaffGroup ? (conversation.name ?? "Staff group") : senderName;
+  const pushBody = isStaffGroup ? `${senderName}: ${messagePreview}` : messagePreview;
 
   const deliveryRecipients: PushDeliveryRecipient[] = [];
 
@@ -183,11 +204,17 @@ Deno.serve(async (req) => {
     });
   }
 
-  const { data: allRecipients } = await admin
+  let recipientQuery = admin
     .schema("admin")
     .from("users")
     .select("id, full_name, email, push_token, role")
     .in("id", recipientIds);
+  if (isStaffChat) {
+    recipientQuery = recipientQuery
+      .in("role", ["teacher", "teacher_aide", "super_admin"])
+      .eq("is_deleted", false);
+  }
+  const { data: allRecipients } = await recipientQuery;
 
   const parentIds = (allRecipients ?? [])
     .filter((u: { role: string | null }) => u.role === "parent")
@@ -279,16 +306,18 @@ Deno.serve(async (req) => {
     );
   }
 
-  notifyPushDeliveryDiscord({
-    source: "dm_message",
-    pushTitle,
-    pushBody,
-    recipients: deliveryRecipients,
-    metadata: {
-      conversationId: record.conversation_id,
-      expoTicketSummary: expoSummary || undefined,
-    },
-  });
+  if (!isStaffChat) {
+    notifyPushDeliveryDiscord({
+      source: "dm_message",
+      pushTitle,
+      pushBody,
+      recipients: deliveryRecipients,
+      metadata: {
+        conversationId: record.conversation_id,
+        expoTicketSummary: expoSummary || undefined,
+      },
+    });
+  }
 
   return new Response(
     JSON.stringify({ ok: true, sent, expo: expoSummary }),
