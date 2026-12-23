@@ -1,26 +1,36 @@
 import { useCallback, useRef, useState } from "react";
-import { Tabs, router } from "expo-router";
+import { Tabs, router, useFocusEffect } from "expo-router";
 import { BottomSheetModal, BottomSheetModalProvider } from "@gorhom/bottom-sheet";
 import { floatingTabBarStyle } from "@/constants/theme";
 import { GardenToastProvider } from "@/components/garden/GardenToast";
-import { useAuth } from "@/contexts/AuthContext";
+import { StaffAuthScope, useAuth } from "@/contexts/AuthContext";
 import { useUnreadMessages } from "@/features/messages/useUnreadMessages";
 import { useMyOpenTodos } from "@/features/staff-todos/useMyOpenTodos";
 import { GardenTabBar, STAFF_TABS } from "@/features/navigation/garden/GardenTabBar";
 import { StaffMoreSheet, STAFF_MORE_ROUTE_NAMES } from "@/features/staff-more/garden/StaffMoreSheet";
 
 export default function StaffLayout() {
-  const { userId } = useAuth();
+  const { userId, isImpersonating, stopImpersonation } = useAuth();
   const bottomSheetRef = useRef<BottomSheetModal>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const { unread, refresh: refreshUnread } = useUnreadMessages({ userId, channelKey: "staff" });
   const { count: myOpenTodos, refresh: refreshTodos } = useMyOpenTodos(userId);
+
+  // The preview banner and its Exit button only exist on the parent side, so a
+  // preview left on (e.g. the app was closed during one) ends here. Only while
+  // focused: this layout stays mounted under the parent picker as one starts.
+  useFocusEffect(
+    useCallback(() => {
+      if (isImpersonating) void stopImpersonation();
+    }, [isImpersonating, stopImpersonation]),
+  );
 
   const openMoreSheet = useCallback(() => {
     bottomSheetRef.current?.present();
   }, []);
 
   return (
+    <StaffAuthScope>
     <GardenToastProvider>
     <BottomSheetModalProvider>
       <Tabs
@@ -103,5 +113,6 @@ export default function StaffLayout() {
       <StaffMoreSheet ref={bottomSheetRef} onChange={(i) => setMoreOpen(i >= 0)} />
     </BottomSheetModalProvider>
     </GardenToastProvider>
+    </StaffAuthScope>
   );
 }
