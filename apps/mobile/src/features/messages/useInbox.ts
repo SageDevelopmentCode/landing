@@ -21,8 +21,11 @@ import {
   type TeacherSuggestion,
 } from "./messagingApi";
 import { useMessagingRoutes } from "./messagingRoutes";
+import { isStaffChatKind } from "./staffChatApi";
 
 export type InboxTab = "dm" | "community";
+/** Staff inbox filter: everything, chats with parents, or staff-only chats. */
+export type InboxAudience = "all" | "parents" | "staff";
 type LoadMode = "initial" | "quiet" | "refresh";
 
 export function useInbox() {
@@ -45,6 +48,7 @@ export function useInbox() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const [audience, setAudience] = useState<InboxAudience>("all");
   const [teachers, setTeachers] = useState<TeacherSuggestion[]>([]);
   const [startingId, setStartingId] = useState<string | null>(null);
   const [messagingUserId, setMessagingUserId] = useState<string | null>(null);
@@ -201,8 +205,12 @@ export function useInbox() {
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return q ? rows.filter((r) => r.otherUserName.toLowerCase().includes(q)) : rows;
-  }, [rows, searchQuery]);
+    return rows.filter(
+      (r) =>
+        (audience === "all" || (audience === "staff") === isStaffChatKind(r.kind)) &&
+        (!q || r.otherUserName.toLowerCase().includes(q)),
+    );
+  }, [rows, searchQuery, audience]);
 
   const dmUnread = rows.reduce((s, r) => s + r.unreadCount, 0);
   const communityUnread = channels.reduce((s, c) => s + (c.isMember ? c.unreadCount : 0), 0);
@@ -218,6 +226,7 @@ export function useInbox() {
           otherUserAvatar: item.otherUserProfileImageUrl ?? "",
           otherUserId: item.otherUserId,
           isGroup: item.isGroup ? "true" : "false",
+          kind: item.kind,
         },
       });
     },
@@ -310,6 +319,8 @@ export function useInbox() {
     error,
     searchQuery,
     setSearchQuery,
+    audience,
+    setAudience,
     teachers,
     startingId,
     channels,

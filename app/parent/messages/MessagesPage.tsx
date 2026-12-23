@@ -552,6 +552,7 @@ function Messages({ userId, effectiveParentId, initialTab, readOnlyPreview }: Pr
         studentId: household ? pendingHouseholdStudentId : null,
         teacherId: household ? to.id : null,
         participantCount: 0,
+        kind: null,
       };
       setConversations((prev) => [stub, ...prev]);
     }

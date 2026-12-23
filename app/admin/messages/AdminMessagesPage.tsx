@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
-import { Send, ChevronLeft, ImageIcon, X, GraduationCap, Hash, Plus, Users } from "lucide-react";
+import { Send, ChevronLeft, ImageIcon, X, GraduationCap, Hash, Plus, Users, Lock, FileText } from "lucide-react";
 import { createClient } from "@/app/lib/supabase-browser";
 import PortalShell from "@/app/parent/_garden/PortalShell";
 import AdminSheet from "@/app/admin/_garden/AdminSheet";
@@ -26,6 +26,8 @@ import {
   conversationSubtitle,
   isGroupConversation,
 } from "@/app/messages/conversation-display";
+import { isPrivateAttachment, isStaffChatKind } from "@/app/messages/staff-chat";
+import { mergeFetchedMessages } from "@/app/messages/merge-messages";
 import {
   getChannels,
   ensureDefaultChannelMembership,
@@ -122,6 +124,7 @@ function AdminMessagesContent({ userId }: { userId: string }) {
   const notify = useNotify();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const active = conversations.find((c) => c.id === activeId) ?? null;
+  const activeIsGroup = !!active && isGroupConversation(active);
   const activeChannel = channels.find((c) => c.id === activeChannelId) ?? null;
 
   useEffect(() => {
@@ -170,15 +173,18 @@ function AdminMessagesContent({ userId }: { userId: string }) {
     setShowChildInfo(false);
     setChildInfoData([]);
     if (!activeId) return;
+    let cancelled = false;
     setLoadingMessages(true);
     getMessages(activeId).then((data) => {
-      setMessages(data);
+      if (cancelled) return;
+      setMessages((prev) => mergeFetchedMessages(prev, data, activeId));
       setLoadingMessages(false);
       markMessagesRead(activeId, userId);
       setConversations((prev) =>
         prev.map((c) => (c.id === activeId ? { ...c, unreadCount: 0 } : c))
       );
     });
+    return () => { cancelled = true; };
   }, [activeId, userId]);
 
   useEffect(() => {
@@ -187,6 +193,7 @@ function AdminMessagesContent({ userId }: { userId: string }) {
 
   useEffect(() => {
     if (!activeId) return;
+    let stopped = false;
     const supabase = createClient();
     const channel = supabase
       .channel(`admin-messages:${activeId}`)
@@ -204,6 +211,14 @@ function AdminMessagesContent({ userId }: { userId: string }) {
             if (prev.find((m) => m.id === newMsg.id)) return prev;
             return [...prev, newMsg];
           });
+          // The live row has no sender name, and staff attachments need a link.
+          if (newMsg.sender_id !== userId && (activeIsGroup || newMsg.image_url || newMsg.file_url)) {
+            void getMessages(activeId).then((rows) => {
+              if (!stopped && rows.length) {
+                setMessages((prev) => mergeFetchedMessages(prev, rows, activeId));
+              }
+            });
+          }
           setConversations((prev) =>
             prev.map((c) =>
               c.id === activeId
@@ -226,8 +241,8 @@ function AdminMessagesContent({ userId }: { userId: string }) {
       )
       .subscribe();
 
-    return () => { supabase.removeChannel(channel); };
-  }, [activeId, userId]);
+    return () => { stopped = true; supabase.removeChannel(channel); };
+  }, [activeId, userId, activeIsGroup]);
 
   const handleImageSelect = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     let file = e.target.files?.[0];
@@ -443,6 +458,12 @@ function AdminMessagesContent({ userId }: { userId: string }) {
                                     </span>
                                   )}
                                 </span>
+                                {isStaffChatKind(convo.kind) && (
+                                  <span className="flex items-center gap-1 text-[11px] font-semibold text-[var(--sf-soft)]">
+                                    <Lock className="h-3 w-3" aria-hidden="true" />
+                                    {conversationSubtitle(convo)}
+                                  </span>
+                                )}
                                 <span className="mt-0.5 flex items-center gap-2">
                                   <span className={`min-w-0 flex-1 truncate text-xs ${convo.unreadCount > 0 ? "font-bold text-[var(--sf-ink)]" : "text-[var(--sf-soft)]"}`}>
                                     {convo.lastMessage?.body ?? "No messages yet"}
@@ -598,9 +619,15 @@ function AdminMessagesContent({ userId }: { userId: string }) {
                     ) : (
                       <GroupAvatar size="sm" />
                     )}
-                    <h2 className="min-w-0 flex-1 truncate text-[15px] font-extrabold">
-                      {conversationTitle(active)}
-                    </h2>
+                    <div className="min-w-0 flex-1">
+                      <h2 className="truncate text-[15px] font-extrabold">{conversationTitle(active)}</h2>
+                      {isStaffChatKind(active.kind) && (
+                        <p className="flex items-center gap-1 text-xs font-semibold text-[var(--sf-soft)]">
+                          <Lock className="h-3 w-3" aria-hidden="true" />
+                          {conversationSubtitle(active)}
+                        </p>
+                      )}
+                    </div>
                     {(isGroupConversation(active) && active.studentId) || active.otherUser?.role === "parent" ? (
                       <button type="button" onClick={handleViewChild} className={`${btnGhostSm} shrink-0`}>
                         <GraduationCap className="h-4 w-4" aria-hidden="true" />
@@ -627,7 +654,21 @@ function AdminMessagesContent({ userId }: { userId: string }) {
                                   : "rounded-bl-[6px] bg-white text-[var(--sf-ink)] ring-1 ring-[var(--sf-ink)]/[0.06]"
                               }`}
                             >
-                              {msg.image_url && (
+                              {activeIsGroup && !fromMe && msg.sender_name && (
+                                <p className="mb-0.5 text-xs font-extrabold text-[var(--sf-sage-deep)]">{msg.sender_name}</p>
+                              )}
+                              {msg.file_url && !isPrivateAttachment(msg.file_url) && (
+                                <a
+                                  href={msg.file_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="mb-1 flex min-h-11 items-center gap-2 font-bold underline underline-offset-2"
+                                >
+                                  <FileText className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                  <span className="truncate">{msg.file_name ?? "Attachment"}</span>
+                                </a>
+                              )}
+                              {msg.image_url && !isPrivateAttachment(msg.image_url) && (
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img
                                   src={msg.image_url}

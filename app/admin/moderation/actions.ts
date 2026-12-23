@@ -2,6 +2,12 @@
 
 import { createAdminClient } from "@/app/lib/supabase-server";
 import { getStudentDisplayName } from "@/app/lib/student-display-name";
+import { getCaller } from "@/app/lib/action-auth";
+import { isStaffChatKind } from "@/app/messages/staff-chat";
+
+// These actions read through the service role, so each one checks the caller:
+// super admins only. Staff chats are private to their members and are never
+// listed or readable here.
 
 export type ModerationParticipant = {
   id: string;
@@ -38,12 +44,14 @@ export type ModerationMessage = {
 };
 
 export async function getAllConversations(): Promise<ModerationConversation[]> {
+  if (!(await getCaller())?.isSuperAdmin) return [];
   const adminClient = createAdminClient();
 
   const { data: convos } = await adminClient
     .schema("messaging")
     .from("conversations")
     .select("id, updated_at, kind, student_id, teacher_id")
+    .in("kind", ["direct", "household_teacher"])
     .order("updated_at", { ascending: false });
 
   if (!convos?.length) return [];
@@ -225,7 +233,16 @@ export async function getAllConversations(): Promise<ModerationConversation[]> {
 export async function getConversationMessages(
   conversationId: string,
 ): Promise<ModerationMessage[]> {
+  if (!(await getCaller())?.isSuperAdmin) return [];
   const adminClient = createAdminClient();
+
+  const { data: conversation } = await adminClient
+    .schema("messaging")
+    .from("conversations")
+    .select("kind")
+    .eq("id", conversationId)
+    .maybeSingle();
+  if (!conversation || isStaffChatKind(conversation.kind)) return [];
 
   const { data: messages } = await adminClient
     .schema("messaging")

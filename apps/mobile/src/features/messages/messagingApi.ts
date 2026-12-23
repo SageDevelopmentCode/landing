@@ -14,6 +14,8 @@ export type ConversationRow = {
   unreadCount: number;
   isGroup: boolean;
   participantCount: number;
+  /** "direct" | "household_teacher" | "staff_direct" | "staff_group" */
+  kind: string;
 };
 
 export type TeacherSuggestion = {
@@ -54,6 +56,7 @@ export async function fetchConversationRows(
       unreadCount: Number(r.unread_count ?? 0),
       isGroup: Boolean(r.is_group),
       participantCount: Number(r.participant_count ?? 0),
+      kind: (r.kind as string | undefined) ?? "direct",
     })),
   };
 }

@@ -4,6 +4,7 @@ import { createServerSupabaseClient, createAdminClient } from "@/app/lib/supabas
 import { revalidatePath } from "next/cache";
 import { sendDiscordNotification, createErrorEmbed } from "@/app/lib/discord";
 import { getCaller, callerCanActFor, callerCanAccessConversation } from "@/app/lib/action-auth";
+import { STAFF_ATTACHMENTS_BUCKET, isPrivateAttachment, isStaffChatKind } from "@/app/messages/staff-chat";
 
 export type ConversationWithMeta = {
   id: string;
@@ -25,6 +26,8 @@ export type ConversationWithMeta = {
   studentId: string | null;
   teacherId: string | null;
   participantCount: number;
+  /** "direct" | "household_teacher" | "staff_direct" | "staff_group" */
+  kind: string | null;
 };
 
 export type ConversationParticipant = {
@@ -46,6 +49,37 @@ export type MessageRow = {
   file_name: string | null;
   sender_name?: string | null;
 };
+
+type SupabaseServerClient = Awaited<ReturnType<typeof createServerSupabaseClient>>;
+
+/** How long a staff attachment link works. Reopening the chat makes a new one. */
+const STAFF_LINK_SECONDS = 60 * 60;
+
+/**
+ * Swap private staff-chat attachment paths for short-lived links. Signed as the
+ * signed-in user, so storage rules decide whether they may open the file.
+ */
+async function signStaffAttachments<T extends { image_url: string | null; file_url: string | null }>(
+  supabase: SupabaseServerClient,
+  rows: T[],
+): Promise<T[]> {
+  const paths = [...new Set(rows.flatMap((m) => [m.image_url, m.file_url]).filter(isPrivateAttachment))];
+  if (!paths.length) return rows;
+  const { data } = await supabase.storage.from(STAFF_ATTACHMENTS_BUCKET).createSignedUrls(paths, STAFF_LINK_SECONDS);
+  const byPath = new Map((data ?? []).map((d) => [d.path, d.signedUrl]));
+  const link = (v: string | null) => (isPrivateAttachment(v) ? (byPath.get(v) ?? null) : v);
+  return rows.map((m) => ({ ...m, image_url: link(m.image_url), file_url: link(m.file_url) }));
+}
+
+async function conversationKind(conversationId: string): Promise<string | null> {
+  const { data } = await createAdminClient()
+    .schema("messaging")
+    .from("conversations")
+    .select("kind")
+    .eq("id", conversationId)
+    .maybeSingle();
+  return (data?.kind as string | undefined) ?? null;
+}
 
 export async function getConversations(userId: string): Promise<ConversationWithMeta[]> {
   const caller = await getCaller();
@@ -69,7 +103,7 @@ export async function getConversations(userId: string): Promise<ConversationWith
     return [];
   }
 
-  return (data ?? []).map((row: {
+  type ConversationMetaRow = {
     conversation_id: string;
     updated_at: string;
     other_user_id: string | null;
@@ -85,7 +119,15 @@ export async function getConversations(userId: string): Promise<ConversationWith
     student_id: string | null;
     teacher_id: string | null;
     participant_count: number;
-  }) => ({
+    kind?: string | null;
+  };
+
+  // Staff chats are only ever listed for the person themself, never "view as".
+  const rows = ((data ?? []) as ConversationMetaRow[]).filter(
+    (row) => caller.id === userId || !isStaffChatKind(row.kind),
+  );
+
+  return rows.map((row) => ({
     id: row.conversation_id,
     updated_at: row.updated_at,
     otherUser: row.other_user_id
@@ -111,6 +153,7 @@ export async function getConversations(userId: string): Promise<ConversationWith
     studentId: row.student_id ?? null,
     teacherId: row.teacher_id ?? null,
     participantCount: Number(row.participant_count ?? 0),
+    kind: row.kind ?? null,
   }));
 }
 
@@ -129,6 +172,7 @@ export async function getMessages(conversationId: string): Promise<MessageRow[]>
 
   if (error || !data?.length) return data ?? [];
 
+  const signed = await signStaffAttachments(supabase, data);
   const senderIds = [...new Set(data.map((m) => m.sender_id))];
   const adminClient = createAdminClient();
   const { data: senders } = await adminClient
@@ -141,7 +185,7 @@ export async function getMessages(conversationId: string): Promise<MessageRow[]>
     (senders ?? []).map((s) => [s.id, s.full_name ?? "Unknown"]),
   );
 
-  return data.map((m) => ({
+  return signed.map((m) => ({
     ...m,
     sender_name: nameMap[m.sender_id] ?? null,
   }));
@@ -248,7 +292,8 @@ export async function sendMessage(
     .eq("id", conversationId);
 
   revalidatePath("/parent/messages");
-  return data;
+  const [message] = await signStaffAttachments(supabase, [data as MessageRow]);
+  return message;
 }
 
 export async function createConversation(
@@ -261,6 +306,23 @@ export async function createConversation(
 
   const supabase = await createServerSupabaseClient();
   const adminClient = createAdminClient();
+
+  // Two staff members: the database finds or creates their private staff chat.
+  if (caller.isStaff) {
+    const { data: recipient } = await adminClient
+      .schema("admin")
+      .from("users")
+      .select("role")
+      .eq("id", recipientId)
+      .maybeSingle();
+    if (["teacher", "teacher_aide", "super_admin"].includes(recipient?.role ?? "")) {
+      const { data: staffChatId, error: staffError } = await supabase.rpc("find_or_create_conversation", {
+        other_user_id: recipientId,
+      });
+      if (staffError) console.error("[createConversation] staff chat error:", staffError.message);
+      return (staffChatId as string | null) ?? null;
+    }
+  }
 
   // Check if a 1-on-1 conversation already exists between these two users
   const { data: myConvos } = await supabase
@@ -279,7 +341,13 @@ export async function createConversation(
       .in("conversation_id", myConvoIds);
 
     if (sharedConvos?.length) {
-      return sharedConvos[0].conversation_id;
+      const { data: usable } = await adminClient
+        .schema("messaging")
+        .from("conversations")
+        .select("id, kind")
+        .in("id", sharedConvos.map((c) => c.conversation_id));
+      const match = (usable ?? []).find((c) => !isStaffChatKind(c.kind));
+      if (match) return match.id;
     }
   }
 
@@ -497,6 +565,18 @@ export async function uploadMessageImage(
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
   const path = `${user.id}/${conversationId}/${timestamp}-${safeName}`;
 
+  // Staff chats: private bucket, uploaded as the user so storage rules apply.
+  // The path (not a link) is what gets saved on the message. Unknown kind =
+  // stop, so a staff file can never fall through to the public bucket.
+  const kind = await conversationKind(conversationId);
+  if (!kind) return { error: "Conversation not found" };
+  if (isStaffChatKind(kind)) {
+    const { error } = await supabase.storage
+      .from(STAFF_ATTACHMENTS_BUCKET)
+      .upload(path, file, { contentType: file.type, upsert: false });
+    return error ? { error: error.message } : { url: path };
+  }
+
   // Use admin client to bypass RLS (same pattern as markMessagesRead)
   const adminClient = createAdminClient();
   const { error: uploadError } = await adminClient.storage
@@ -531,6 +611,16 @@ export async function uploadMessageFile(
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
   const path = `${user.id}/${conversationId}/${timestamp}-${safeName}`;
 
+  // Same rule as uploadMessageImage.
+  const kind = await conversationKind(conversationId);
+  if (!kind) return { error: "Conversation not found" };
+  if (isStaffChatKind(kind)) {
+    const { error } = await supabase.storage
+      .from(STAFF_ATTACHMENTS_BUCKET)
+      .upload(path, file, { contentType: file.type, upsert: false });
+    return error ? { error: error.message } : { url: path, name: file.name };
+  }
+
   const adminClient = createAdminClient();
   const { error: uploadError } = await adminClient.storage
     .from("message-files")
@@ -553,6 +643,14 @@ export async function markMessagesRead(conversationId: string, userId: string): 
   const caller = await getCaller();
   if (!caller || !(await callerCanActFor(caller, userId))) return;
   if (!(await callerCanAccessConversation(caller, conversationId))) return;
+
+  // Staff groups track reading per person, so the database decides what to mark.
+  if (isStaffChatKind(await conversationKind(conversationId))) {
+    if (caller.id !== userId) return;
+    const supabase = await createServerSupabaseClient();
+    await supabase.rpc("mark_conversation_read", { p_conversation_id: conversationId });
+    return;
+  }
 
   const adminClient = createAdminClient();
   await adminClient

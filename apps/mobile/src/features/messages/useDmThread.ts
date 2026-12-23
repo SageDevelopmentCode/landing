@@ -8,6 +8,8 @@ import { useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type PendingFile, type PendingImage, uploadDmAttachment } from "./chatShared";
 import type { Result } from "./messagingApi";
+import { emitConversationRead } from "./readEvents";
+import { STAFF_BUCKET, isLinkFresh, isPrivatePath, isStaffChatKind, signStaffPaths, type SignedLinks } from "./staffChatApi";
 
 const PAGE_SIZE = 30;
 
@@ -28,12 +30,13 @@ export type DmMessage = {
 };
 
 export function useDmThread() {
-  const { id, otherUserName, otherUserAvatar, otherUserId, isGroup: isGroupParam } = useLocalSearchParams<{
+  const { id, otherUserName, otherUserAvatar, otherUserId, isGroup: isGroupParam, kind: kindParam } = useLocalSearchParams<{
     id: string;
     otherUserName?: string;
     otherUserAvatar?: string;
     otherUserId?: string;
     isGroup?: string;
+    kind?: string;
   }>();
   const { parentViewUserId, isReadOnlyPreview } = useAuth();
 
@@ -41,6 +44,10 @@ export function useDmThread() {
   const [avatar, setAvatar] = useState(otherUserAvatar ?? "");
   const [otherId, setOtherId] = useState(otherUserId ?? "");
   const [isGroup, setIsGroup] = useState(isGroupParam === "true");
+  /** Conversation kind; null until known. Attachments wait for it (private vs public bucket). */
+  const [kind, setKind] = useState<string | null>(kindParam || null);
+  const isStaffChat = isStaffChatKind(kind);
+  const [links, setLinks] = useState<SignedLinks>({});
   /** admin.users.role of the other person ("parent", "teacher", "super_admin", …). */
   const [otherRole, setOtherRole] = useState<string | null>(null);
   const [messages, setMessages] = useState<DmMessage[]>([]);
@@ -72,6 +79,11 @@ export function useDmThread() {
   const markRead = useCallback(async () => {
     const uid = signedInRef.current;
     if (!uid || isReadOnlyPreview || !id) return;
+    if (isStaffChat) {
+      await supabase.rpc("mark_conversation_read", { p_conversation_id: id });
+      emitConversationRead();
+      return;
+    }
     await supabase
       .schema("messaging")
       .from("messages")
@@ -79,7 +91,7 @@ export function useDmThread() {
       .eq("conversation_id", id)
       .neq("sender_id", uid)
       .is("read_at", null);
-  }, [id, isReadOnlyPreview]);
+  }, [id, isReadOnlyPreview, isStaffChat]);
 
   const load = useCallback(async (): Promise<Result> => {
     if (!id) return { ok: false };
@@ -120,7 +132,8 @@ export function useDmThread() {
           .limit(PAGE_SIZE),
       ]);
       if (msgErr) throw msgErr;
-      if (meta?.kind === "household_teacher") setIsGroup(true);
+      if (meta?.kind) setKind(meta.kind as string);
+      if (meta?.kind === "household_teacher" || meta?.kind === "staff_group") setIsGroup(true);
 
       if (resolvedOtherId) {
         const { data: profile } = await supabase
@@ -170,6 +183,34 @@ export function useDmThread() {
         });
       });
   }, [isGroup, messages, senderNames]);
+
+  // Staff attachments: turn private paths into short-lived links, a page at a time.
+  const linksRef = useRef<SignedLinks>({});
+  const refreshLinks = useCallback(async (paths: string[]) => {
+    const stale = [...new Set(paths)].filter((p) => !isLinkFresh(linksRef.current[p]));
+    if (!stale.length) return;
+    const signed = await signStaffPaths(stale);
+    linksRef.current = { ...linksRef.current, ...signed };
+    setLinks(linksRef.current);
+  }, []);
+  useEffect(() => {
+    void refreshLinks(messages.flatMap((m) => [m.image_url, m.file_url]).filter(isPrivatePath));
+  }, [messages, refreshLinks]);
+
+  /** What to show for an attachment now (null while its link is on the way). */
+  const linkFor = useCallback(
+    (value: string | null) => (isPrivatePath(value) ? (links[value]?.url ?? null) : value),
+    [links],
+  );
+  /** A link that works right now, for opening a file from an old, still-open thread. */
+  const freshLinkFor = useCallback(
+    async (value: string): Promise<string | null> => {
+      if (!isPrivatePath(value)) return value;
+      await refreshLinks([value]);
+      return linksRef.current[value]?.url ?? null;
+    },
+    [refreshLinks],
+  );
 
   const loadMore = useCallback(async () => {
     const real = messagesRef.current.filter((m) => !m.status);
@@ -253,10 +294,11 @@ export function useDmThread() {
         let imageUrl: string | null = null;
         let fileUrl: string | null = null;
         let fileName: string | null = null;
+        if ((draft.image || draft.file) && !kind) throw new Error("Chat still loading");
         if (draft.image) {
-          imageUrl = await uploadDmAttachment("message-images", uid, id, draft.image.uri, draft.image.fileName, draft.image.mimeType);
+          imageUrl = await uploadDmAttachment(isStaffChat ? STAFF_BUCKET : "message-images", uid, id, draft.image.uri, draft.image.fileName, draft.image.mimeType);
         } else if (draft.file) {
-          fileUrl = await uploadDmAttachment("message-files", uid, id, draft.file.uri, draft.file.name, draft.file.mimeType);
+          fileUrl = await uploadDmAttachment(isStaffChat ? STAFF_BUCKET : "message-files", uid, id, draft.file.uri, draft.file.name, draft.file.mimeType);
           fileName = draft.file.name;
         }
         const { data, error: insErr } = await supabase
@@ -288,7 +330,7 @@ export function useDmThread() {
         setSending(false);
       }
     },
-    [id],
+    [id, isStaffChat, kind],
   );
 
   const send = useCallback(async (): Promise<Result & { tempId?: string }> => {
@@ -346,6 +388,12 @@ export function useDmThread() {
   return {
     id,
     name,
+    setName,
+    kind,
+    isStaffChat,
+    signedInId,
+    linkFor,
+    freshLinkFor,
     avatar,
     otherId,
     otherRole,

@@ -11,6 +11,7 @@ import {
   GardenFonts,
   GardenIconButton,
   GardenRadii,
+  GardenSegmented,
   GardenSkeleton,
   HandNote,
   MIN_TAP,
@@ -23,7 +24,8 @@ import {
 import { composeTargetKey, composeTargetLabel, type ComposeTarget, type HouseholdComposeRow, type ParentWithChildren } from "@/lib/teacher-messaging";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   KeyboardAvoidingView,
   Linking,
@@ -39,6 +41,7 @@ import Animated, { FadeIn, FadeInDown, useReducedMotion } from "react-native-rea
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { pickChatImage } from "../chatShared";
 import { useStaffCompose, type StaffCompose } from "../useStaffCompose";
+import { StaffChatComposeStep } from "./StaffChatComposeStep";
 
 const GUTTER = 18;
 const GAP = 10;
@@ -57,11 +60,34 @@ function pairs(cards: Card[], prefix: string): Row[] {
 
 export function StaffComposeScreen() {
   const c = useStaffCompose();
-  return c.step === 1 ? <SelectStep c={c} /> : <WriteStep c={c} />;
+  const { to } = useLocalSearchParams<{ to?: string }>();
+  const [audience, setAudience] = useState<ComposeAudience>(to === "staff" ? "staff" : "parents");
+  const toggle = <AudienceToggle value={audience} onChange={setAudience} />;
+  if (audience === "staff") return <StaffChatComposeStep audienceToggle={toggle} />;
+  return c.step === 1 ? <SelectStep c={c} audienceToggle={toggle} /> : <WriteStep c={c} />;
+}
+
+type ComposeAudience = "parents" | "staff";
+
+/** Parents and colleagues are separate lists, so one message can't go to both. */
+function AudienceToggle({ value, onChange }: { value: ComposeAudience; onChange: (v: ComposeAudience) => void }) {
+  return (
+    <View style={{ paddingHorizontal: GUTTER, marginBottom: 12 }}>
+      <GardenSegmented
+        accessibilityLabel="Who to message"
+        value={value}
+        onChange={onChange}
+        options={[
+          { value: "parents", label: "Parents" },
+          { value: "staff", label: "Staff" },
+        ]}
+      />
+    </View>
+  );
 }
 
 // ─── Step 1: Select Recipients ───────────────────────────────────────────────
-function SelectStep({ c }: { c: StaffCompose }) {
+function SelectStep({ c, audienceToggle }: { c: StaffCompose; audienceToggle: ReactNode }) {
   const insets = useSafeAreaInsets();
   const [retrying, setRetrying] = useState(false);
   const n = c.selected.length;
@@ -103,6 +129,8 @@ function SelectStep({ c }: { c: StaffCompose }) {
         </View>
         <GardenIconButton icon="close" label="Close" onPress={() => c.router.back()} />
       </View>
+
+      {audienceToggle}
 
       <SelectedPills selected={c.selected} onRemove={c.remove} />
 

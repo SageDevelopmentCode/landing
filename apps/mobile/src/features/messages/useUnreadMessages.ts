@@ -1,12 +1,14 @@
 // Live unread-message count for a tab bar's Messages badge. Shared by the parent
 // tabs and the staff tabs.
 // - Counts unread messages from others across every conversation the user is in.
+// - Staff: the database counts, because group chats track reading per person.
 // - Realtime: bumps on new inbound messages, re-fetches when messages are marked
 //   read. Call `refresh()` when the Messages tab gains focus.
 import * as Sentry from "@sentry/react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { notifyError } from "@/lib/discord";
 import { supabase } from "@/lib/supabase";
+import { onConversationRead } from "./readEvents";
 
 type Options = {
   /** The messaging identity. `null` falls back to the signed-in auth user. */
@@ -43,6 +45,13 @@ export function useUnreadMessages({ userId: givenUserId, channelKey }: Options) 
       convIdsRef.current =
         participantRows?.map((r: { conversation_id: string }) => r.conversation_id) ?? [];
 
+      if (channelKey === "staff") {
+        const { data, error } = await supabase.rpc("get_unread_message_count");
+        if (error) throw error;
+        setUnread(Number(data ?? 0));
+        return;
+      }
+
       const ids = convIdsRef.current;
       if (!ids.length) {
         setUnread(0);
@@ -62,12 +71,15 @@ export function useUnreadMessages({ userId: givenUserId, channelKey }: Options) 
       Sentry.captureException(error, { tags: { area: "messaging-badge" } });
       notifyError("messaging-badge-fetch", error);
     }
-  }, [givenUserId]);
+  }, [givenUserId, channelKey]);
 
   // Initial fetch
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  // Reading a staff group only changes my own row, which sends no realtime event.
+  useEffect(() => onConversationRead(() => void refresh()), [refresh]);
 
   // Realtime: update badge on new messages (increment) or read receipts (re-fetch)
   useEffect(() => {
@@ -81,6 +93,9 @@ export function useUnreadMessages({ userId: givenUserId, channelKey }: Options) 
           convIdsRef.current.includes(msg.conversation_id)
         ) {
           setUnread((n) => n + 1);
+        } else if (channelKey === "staff" && msg.sender_id !== userIdRef.current) {
+          // A chat I was just added to: learn about it and count properly.
+          void refresh();
         }
       })
       .on("postgres_changes", { event: "UPDATE", schema: "messaging", table: "messages" }, () => {

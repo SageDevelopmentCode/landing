@@ -8,6 +8,7 @@
 import { cache } from "react";
 import { createAdminClient, createServerSupabaseClient } from "@/app/lib/supabase-server";
 import { assertCanActAsParent } from "@/app/lib/parent-access";
+import { isStaffChatKind } from "@/app/messages/staff-chat";
 
 const STAFF_ROLES = new Set(["teacher", "teacher_aide", "super_admin"]);
 
@@ -55,13 +56,35 @@ export async function callerCanActFor(caller: Caller, targetUserId: string | nul
 /**
  * May the caller see this direct-message conversation? A participant, a
  * grantee of a participating parent (linked accounts see the main account's
- * threads), or a super admin.
+ * threads), or a super admin. Staff chats are stricter: only a participant who
+ * is active staff, with no super-admin or grantee access.
  */
 export async function callerCanAccessConversation(caller: Caller, conversationId: string): Promise<boolean> {
   if (!conversationId) return false;
-  if (caller.isSuperAdmin) return true;
 
   const adminClient = createAdminClient();
+  const { data: conversation, error } = await adminClient
+    .schema("messaging")
+    .from("conversations")
+    .select("kind")
+    .eq("id", conversationId)
+    .maybeSingle();
+  if (error || !conversation) return false;
+
+  if (isStaffChatKind(conversation.kind as string)) {
+    if (!caller.isStaff) return false;
+    const { data: me } = await adminClient
+      .schema("messaging")
+      .from("conversation_participants")
+      .select("user_id")
+      .eq("conversation_id", conversationId)
+      .eq("user_id", caller.id)
+      .maybeSingle();
+    return !!me;
+  }
+
+  if (caller.isSuperAdmin) return true;
+
   const [{ data: participants }, { data: grants }] = await Promise.all([
     adminClient
       .schema("messaging")

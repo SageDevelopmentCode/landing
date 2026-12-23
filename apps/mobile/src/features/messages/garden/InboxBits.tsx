@@ -11,9 +11,11 @@ import {
   gardenEnter,
 } from "@/components/garden";
 import type { ChannelWithMeta } from "@/lib/channel-actions";
+import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { ATTACHMENT_PREVIEW, shortTimeAgo, type ConversationRow } from "../messagingApi";
+import { isStaffChatKind } from "../staffChatApi";
 
 export const INBOX_GUTTER = 18;
 const GUTTER = INBOX_GUTTER;
@@ -28,13 +30,14 @@ export function ConversationCard({
   onOpen: (item: ConversationRow) => void;
 }) {
   const unread = item.unreadCount > 0;
+  const staffOnly = isStaffChatKind(item.kind);
   const preview = item.lastMessagePreview === "" ? ATTACHMENT_PREVIEW : (item.lastMessagePreview ?? "No messages yet");
   return (
     <Animated.View entering={index < 8 ? gardenEnter(index, { max: 8 }) : undefined}>
       <PressableScale
         pressedScale={0.98}
         onPress={() => onOpen(item)}
-        accessibilityLabel={`${item.otherUserName}${unread ? `, ${item.unreadCount} unread` : ""}. ${preview}`}
+        accessibilityLabel={`${item.otherUserName}${staffOnly ? ", staff only" : ""}${unread ? `, ${item.unreadCount} unread` : ""}. ${preview}`}
         accessibilityHint="Opens the conversation"
         style={[bs.row, unread && bs.rowUnread]}
       >
@@ -54,7 +57,9 @@ export function ConversationCard({
               {shortTimeAgo(item.updatedAt)}
             </Text>
           </View>
-          {item.isGroup && item.participantCount > 0 ? (
+          {staffOnly ? (
+            <StaffOnlyTag members={item.isGroup ? item.participantCount : undefined} />
+          ) : item.isGroup && item.participantCount > 0 ? (
             <Text style={bs.sub}>{item.participantCount} members</Text>
           ) : null}
           <View style={bs.rowTop}>
@@ -66,6 +71,18 @@ export function ConversationCard({
         </View>
       </PressableScale>
     </Animated.View>
+  );
+}
+
+/** Marks a chat parents can never see. Shown in the inbox and the chat header. */
+export function StaffOnlyTag({ members }: { members?: number }) {
+  return (
+    <View style={bs.staffTag}>
+      <Ionicons name="lock-closed" size={11} color={Garden.sageDeep} />
+      <Text style={bs.staffTagText} numberOfLines={1} maxFontSizeMultiplier={1.3}>
+        {members ? `Staff only · ${members} ${members === 1 ? "member" : "members"}` : "Staff only"}
+      </Text>
+    </View>
   );
 }
 
@@ -153,6 +170,8 @@ const bs = StyleSheet.create({
   name: { flex: 1, fontFamily: GardenFonts.bodyBold, fontSize: 16, color: Garden.ink },
   time: { fontFamily: GardenFonts.bodySemi, fontSize: 12, color: Garden.muted },
   sub: { fontFamily: GardenFonts.bodySemi, fontSize: 12, color: Garden.muted },
+  staffTag: { flexDirection: "row", alignItems: "center", gap: 4 },
+  staffTagText: { flexShrink: 1, fontFamily: GardenFonts.bodyBold, fontSize: 12, color: Garden.sageDeep },
   preview: { flex: 1, fontFamily: GardenFonts.body, fontSize: 14, color: Garden.soft },
   hash: {
     width: 50,
