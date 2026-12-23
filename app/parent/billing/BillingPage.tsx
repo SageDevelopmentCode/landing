@@ -440,7 +440,7 @@ function Billing({
                 onClick={supplyFeePaid ? undefined : () => openSupplyFee(sid)}
               />
             </StepBlock>
-            <StepBlock n={2} total={3} title="Tuition" subtitle="Tuition due December 1">
+            <StepBlock n={2} total={3} title="Tuition" subtitle="Tuition due January 1">
               {schoolYearHomeschoolApps.map((app) => {
                 const hasPlan = (paidHomeschoolByStudent[app.student_id]?.schoolYear.length ?? 0) > 0;
                 const paid = paidSupplyFeeByStudent[app.student_id] ?? false;
