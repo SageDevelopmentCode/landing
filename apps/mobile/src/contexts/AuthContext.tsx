@@ -53,6 +53,27 @@ export function useReadOnlyPreview(): boolean {
 }
 
 /**
+ * Staff screens always act as the signed-in person: "view as parent" and linked
+ * family access only apply to the parent side. Screens shared with parents
+ * (chats, channels, calendar) read these values through useAuth().
+ */
+export function StaffAuthScope({ children }: { children: ReactNode }) {
+  const auth = useAuth();
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      ...auth,
+      effectiveParentId: auth.userId,
+      parentViewUserId: auth.userId,
+      isImpersonating: false,
+      impersonatedParentName: null,
+      isReadOnlyPreview: false,
+    }),
+    [auth],
+  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+/**
  * Owner id of the user's oldest active grant, or null. A user can be a grantee
  * of more than one owner, so this must not use .maybeSingle() (it errors on
  * two rows and the caller would fall back to the user's own account).

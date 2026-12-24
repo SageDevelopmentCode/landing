@@ -123,13 +123,13 @@ export function BillingHero({
   );
 }
 
-/** Dismissible notice above the header: "Tuition due December 1." */
+/** Dismissible notice above the header: "Tuition due January 1." */
 export function DueBanner({ onDismiss }: { onDismiss: () => void }) {
   return (
     <div role="note" className="flex items-center gap-3 rounded-[20px] bg-[var(--sf-butter)]/80 py-1.5 pl-4 pr-1.5">
       <span aria-hidden="true">📌</span>
       <p className="flex-1 text-sm font-extrabold text-[#5c4500]">
-        Tuition due <span className="underline decoration-2 underline-offset-2">December 1</span>.
+        Tuition due <span className="underline decoration-2 underline-offset-2">January 1</span>.
       </p>
       <button
         type="button"

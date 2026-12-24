@@ -2,8 +2,8 @@
 
 export type PaidSchoolYearByStudent = Record<string, number[]>;
 
-/** School-year month index (1–10) the Home tuition reminder checks. 5 = December 2026. */
-export const TUITION_ACTION_MONTH_INDEX = 5;
+/** School-year month index (1–10) the Home tuition reminder checks. 6 = January 2027. */
+export const TUITION_ACTION_MONTH_INDEX = 6;
 
 export function getSchoolYearTuitionStudentIds(
   schoolYearOnlyStudentIds: string[],
@@ -40,5 +40,5 @@ export function getTuitionActionSubtext(
   );
   return anySupplyFeeUnpaid
     ? "Pay supply fee first"
-    : "Due Tuesday, December 1 · Tap to pay now";
+    : "Due Friday, January 1 · Tap to pay now";
 }
