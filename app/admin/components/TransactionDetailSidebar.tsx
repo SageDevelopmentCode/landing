@@ -618,6 +618,12 @@ export function TransactionDetailSidebar({ transaction, onClose, onDeleted, onEx
           onDenied={() => {}}
           onDeactivated={() => {}}
           onEnrolled={() => {}}
+          onHomeschoolPricingChanged={(_, useUpdated) =>
+            setOpenApplication((prev) => prev && { ...prev, use_updated_homeschool_pricing: useUpdated })
+          }
+          onTuitionPricingChanged={(_, useUpdated) =>
+            setOpenApplication((prev) => prev && { ...prev, use_updated_tuition_pricing: useUpdated })
+          }
           onItemClick={() => {}}
         />
       )}

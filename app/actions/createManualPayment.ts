@@ -1,6 +1,7 @@
 'use server'
 
 import { createAdminClient, createServerSupabaseClient } from '@/app/lib/supabase-server'
+import { getSchoolYearTuitionRates } from '@/app/lib/school-year-tuition-rate'
 
 export type ManualPaymentType =
   | 'summer_tuition'
@@ -24,14 +25,11 @@ export type CreateManualSchoolYearPaymentInput = {
   applicationId?: string
   includeSupplyFee: boolean
   tuitionMonthIndices: number[]
-  gradeTier: 'primary' | 'upper'
   notes: string
   customTuitionAmountCents?: number
 }
 
 const SUPPLY_FEE_CENTS = 30000
-const PRIMARY_TUITION_CENTS = 119500
-const UPPER_TUITION_CENTS = 109500
 
 async function assertSuperAdmin() {
   const supabase = await createServerSupabaseClient()
@@ -145,7 +143,10 @@ export async function createManualSchoolYearPayment(
       return { success: false, error: 'Custom tuition amount must be a non-negative whole number of cents.' }
     }
 
-    const tuitionRate = input.gradeTier === 'primary' ? PRIMARY_TUITION_CENTS : UPPER_TUITION_CENTS
+    const tuitionRate = (await getSchoolYearTuitionRates([input.studentId]))[input.studentId]
+    if (tuitionMonths.length > 0 && input.customTuitionAmountCents === undefined && !tuitionRate) {
+      return { success: false, error: 'No enrolled full-time application found for this child.' }
+    }
     const rows: Array<{
       stripe_session_id: string
       payment_type: string

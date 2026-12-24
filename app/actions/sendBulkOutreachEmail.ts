@@ -53,7 +53,7 @@ export async function sendBulkOutreachEmail(opts: {
     .schema("parent_app")
     .from("applications")
     .select(
-      "id, user_id, g1_full_name, g1_email, child_legal_name, program, student_id",
+      "id, user_id, g1_full_name, g1_email, child_legal_name, program, student_id, use_updated_tuition_pricing",
     )
     .in("id", opts.applicationIds);
 

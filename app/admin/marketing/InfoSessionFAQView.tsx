@@ -28,7 +28,7 @@ const faqSections: FAQSection[] = [
       {
         question: "What are the full Homeschool Drop-In rates?",
         answer:
-          "Summer — 2-day/week: $170/wk (2nd–4th), $180/wk (Primary). 3-day/week: $240/wk (2nd–4th), $255/wk (Primary). Full-time 5 days: $350/wk (2nd–4th), $375/wk (Primary).\n\nSchool Year — 2-day/week: $520/mo (2nd–4th), $560/mo (Primary). 3-day/week: $720/mo (2nd–4th), $780/mo (Primary). Full-time: $1,095/mo (2nd–4th), $1,195/mo (Primary).",
+          "Summer — 2-day/week: $170/wk (2nd–4th), $180/wk (Primary). 3-day/week: $240/wk (2nd–4th), $255/wk (Primary). Full-time 5 days: $350/wk (2nd–4th), $375/wk (Primary).\n\nSchool Year — 2-day/week: $520/mo (2nd–4th), $560/mo (Primary). 3-day/week: $720/mo (2nd–4th), $780/mo (Primary). Full-time: $1,195/mo (2nd–4th), $1,295/mo (Primary).",
       },
       {
         question: "What does Summer 2026 full enrollment cost?",
@@ -38,7 +38,7 @@ const faqSections: FAQSection[] = [
       {
         question: "What does the School Year 2026–2027 cost?",
         answer:
-          "$1,095/month (2nd–4th Grade) or $1,195/month (Primary). Fees: $500 first-time registration, $300 re-registration, $300 annual supply fee.",
+          "$1,195/month (2nd–4th Grade) or $1,295/month (Primary). Fees: $500 first-time registration, $300 re-registration, $300 annual supply fee.",
       },
       {
         question: "Is there a registration or enrollment fee?",

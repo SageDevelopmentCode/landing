@@ -1,10 +1,14 @@
 'use server'
 import { createAdminClient } from '@/app/lib/supabase-server'
+import { assertSuperAdmin } from '@/app/lib/assertSuperAdmin'
 
 export async function updateApplicationHomeschoolPricing(
   id: string,
   useUpdated: boolean,
 ) {
+  const auth = await assertSuperAdmin()
+  if (!auth.ok) return { success: false, error: auth.error }
+
   const adminClient = createAdminClient()
 
   const { data: app, error: fetchError } = await adminClient

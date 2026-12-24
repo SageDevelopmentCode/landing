@@ -19,6 +19,8 @@ export type StudentProgram = {
   program: string
   dropInProgram: string | null
   childGrade: string | null
+  /** Full-time tuition only: true = new rate, false/missing = founding. */
+  useUpdatedTuitionPricing?: boolean
 }
 
 export type ExistingPayments = {
@@ -39,7 +41,7 @@ export default async function ManualPaymentsPage() {
   const { data: appsData } = await client
     .schema('parent_app')
     .from('applications')
-    .select('id, student_id, user_id, program, drop_in_program, child_grade, child_legal_name')
+    .select('id, student_id, user_id, program, drop_in_program, child_grade, child_legal_name, use_updated_tuition_pricing')
     .eq('status', 'enrolled')
     .eq('approved', true)
     .in('program', ['summer_26', 'both', 'homeschool_drop_in', 'school_year_26_27', 'aftercare', 'field_friday'])
@@ -121,6 +123,7 @@ export default async function ManualPaymentsPage() {
         program: 'school_year_26_27',
         dropInProgram: null,
         childGrade: app.child_grade ?? null,
+        useUpdatedTuitionPricing: app.use_updated_tuition_pricing,
       })
     }
     if (prog === 'homeschool_drop_in') {

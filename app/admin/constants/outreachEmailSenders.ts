@@ -84,6 +84,7 @@ export type OutreachApplication = {
   child_legal_name: string | null;
   program: string | null;
   student_id: string | null;
+  use_updated_tuition_pricing: boolean;
 };
 
 export type OutreachSendResult = { success: boolean; error?: string };
@@ -504,6 +505,7 @@ const OUTREACH_EMAIL_SENDERS: Record<string, OutreachEmailSender> = {
         g1FullName: app.g1_full_name ?? "",
         childLegalName: app.child_legal_name ?? "",
         email,
+        useUpdatedTuitionPricing: app.use_updated_tuition_pricing,
       }),
     ),
   "september-tuition-reminder-drop-in": (app) =>
@@ -529,6 +531,7 @@ const OUTREACH_EMAIL_SENDERS: Record<string, OutreachEmailSender> = {
         g1FullName: app.g1_full_name ?? "",
         childLegalName: app.child_legal_name ?? "",
         email,
+        useUpdatedTuitionPricing: app.use_updated_tuition_pricing,
       }),
     ),
   "october-tuition-reminder-drop-in": (app) =>
@@ -562,6 +565,7 @@ const OUTREACH_EMAIL_SENDERS: Record<string, OutreachEmailSender> = {
         g1FullName: app.g1_full_name ?? "",
         childLegalName: app.child_legal_name ?? "",
         email,
+        useUpdatedTuitionPricing: app.use_updated_tuition_pricing,
       }),
     ),
   "october-tuition-reminder-due-soon-drop-in": (app) =>
@@ -777,6 +781,7 @@ const OUTREACH_EMAIL_SENDERS: Record<string, OutreachEmailSender> = {
         g1FullName: app.g1_full_name ?? "",
         childLegalName: app.child_legal_name ?? "",
         email,
+        useUpdatedTuitionPricing: app.use_updated_tuition_pricing,
       }),
     ),
   "august-tuition-due-tonight-school-year": (app) =>
@@ -785,6 +790,7 @@ const OUTREACH_EMAIL_SENDERS: Record<string, OutreachEmailSender> = {
         g1FullName: app.g1_full_name ?? "",
         childLegalName: app.child_legal_name ?? "",
         email,
+        useUpdatedTuitionPricing: app.use_updated_tuition_pricing,
       }),
     ),
   "august-tuition-reminder-drop-in": (app) =>

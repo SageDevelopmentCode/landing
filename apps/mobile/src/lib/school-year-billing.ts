@@ -1,6 +1,7 @@
 import {
   SCHOOL_YEAR_AFTERCARE_MONTHS,
   SCHOOL_YEAR_FUN_FRIDAY_MONTHS,
+  schoolYearTuitionCents,
 } from "@/lib/school-year";
 
 export type ApplicationRow = {
@@ -12,7 +13,35 @@ export type ApplicationRow = {
   child_legal_name: string | null;
   child_grade: string | null;
   use_updated_homeschool_pricing: boolean;
+  /** Full-time tuition rate: false = founding, true = current public rate. */
+  use_updated_tuition_pricing: boolean;
 };
+
+/**
+ * The enrolled application a child's full-time tuition is billed under. A
+ * school-year application wins over a "both" one, as on the server.
+ */
+export function findFullTimeApplication(
+  applications: ApplicationRow[],
+  studentId: string | null,
+): ApplicationRow | null {
+  const enrolled = applications.filter(
+    (a) => a.student_id === studentId && a.status === "enrolled",
+  );
+  return (
+    enrolled.find((a) => a.program === "school_year_26_27") ??
+    enrolled.find((a) => a.program === "both") ??
+    null
+  );
+}
+
+/** Monthly full-time tuition for a child at the rate set on their application. */
+export function applicationTuitionCents(application: ApplicationRow | null): number {
+  return schoolYearTuitionCents(
+    application?.child_grade ?? null,
+    application?.use_updated_tuition_pricing ?? false,
+  );
+}
 
 export type PaidHomeschoolEntry = {
   weeks: number[];

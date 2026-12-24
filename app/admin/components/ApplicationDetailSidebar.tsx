@@ -106,6 +106,8 @@ import { updateApplicationProgram } from '../../actions/updateApplicationProgram
 import { updateApplicationTags } from '../../actions/updateApplicationTags'
 import { updateApplicationDropInProgram } from '../../actions/updateApplicationDropInProgram'
 import { updateApplicationHomeschoolPricing } from '../../actions/updateApplicationHomeschoolPricing'
+import { updateApplicationTuitionPricing } from '../../actions/updateApplicationTuitionPricing'
+import { schoolYearTuitionCents } from '@/shared/billing/school-year'
 import { PRESET_TAGS } from '../constants/applicationTags'
 import {
   PROGRAM_LABELS,
@@ -195,6 +197,7 @@ type Application = {
   admin_notes: string | null
   admin_tags: string[] | null
   use_updated_homeschool_pricing?: boolean | null
+  use_updated_tuition_pricing?: boolean | null
   status: string
   approved: boolean
   approved_at: string | null
@@ -217,6 +220,7 @@ interface ApplicationDetailSidebarProps {
   onProgramChanged?: (id: string, program: string) => void
   onDropInChanged?: (id: string, dropInProgram: string) => void
   onHomeschoolPricingChanged?: (id: string, useUpdated: boolean) => void
+  onTuitionPricingChanged?: (id: string, useUpdated: boolean) => void
   onTagsChanged?: (id: string, tags: string[]) => void
 }
 
@@ -233,6 +237,7 @@ export function ApplicationDetailSidebar({
   onProgramChanged,
   onDropInChanged,
   onHomeschoolPricingChanged,
+  onTuitionPricingChanged,
   onTagsChanged,
 }: ApplicationDetailSidebarProps) {
   const toast = useToast()
@@ -517,6 +522,8 @@ export function ApplicationDetailSidebar({
   const [dropInUpdateError, setDropInUpdateError] = useState<string | null>(null)
   const [isUpdatingHomeschoolPricing, setIsUpdatingHomeschoolPricing] = useState(false)
   const [homeschoolPricingUpdateError, setHomeschoolPricingUpdateError] = useState<string | null>(null)
+  const [isUpdatingTuitionPricing, setIsUpdatingTuitionPricing] = useState(false)
+  const [tuitionPricingUpdateError, setTuitionPricingUpdateError] = useState<string | null>(null)
 
   const [healthForms, setHealthForms] = useState<FileObject[]>([])
   const [isLoadingHealthForms, setIsLoadingHealthForms] = useState(false)
@@ -871,6 +878,29 @@ export function ApplicationDetailSidebar({
       onHomeschoolPricingChanged?.(application.id, nextValue)
     } else {
       setHomeschoolPricingUpdateError(result.error ?? 'Failed to update pricing')
+    }
+  }
+
+  /** Whole-dollar monthly full-time tuition for this child at either rate, e.g. "$1,195/mo". */
+  const tuitionPerMonth = (useUpdated: boolean) =>
+    `$${(schoolYearTuitionCents(application.child_grade, useUpdated) / 100).toLocaleString('en-US')}/mo`
+
+  const handleTuitionPricingToggle = async () => {
+    const nextValue = !application.use_updated_tuition_pricing
+    setIsUpdatingTuitionPricing(true)
+    setTuitionPricingUpdateError(null)
+    const result = await updateApplicationTuitionPricing(application.id, nextValue)
+    setIsUpdatingTuitionPricing(false)
+    notify(result, {
+      success: `Tuition rate updated · ${who}`,
+      successMessage: `${nextValue ? 'New rate' : 'Founding rate'} · ${tuitionPerMonth(nextValue)}`,
+      error: `Couldn't update the tuition rate · ${who}`,
+      retry: () => void handleTuitionPricingToggle(),
+    })
+    if (result.success) {
+      onTuitionPricingChanged?.(application.id, nextValue)
+    } else {
+      setTuitionPricingUpdateError(result.error ?? 'Failed to update tuition rate')
     }
   }
 
@@ -1507,6 +1537,7 @@ export function ApplicationDetailSidebar({
       g1FullName: application.g1_full_name ?? '',
       childLegalName: application.child_legal_name ?? '',
       email: application.g1_email,
+      useUpdatedTuitionPricing: application.use_updated_tuition_pricing ?? false,
     })
     setSchoolYearTuitionReminderSending(false)
     emailToast(result, 'Send August Tuition Reminder (School Year)', handleSendSchoolYearTuitionReminder)
@@ -1526,6 +1557,7 @@ export function ApplicationDetailSidebar({
       g1FullName: application.g1_full_name ?? '',
       childLegalName: application.child_legal_name ?? '',
       email: application.g1_email,
+      useUpdatedTuitionPricing: application.use_updated_tuition_pricing ?? false,
     })
     setSchoolYearSeptemberTuitionReminderSending(false)
     emailToast(result, 'Send September Tuition Reminder (School Year)', handleSendSchoolYearSeptemberTuitionReminder)
@@ -1584,6 +1616,7 @@ export function ApplicationDetailSidebar({
       g1FullName: application.g1_full_name ?? '',
       childLegalName: application.child_legal_name ?? '',
       email: application.g1_email,
+      useUpdatedTuitionPricing: application.use_updated_tuition_pricing ?? false,
     })
     setSchoolYearOctoberTuitionReminderSending(false)
     emailToast(result, 'Send October Tuition Reminder (One Week Out, School Year)', handleSendSchoolYearOctoberTuitionReminder)
@@ -1661,6 +1694,7 @@ export function ApplicationDetailSidebar({
       g1FullName: application.g1_full_name ?? '',
       childLegalName: application.child_legal_name ?? '',
       email: application.g1_email,
+      useUpdatedTuitionPricing: application.use_updated_tuition_pricing ?? false,
     })
     setSchoolYearOctoberDueSoonTuitionReminderSending(false)
     emailToast(result, 'Send October Tuition Reminder — Due Thursday (School Year)', handleSendSchoolYearOctoberDueSoonTuitionReminder)
@@ -1949,6 +1983,7 @@ export function ApplicationDetailSidebar({
       g1FullName: application.g1_full_name ?? '',
       childLegalName: application.child_legal_name ?? '',
       email: application.g1_email,
+      useUpdatedTuitionPricing: application.use_updated_tuition_pricing ?? false,
     })
     setSchoolYearTuitionDueTodayReminderSending(false)
     emailToast(result, 'Send August Tuition Due Tonight Reminder (School Year)', handleSendSchoolYearTuitionDueTodayReminder)
@@ -2711,6 +2746,29 @@ export function ApplicationDetailSidebar({
           <SheetField label="Age" value={application.child_age} />
           <SheetField label="Grade" value={application.child_grade} />
           <SheetField label="Program" value={formatProgram(application.program)} />
+          {(application.program === 'school_year_26_27' || application.program === 'both') && (
+            <div className="flex flex-col gap-1.5 pt-1">
+              <span className="text-xs font-bold text-[var(--sf-soft)]">
+                Full-time tuition:{' '}
+                <span className="font-extrabold text-[var(--sf-ink)]">
+                  {application.use_updated_tuition_pricing ? 'New rate' : 'Founding rate'} ·{' '}
+                  {tuitionPerMonth(!!application.use_updated_tuition_pricing)}
+                </span>
+              </span>
+              <button
+                onClick={handleTuitionPricingToggle}
+                disabled={isUpdatingTuitionPricing}
+                type="button" className="self-start inline-flex min-h-9 items-center rounded-full bg-white px-3.5 text-xs font-extrabold text-[var(--sf-sage-deep)] ring-1 ring-[var(--sf-sage)]/40 transition hover:bg-[var(--sf-mint)]/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--sf-sky)] disabled:opacity-50 cursor-pointer"
+              >
+                {isUpdatingTuitionPricing
+                  ? 'Saving…'
+                  : `Switch to ${application.use_updated_tuition_pricing ? 'founding' : 'new'} rate (${tuitionPerMonth(!application.use_updated_tuition_pricing)})`}
+              </button>
+              {tuitionPricingUpdateError && (
+                <span role="alert" className="text-xs font-bold text-[var(--sf-coral-deep)]">{tuitionPricingUpdateError}</span>
+              )}
+            </div>
+          )}
           {application.program === 'homeschool_drop_in' && (
             <div className="flex flex-col gap-2">
               <SheetField label="Drop-In Program" value={formatProgram(application.drop_in_program)} />

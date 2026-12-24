@@ -361,6 +361,17 @@ function ApplicationsContent() {
     )
   }
 
+  const handleTuitionPricingChanged = (id: string, useUpdated: boolean) => {
+    setApplications((prev) =>
+      prev.map((app) =>
+        app.id === id ? { ...app, use_updated_tuition_pricing: useUpdated } : app,
+      ),
+    )
+    setSelectedApp((prev) =>
+      prev?.id === id ? { ...prev, use_updated_tuition_pricing: useUpdated } : prev,
+    )
+  }
+
   function handleItemClick(itemId: number, studentId: string, data: CachedEnrollmentData | null) {
     pendingApp.current = selectedApp
     setSelectedApp(null)
@@ -895,6 +906,7 @@ function ApplicationsContent() {
           onItemClick={handleItemClick}
           onProgramChanged={handleProgramChanged}
           onHomeschoolPricingChanged={handleHomeschoolPricingChanged}
+          onTuitionPricingChanged={handleTuitionPricingChanged}
           onTagsChanged={handleTagsChanged}
         />
       )}

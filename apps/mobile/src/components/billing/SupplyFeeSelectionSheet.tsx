@@ -4,6 +4,8 @@ import { BillingPreviewBanner } from "@/components/billing/BillingPreviewBanner"
 import { Spacing } from "@/constants/theme";
 import { useStripePayment } from "@/hooks/useStripePayment";
 import {
+  applicationTuitionCents,
+  findFullTimeApplication,
   resolveSupplyFeeProgramType,
   type ApplicationRow,
   type PaidHomeschoolByStudent,
@@ -15,7 +17,6 @@ import {
   HOMESCHOOL_TIERS,
   SCHOOL_YEAR_MONTHS,
   SUPPLY_FEE_CENTS,
-  schoolYearTuitionCents,
   tierToDays,
   type HomeschoolTier,
 } from "@/lib/school-year";
@@ -91,6 +92,9 @@ export function SupplyFeeSelectionSheet({
   const primaryHomeschoolPricing = getHomeschoolSchoolYearPricing(
     primaryApplication?.use_updated_homeschool_pricing ?? false,
   );
+  const primaryTuitionCents = applicationTuitionCents(
+    findFullTimeApplication(applications, studentId),
+  );
   const paidSchoolYearMonths = paidSchoolYearByStudent[studentId] ?? [];
 
   const siblingCandidates = useMemo(() => {
@@ -127,7 +131,7 @@ export function SupplyFeeSelectionSheet({
 
   const primaryBundleCents =
     programType === "school_year" && addBundle
-      ? schoolYearTuitionCents(childGrade)
+      ? primaryTuitionCents
       : programType === "homeschool" && addBundle && selectedTier
         ? primaryHomeschoolPricing[selectedTier][getGradeTier(childGrade)] *
           selectedMonthIndices.size
@@ -136,9 +140,7 @@ export function SupplyFeeSelectionSheet({
   const siblingSupplyIds = Array.from(selectedSiblingIds);
   const siblingBundleAmounts = siblingSupplyIds.map((id) => {
     if (!selectedBundleIds.has(id)) return 0;
-    const grade =
-      allApplications.find((a) => a.student_id === id)?.child_grade ?? null;
-    return schoolYearTuitionCents(grade);
+    return applicationTuitionCents(findFullTimeApplication(allApplications, id));
   });
   const siblingHomeschoolBundleAmounts = siblingSupplyIds.map((id) => {
     if (!selectedHomeschoolBundleIds.has(id) || !selectedTier) return 0;
@@ -377,7 +379,7 @@ export function SupplyFeeSelectionSheet({
                   </Pressable>
                   {addBundle && programType === "school_year" && (
                     <Text style={s.bundleNote}>
-                      {formatCents(schoolYearTuitionCents(childGrade))} for August 2026
+                      {formatCents(primaryTuitionCents)} for August 2026
                     </Text>
                   )}
                   {addBundle && programType === "homeschool" && (

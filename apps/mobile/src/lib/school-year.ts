@@ -3,8 +3,11 @@
 export const SUPPLY_FEE_CENTS = 30000;
 export const BUNDLE_MONTH_INDEX = 1; // August 2026
 export const REGISTRATION_SCHOOL_YEAR_CENTS = 50000;
-export const SCHOOL_YEAR_TUITION_PRIMARY_CENTS = 119500;
-export const SCHOOL_YEAR_TUITION_UPPER_CENTS = 109500;
+
+/** Founding-family full-time tuition, per month (everyone who applied before the Dec 2026 increase). */
+export const SCHOOL_YEAR_TUITION_FOUNDING = { primary: 119500, upper: 109500 } as const;
+/** Current public full-time tuition, per month (new applications and families switched by an admin). */
+export const SCHOOL_YEAR_TUITION_UPDATED = { primary: 129500, upper: 119500 } as const;
 
 export const AFTERCARE_DAILY_CENTS = 3500;
 export const AFTERCARE_MONTHLY_CENTS = 29900;
@@ -444,10 +447,13 @@ export function getGradeTier(grade: string | null): "primary" | "upper" {
   return "upper";
 }
 
-export function schoolYearTuitionCents(grade: string | null): number {
-  return getGradeTier(grade) === "primary"
-    ? SCHOOL_YEAR_TUITION_PRIMARY_CENTS
-    : SCHOOL_YEAR_TUITION_UPPER_CENTS;
+export function getSchoolYearTuitionPricing(useUpdated: boolean): { primary: number; upper: number } {
+  return useUpdated ? SCHOOL_YEAR_TUITION_UPDATED : SCHOOL_YEAR_TUITION_FOUNDING;
+}
+
+/** Monthly full-time tuition for one child. `useUpdated` is their application's use_updated_tuition_pricing. */
+export function schoolYearTuitionCents(grade: string | null, useUpdated: boolean): number {
+  return getSchoolYearTuitionPricing(useUpdated)[getGradeTier(grade)];
 }
 
 export function formatCents(cents: number): string {

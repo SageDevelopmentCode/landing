@@ -3,11 +3,10 @@ import { PaymentMethodStep } from "@/components/billing/PaymentMethodStep";
 import { BillingPreviewBanner } from "@/components/billing/BillingPreviewBanner";
 import { Spacing } from "@/constants/theme";
 import { useStripePayment } from "@/hooks/useStripePayment";
-import type { ApplicationRow } from "@/lib/school-year-billing";
+import { applicationTuitionCents, type ApplicationRow } from "@/lib/school-year-billing";
 import {
   getGradeTier,
   SCHOOL_YEAR_MONTHS,
-  schoolYearTuitionCents,
 } from "@/lib/school-year";
 import { Ionicons } from "@expo/vector-icons";
 import {
@@ -64,7 +63,7 @@ export function SchoolYearTuitionSelectionSheet({
   >({});
 
   const paidSet = useMemo(() => new Set(paidMonthIndices), [paidMonthIndices]);
-  const monthlyCents = schoolYearTuitionCents(application?.child_grade ?? null);
+  const monthlyCents = applicationTuitionCents(application);
   const primaryCents = selected.size * monthlyCents;
 
   const eligibleSiblings = useMemo(() => {
@@ -114,7 +113,7 @@ export function SchoolYearTuitionSelectionSheet({
     const paid = paidSchoolYearByStudent[sib.student_id] ?? [];
     const state = siblingStates[sib.student_id];
     const months = state?.months ?? Array.from(selected).filter((m) => !paid.includes(m));
-    return months.length * schoolYearTuitionCents(sib.child_grade);
+    return months.length * applicationTuitionCents(sib);
   }
 
   const includedSiblingCents = eligibleSiblings

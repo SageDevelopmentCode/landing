@@ -1069,6 +1069,7 @@ export type Database = {
           student_id: string | null;
           updated_at: string | null;
           use_updated_homeschool_pricing: boolean;
+          use_updated_tuition_pricing: boolean;
           user_id: string;
         };
         Insert: {
@@ -1148,6 +1149,7 @@ export type Database = {
           student_id?: string | null;
           updated_at?: string | null;
           use_updated_homeschool_pricing?: boolean;
+          use_updated_tuition_pricing?: boolean;
           user_id: string;
         };
         Update: {
@@ -1227,6 +1229,7 @@ export type Database = {
           student_id?: string | null;
           updated_at?: string | null;
           use_updated_homeschool_pricing?: boolean;
+          use_updated_tuition_pricing?: boolean;
           user_id?: string;
         };
         Relationships: [];

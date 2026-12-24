@@ -20,6 +20,7 @@ import {
   TuitionSkeleton,
 } from "@/features/tuition/garden/TuitionParts";
 import { useTuitionFeedback } from "@/features/tuition/garden/useTuitionFeedback";
+import { findFullTimeApplication } from "@/lib/school-year-billing";
 import { useParentTuition } from "@/features/tuition/useParentTuition";
 import { useRouter } from "expo-router";
 import { RefreshControl, ScrollView } from "react-native";
@@ -108,14 +109,7 @@ export default function TuitionScreen() {
         sheetRef={c.schoolYearTuitionSheetRef}
         readOnly={c.isReadOnlyPreview}
         student={c.selectionStudent}
-        application={
-          c.applications.find(
-            (a) =>
-              a.student_id === c.selectionStudentId &&
-              a.status === "enrolled" &&
-              (a.program === "school_year_26_27" || a.program === "both"),
-          ) ?? null
-        }
+        application={findFullTimeApplication(c.applications, c.selectionStudentId)}
         paidMonthIndices={c.paidSchoolYearByStudent[c.selectionStudentId ?? ""] ?? []}
         siblingApplications={c.applications.filter(
           (a) =>

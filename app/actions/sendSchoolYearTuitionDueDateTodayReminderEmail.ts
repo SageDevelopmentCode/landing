@@ -8,6 +8,7 @@ export async function sendSchoolYearTuitionDueDateTodayReminderEmail(opts: {
   g1FullName?: string;
   childLegalName?: string;
   email: string;
+  useUpdatedTuitionPricing?: boolean;
 }): Promise<{ success: boolean; error?: string }> {
   const { subject, content } =
     await buildSchoolYearTuitionDueDateTodayReminderEmail(opts);
