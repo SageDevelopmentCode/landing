@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { unstable_isUnrecognizedActionError, unstable_rethrow } from "next/navigation";
+import { APPLICATION_LOCKED_ERROR } from "@/app/lib/application-edits";
 import { APPLY_HELP_EMAIL, reportSaveError, type ApplyStep } from "./reportSaveError";
 
 const SAVE_FAILED = `We couldn't save this. Your answers are still here, so please try again. If it keeps happening, email ${APPLY_HELP_EMAIL} and we'll help you finish.`;
@@ -14,6 +15,7 @@ const SITE_UPDATED = `Our site was updated while you were filling this in. Pleas
 function messageFor(error: string) {
   if (error === "Not authenticated") return SIGNED_OUT;
   if (error === "Missing application ID") return NO_APPLICATION;
+  if (error === APPLICATION_LOCKED_ERROR) return error;
   return SAVE_FAILED;
 }
 

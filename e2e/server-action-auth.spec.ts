@@ -35,6 +35,9 @@ type ActionName =
   | 'sendMessage'
   | 'getAllConversations'
   | 'getConversationMessages'
+  | 'updateApplication'
+  | 'saveApplicationStep1'
+  | 'saveQuickApplyStep1'
 
 const ACTION_FILES: Record<ActionName, string> = {
   getConversations: 'app/parent/messages/actions.ts',
@@ -54,6 +57,9 @@ const ACTION_FILES: Record<ActionName, string> = {
   sendMessage: 'app/parent/messages/actions.ts',
   getAllConversations: 'app/admin/moderation/actions.ts',
   getConversationMessages: 'app/admin/moderation/actions.ts',
+  updateApplication: 'app/actions/updateApplication.ts',
+  saveApplicationStep1: 'app/actions/saveApplicationStep1.ts',
+  saveQuickApplyStep1: 'app/actions/saveQuickApplyStep1.ts',
 }
 
 /**
@@ -123,6 +129,8 @@ test.describe.serial('server actions check the caller', () => {
   let channelId = ''
   let messageId = ''
   let staffGroupId = ''
+  let openAppId = ''
+  let approvedAppId = ''
   const staffBody = `secret-staff-${Date.now()}`
   const colleagues = ['bd562de1-18c2-4b47-91d7-5f0b93fee107', '68709384-b054-4f38-a4ee-81554dad2eb8']
   const body = `secret-dm-${Date.now()}`
@@ -196,6 +204,21 @@ test.describe.serial('server actions check the caller', () => {
       .insert({ conversation_id: staffGroupId, sender_id: colleagues[0], body: staffBody })
     if (gmErr) throw gmErr
 
+    // One application still in review and one approved and enrolled. They belong to the
+    // teacher account so the parent accounts' dashboards and redirects don't change.
+    const application = { user_id: ids.teacher, program: 'school_year_26_27', child_legal_name: 'E2E Tuition Child', child_grade: 'K' }
+    const { data: apps, error: aErr } = await db
+      .schema('parent_app')
+      .from('applications')
+      .insert([
+        { ...application, status: 'in_review', approved: false },
+        { ...application, status: 'enrolled', approved: true },
+      ])
+      .select('id, approved')
+    if (aErr) throw aErr
+    openAppId = apps.find((a) => !a.approved)!.id
+    approvedAppId = apps.find((a) => a.approved)!.id
+
     const mk = (storage?: string) =>
       pwRequest.newContext({ baseURL: BASE_URL, storageState: storage ? path.join(AUTH_DIR, storage) : undefined })
     contexts.anon = await mk()
@@ -208,6 +231,9 @@ test.describe.serial('server actions check the caller', () => {
 
   test.afterAll(async () => {
     for (const c of Object.values(contexts)) await c.dispose()
+    for (const id of [openAppId, approvedAppId]) {
+      if (id) await db.schema('parent_app').from('applications').delete().eq('id', id)
+    }
     if (channelId) await db.schema('messaging').from('channels').delete().eq('id', channelId)
     if (staffGroupId) await db.schema('messaging').from('conversations').delete().eq('id', staffGroupId)
     if (conversationId) await db.schema('messaging').from('conversations').delete().eq('id', conversationId)
@@ -325,5 +351,57 @@ test.describe.serial('server actions check the caller', () => {
     expect(all).not.toContain(staffGroupId)
     expect(await callAction(contexts.admin, actions, 'getConversationMessages', [staffGroupId]).then(valueOf)).toEqual([])
     expect(await callAction(contexts.admin, actions, 'getConversationMessages', [conversationId]).then(valueOf)).not.toEqual([])
+  })
+
+  // Tuition is priced from the application's rate flag, grade and program.
+  const readApp = async (id: string, columns: string) => {
+    const { data, error } = await db.schema('parent_app').from('applications').select(columns).eq('id', id).single()
+    if (error) throw error
+    return data
+  }
+
+  test('application edits: only the fields on the form are saved', async () => {
+    const locked =
+      'use_updated_tuition_pricing, use_updated_homeschool_pricing, status, approved, registration_fee_paid, admin_tags, student_id'
+    const before = await readApp(openAppId, locked)
+    expect(before).toMatchObject({ use_updated_tuition_pricing: true })
+    const res = await callAction(contexts.teacher, actions, 'updateApplication', [
+      openAppId,
+      {
+        preferred_name: 'Robin',
+        child_grade: '2nd',
+        use_updated_tuition_pricing: false,
+        use_updated_homeschool_pricing: true,
+        status: 'enrolled',
+        approved: true,
+        registration_fee_paid: true,
+        admin_tags: ['hijacked'],
+      },
+    ]).then(valueOf)
+    expect(res).toMatchObject({ data: { preferred_name: 'Robin', child_grade: '2nd' } })
+    expect(await readApp(openAppId, locked)).toEqual(before)
+  })
+
+  for (const name of ['updateApplication', 'saveApplicationStep1', 'saveQuickApplyStep1'] as const) {
+    test(`application edits: ${name} cannot change an approved application`, async () => {
+      const columns = 'child_grade, program, status, approved, child_legal_name, use_updated_tuition_pricing'
+      const before = await readApp(approvedAppId, columns)
+      const args =
+        name === 'updateApplication'
+          ? [approvedAppId, { child_grade: '2nd', program: 'summer_26' }]
+          : [{ applicationId: approvedAppId, childGrade: '2nd', program: 'summer_26', childLegalName: 'Changed' }]
+      const res = await callAction(contexts.teacher, actions, name, args).then(valueOf)
+      expect(await readApp(approvedAppId, columns)).toEqual(before)
+      expect(res).toEqual({ error: expect.stringContaining('can no longer be edited') })
+    })
+  }
+
+  test('application edits: step 1 still saves an application in progress', async () => {
+    for (const [name, childGrade] of [['saveApplicationStep1', '3rd'], ['saveQuickApplyStep1', '4th']] as const) {
+      await callAction(contexts.teacher, actions, name, [
+        { applicationId: openAppId, childGrade, program: 'school_year_26_27', childLegalName: 'E2E Tuition Child' },
+      ])
+      expect(await readApp(openAppId, 'child_grade, status')).toEqual({ child_grade: childGrade, status: 'in_progress' })
+    }
   })
 })

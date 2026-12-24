@@ -2,6 +2,7 @@
 import { createServerSupabaseClient, createAdminClient } from '@/app/lib/supabase-server'
 import { redirect } from 'next/navigation'
 import { sendDiscordNotification, createErrorEmbed } from '@/app/lib/discord'
+import { APPLICATION_LOCKED_ERROR } from '@/app/lib/application-edits'
 
 export async function saveApplicationStep1(formData: {
   program: string
@@ -58,17 +59,21 @@ export async function saveApplicationStep1(formData: {
 
   if (formData.applicationId) {
     // Update existing row
-    const { error } = await adminClient
+    const { data: updated, error } = await adminClient
       .schema('parent_app')
       .from('applications')
       .update(fields)
       .eq('id', formData.applicationId)
       .eq('user_id', user.id)
+      .eq('approved', false)
+      .select('id')
+      .maybeSingle()
 
     if (error) {
       void sendDiscordNotification(createErrorEmbed({ context: 'Step 1 – DB Save', error: error.message })).catch(() => {})
       return { error: error.message }
     }
+    if (!updated) return { error: APPLICATION_LOCKED_ERROR }
     appId = formData.applicationId
   } else {
     // Resolve referrer from ref code (first 8 chars of UUID stripped of hyphens, uppercased)
