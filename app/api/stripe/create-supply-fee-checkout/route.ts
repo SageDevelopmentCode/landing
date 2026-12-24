@@ -3,6 +3,10 @@ import { z } from "zod";
 
 import { getStripe } from "@/app/lib/stripe";
 import { getOrCreateStripeCustomer } from "@/app/lib/stripe-customer";
+import {
+  getSchoolYearTuitionRates,
+  TUITION_RATE_CHANGED_ERROR,
+} from "@/app/lib/school-year-tuition-rate";
 
 const schema = z.object({
   parentId: z.string(),
@@ -66,6 +70,25 @@ export async function POST(request: NextRequest) {
       bundleHomeschoolWeekSelectionsJson,
       mobile,
     } = validated;
+
+    // Any August tuition added to the supply fee must match each child's rate.
+    const primaryHasTuition = bundleType === "school_year_tuition";
+    const rates = await getSchoolYearTuitionRates([
+      ...(primaryHasTuition ? [studentId] : []),
+      ...siblingBundleStudentIds,
+    ]);
+    const amountsMatch =
+      (!primaryHasTuition || bundleAmountCents === rates[studentId]) &&
+      siblingBundleAmounts.length === siblingBundleStudentIds.length &&
+      siblingBundleStudentIds.every(
+        (id, i) => siblingBundleAmounts[i] === rates[id],
+      );
+    if (!amountsMatch) {
+      return NextResponse.json(
+        { error: TUITION_RATE_CHANGED_ERROR },
+        { status: 409 },
+      );
+    }
 
     const supplyFeeCents = 30000;
     const primaryBundleCents =

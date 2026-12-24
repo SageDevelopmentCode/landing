@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { SCHOOL_YEAR_MONTHS, formatCents } from "@/shared/billing/school-year";
+import { SCHOOL_YEAR_MONTHS, formatCents, schoolYearTuitionCents } from "@/shared/billing/school-year";
 import { StepLabel } from "@/app/parent/_garden/ui";
 import type { PaidSchoolYearByStudent, StudentInfo } from "../page";
 import {
@@ -17,7 +17,6 @@ import {
 import {
   buildSyTuitionCheckout,
   siblingUnits,
-  syTuitionBaseCents,
   syTuitionEligibleSiblings,
   syTuitionPaymentQuote,
   syTuitionSiblingPayloads,
@@ -31,6 +30,7 @@ type Props = {
   studentId: string;
   studentName: string | null;
   childGrade: string | null;
+  useUpdatedTuitionPricing: boolean;
   parentId: string;
   parentEmail: string;
   paidMonthIndices: Set<number>;
@@ -44,7 +44,7 @@ type Props = {
 const short = (m: number) => SCHOOL_YEAR_MONTHS.find((sm) => sm.index === m)?.short ?? m;
 
 export default function SchoolYearTuitionFlow(p: Props) {
-  const BASE_CENTS = syTuitionBaseCents(p.childGrade);
+  const BASE_CENTS = schoolYearTuitionCents(p.childGrade, p.useUpdatedTuitionPricing);
   const [step, setStep] = useState<"plan" | "sibling" | "payment">("plan");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("card");
   const [coverFees, setCoverFees] = useState(false);
@@ -146,7 +146,7 @@ export default function SchoolYearTuitionFlow(p: Props) {
             const paidMonths = paidOf(s.student_id);
             const override = sib.overrides[s.student_id];
             const months = siblingUnits(override, selected, (m) => paidMonths.has(m));
-            const amount = (syTuitionBaseCents(s.child_grade)) * months.length;
+            const amount = schoolYearTuitionCents(s.child_grade, s.use_updated_tuition_pricing) * months.length;
             const name = p.siblingStudentMap[s.student_id]?.name ?? "Sibling";
             return {
               id: s.student_id,

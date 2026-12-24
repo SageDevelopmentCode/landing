@@ -3,14 +3,13 @@ import { z } from "zod";
 import { getStripe } from "@/app/lib/stripe";
 import { getOrCreateStripeCustomer } from "@/app/lib/stripe-customer";
 import {
+  getSchoolYearTuitionRates,
+  TUITION_RATE_CHANGED_ERROR,
+} from "@/app/lib/school-year-tuition-rate";
+import {
   sendDiscordNotification,
   createAppErrorEmbed,
 } from "@/app/lib/discord";
-
-const SCHOOL_YEAR_TUITION_CENTS = {
-  primary: 119500,
-  upper: 109500,
-} as const;
 
 const siblingSchema = z.object({
   studentId: z.string(),
@@ -63,7 +62,25 @@ export async function POST(request: NextRequest) {
     const productName = tuitionLineItemName(selectedMonths.length);
 
     const primaryMonthCount = Math.max(selectedMonths.length, 1);
-    const primaryUnitCents = Math.round(intendedAmountCents / primaryMonthCount);
+
+    // The amounts come from the client, so check them against each child's rate.
+    const rates = await getSchoolYearTuitionRates([
+      studentId,
+      ...siblings.map((s) => s.studentId),
+    ]);
+    const amountsMatch =
+      intendedAmountCents === rates[studentId] * primaryMonthCount &&
+      siblings.every(
+        (s) =>
+          s.intendedAmountCents ===
+          rates[s.studentId] * Math.max(s.selectedMonths.length, 1),
+      );
+    if (!amountsMatch) {
+      return NextResponse.json(
+        { error: TUITION_RATE_CHANGED_ERROR },
+        { status: 409 },
+      );
+    }
 
     const lineItems: {
       quantity: number;
@@ -77,7 +94,7 @@ export async function POST(request: NextRequest) {
         quantity: primaryMonthCount,
         price_data: {
           currency: "usd",
-          unit_amount: primaryUnitCents,
+          unit_amount: rates[studentId],
           product_data: {
             name: productName,
             description:
@@ -88,12 +105,11 @@ export async function POST(request: NextRequest) {
     ];
 
     for (const sib of siblings) {
-      const unitCents = SCHOOL_YEAR_TUITION_CENTS[sib.gradeTier];
       lineItems.push({
         quantity: sib.selectedMonths.length || 1,
         price_data: {
           currency: "usd",
-          unit_amount: unitCents,
+          unit_amount: rates[sib.studentId],
           product_data: {
             name: tuitionLineItemName(
               sib.selectedMonths.length,

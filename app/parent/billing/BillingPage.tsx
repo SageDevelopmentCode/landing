@@ -152,6 +152,17 @@ function Billing({
     () => Object.fromEntries(homeschoolDropInApps.map((a) => [a.student_id, a.use_updated_homeschool_pricing])),
     [homeschoolDropInApps],
   );
+  // A school-year application wins over a "both" one, matching syGrade below.
+  const tuitionPricingByStudentId = useMemo(
+    () =>
+      Object.fromEntries(
+        [...summerEnrollments.filter((e) => e.program === "both"), ...schoolYearOnlyApps].map((a) => [
+          a.student_id,
+          a.use_updated_tuition_pricing,
+        ]),
+      ),
+    [summerEnrollments, schoolYearOnlyApps],
+  );
 
   const studentProgramMap = new Map<string, string>();
   for (const e of summerEnrollments) {
@@ -739,6 +750,7 @@ function Billing({
             parentEmail={parentEmail}
             paidHomeschoolByStudent={paidHomeschoolByStudent}
             homeschoolPricingByStudentId={homeschoolPricingByStudentId}
+            tuitionPricingByStudentId={tuitionPricingByStudentId}
             readOnly={readOnlyPreview}
             onClose={close}
           />
@@ -750,6 +762,7 @@ function Billing({
             studentId={sheet.studentId}
             studentName={studentMap[sheet.studentId]?.name ?? null}
             childGrade={sheet.childGrade}
+            useUpdatedTuitionPricing={tuitionPricingByStudentId[sheet.studentId] ?? false}
             parentId={parentId}
             parentEmail={parentEmail}
             paidMonthIndices={new Set(paidSchoolYearByStudent[sheet.studentId] ?? [])}
@@ -757,7 +770,11 @@ function Billing({
               ...schoolYearOnlyApps.filter((a) => a.student_id !== sheet.studentId),
               ...summerEnrollments
                 .filter((e) => e.student_id !== sheet.studentId && e.program === "both")
-                .map((e) => ({ student_id: e.student_id, child_grade: e.child_grade })),
+                .map((e) => ({
+                  student_id: e.student_id,
+                  child_grade: e.child_grade,
+                  use_updated_tuition_pricing: e.use_updated_tuition_pricing,
+                })),
             ].filter((s) => paidSupplyFeeByStudent[s.student_id])}
             siblingPaidSchoolYear={paidSchoolYearByStudent}
             siblingStudentMap={studentMap}

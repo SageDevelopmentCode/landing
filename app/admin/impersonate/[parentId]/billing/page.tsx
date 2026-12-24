@@ -66,7 +66,7 @@ export default async function ImpersonateBillingPage({
       .schema("parent_app")
       .from("applications")
       .select(
-        "id, student_id, child_grade, status, child_legal_name, program, drop_in_program, use_updated_homeschool_pricing"
+        "id, student_id, child_grade, status, child_legal_name, program, drop_in_program, use_updated_homeschool_pricing, use_updated_tuition_pricing"
       )
       .eq("user_id", effectiveParentId)
       .eq("approved", true)
@@ -100,6 +100,7 @@ export default async function ImpersonateBillingPage({
       program: string | null;
       drop_in_program: string | null;
       use_updated_homeschool_pricing: boolean | null;
+      use_updated_tuition_pricing: boolean | null;
     }[]
   ).filter((e) => !!e.student_id && !!e.id);
 
@@ -110,6 +111,7 @@ export default async function ImpersonateBillingPage({
       student_id: e.student_id!,
       child_grade: e.child_grade,
       program: e.program ?? null,
+      use_updated_tuition_pricing: e.use_updated_tuition_pricing ?? false,
     }));
 
   const nonEnrolledApps: NonEnrolledApp[] = allSummerApps
@@ -341,7 +343,7 @@ export default async function ImpersonateBillingPage({
 
   const schoolYearOnlyApps: SchoolYearOnlyApp[] = allSummerApps
     .filter((e) => e.program === "school_year_26_27" && e.status === "enrolled")
-    .map((e) => ({ id: e.id, student_id: e.student_id!, child_grade: e.child_grade, name: e.child_legal_name }));
+    .map((e) => ({ id: e.id, student_id: e.student_id!, child_grade: e.child_grade, name: e.child_legal_name, use_updated_tuition_pricing: e.use_updated_tuition_pricing ?? false }));
 
   const unpaidSummerEnrollments = summerEnrollments.filter(
     (e) =>

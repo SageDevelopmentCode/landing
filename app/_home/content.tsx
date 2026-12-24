@@ -7,6 +7,7 @@
  */
 import type { ReactNode } from "react";
 import type { FaqGroup, TeamMember } from "@/app/_garden/types";
+import { SCHOOL_YEAR_TUITION_UPDATED } from "@/shared/billing/school-year";
 
 export type { FaqGroup, FaqItem, Run, TeamMember } from "@/app/_garden/types";
 
@@ -334,8 +335,8 @@ export const TUITION = {
     image: "/assets/Stock7.jpg",
     schedule: "Monday – Thursday, 9:00am – 3:00pm",
     tiers: [
-      { label: "2nd – 4th Grade", price: 1095, unit: "/mo", note: "School year" },
-      { label: "Pre-K–1st Grade", price: 1195, unit: "/mo", note: "School year" },
+      { label: "2nd – 4th Grade", price: SCHOOL_YEAR_TUITION_UPDATED.upper / 100, unit: "/mo", note: "School year" },
+      { label: "Pre-K–1st Grade", price: SCHOOL_YEAR_TUITION_UPDATED.primary / 100, unit: "/mo", note: "School year" },
     ],
     feesLabel: "Enrollment fees:",
     fees: "First-time registration $500 · Re-registration $300 · Annual supply fee $300",

@@ -598,7 +598,7 @@ function Slide4Tuition() {
                 2nd–4th Grade
               </p>
               <p className="text-2xl font-bold text-primary font-heading">
-                $1,095
+                $1,195
                 <span className="text-base text-gray-400 font-normal">/mo</span>
               </p>
             </div>
@@ -607,7 +607,7 @@ function Slide4Tuition() {
                 Pre-K–1st Grade
               </p>
               <p className="text-2xl font-bold text-primary font-heading">
-                $1,195
+                $1,295
                 <span className="text-base text-gray-400 font-normal">/mo</span>
               </p>
             </div>

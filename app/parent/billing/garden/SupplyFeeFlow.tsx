@@ -40,6 +40,7 @@ type Props = {
   parentEmail: string;
   paidHomeschoolByStudent: PaidHomeschoolByStudent;
   homeschoolPricingByStudentId: Record<string, boolean>;
+  tuitionPricingByStudentId: Record<string, boolean>;
   readOnly?: boolean;
   onClose: () => void;
 };
@@ -89,6 +90,7 @@ export default function SupplyFeeFlow(p: Props) {
     siblingStudents,
     paidHomeschoolByStudent: p.paidHomeschoolByStudent,
     homeschoolPricingByStudentId: p.homeschoolPricingByStudentId,
+    tuitionPricingByStudentId: p.tuitionPricingByStudentId,
   };
   const q = supplyFeeQuote(ctx, s, coverFees, paymentMethod);
   const allStudents = q.allStudents?.map((st, i) => (i === 0 ? { ...st, studentName: p.studentName } : st)) ?? null;
@@ -335,7 +337,7 @@ export default function SupplyFeeFlow(p: Props) {
                       {bundlableSY.map((st) => (
                         <CheckRow key={st.studentId} checked={s.selectedBundleIds.has(st.studentId)} onChange={() => toggleIn("selectedBundleIds", st.studentId)}>
                           Add August 2026 tuition for {firstName(st.studentName)}
-                          {st.childGrade ? ` · ${st.childGrade}` : ""} · {formatCents(q.getStudentBundleCents(st.childGrade, st.programType))}
+                          {st.childGrade ? ` · ${st.childGrade}` : ""} · {formatCents(q.getStudentBundleCents(st.childGrade, st.programType, st.studentId))}
                         </CheckRow>
                       ))}
                     </section>

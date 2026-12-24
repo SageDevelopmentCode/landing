@@ -63,7 +63,7 @@ async function loadTuition(parentId: string): Promise<TuitionData> {
       .schema("parent_app")
       .from("applications")
       .select(
-        "id, student_id, status, program, drop_in_program, child_legal_name, child_grade, use_updated_homeschool_pricing",
+        "id, student_id, status, program, drop_in_program, child_legal_name, child_grade, use_updated_homeschool_pricing, use_updated_tuition_pricing",
       )
       .eq("user_id", parentId)
       .eq("approved", true)
@@ -82,6 +82,7 @@ async function loadTuition(parentId: string): Promise<TuitionData> {
   const appData: ApplicationRow[] = (appResult.data ?? []).map((a) => ({
     ...a,
     use_updated_homeschool_pricing: a.use_updated_homeschool_pricing ?? false,
+    use_updated_tuition_pricing: a.use_updated_tuition_pricing ?? false,
   }));
 
   const supplyFeeMap: Record<string, boolean> = {};

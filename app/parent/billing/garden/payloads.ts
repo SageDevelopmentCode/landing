@@ -24,6 +24,7 @@ import {
   formatCents,
   getGradeTier,
   getHomeschoolSchoolYearPricing,
+  schoolYearTuitionCents,
   schoolYearAftercareMonthCents,
   schoolYearFunFridayMonthCents,
   type HomeschoolTier,
@@ -451,12 +452,11 @@ export function buildSyHomeschoolCheckout(a: {
 
 // ─── School-year tuition (SchoolYearTuitionModal) ───────────────────────────
 
-export type SchoolYearSibling = { student_id: string; child_grade: string | null };
-
-export function syTuitionBaseCents(childGrade: string | null) {
-  const gradeTier = getGradeTier(childGrade);
-  return gradeTier === "primary" ? 119500 : 109500;
-}
+export type SchoolYearSibling = {
+  student_id: string;
+  child_grade: string | null;
+  use_updated_tuition_pricing: boolean;
+};
 
 export function syTuitionEligibleSiblings(
   siblingStudents: SchoolYearSibling[],
@@ -479,14 +479,13 @@ export function syTuitionSiblingPayloads(
   return eligible
     .filter((sib) => sel.included[sib.student_id])
     .map((sib) => {
-      const sibGradeTier = getGradeTier(sib.child_grade);
-      const sibBaseCents = sibGradeTier === "primary" ? 119500 : 109500;
+      const sibBaseCents = schoolYearTuitionCents(sib.child_grade, sib.use_updated_tuition_pricing);
       const paidMonths = new Set(siblingPaidSchoolYear[sib.student_id] ?? []);
       const override = sel.overrides[sib.student_id];
       const sibMonths = siblingUnits(override, selectedMonthIndices, (m) => paidMonths.has(m));
       return {
         studentId: sib.student_id,
-        gradeTier: sibGradeTier,
+        gradeTier: getGradeTier(sib.child_grade),
         selectedMonths: sibMonths,
         intendedAmountCents: sibBaseCents * sibMonths.length,
         studentName: siblingStudentMap[sib.student_id]?.name,
@@ -565,6 +564,8 @@ export type SupplyFeeContext = {
   siblingStudents?: SupplyFeeStudent[];
   paidHomeschoolByStudent: PaidHomeschoolByStudent;
   homeschoolPricingByStudentId: Record<string, boolean>;
+  /** Full-time tuition rate per child: true = current public rate, false/missing = founding. */
+  tuitionPricingByStudentId: Record<string, boolean>;
 };
 
 /** Every derived number the supply-fee sheet shows, verbatim. */
@@ -584,8 +585,7 @@ export function supplyFeeQuote(c: SupplyFeeContext, s: SupplyFeeState, coverFees
       ]
     : null;
 
-  const primaryGradeTier = getGradeTier(c.childGrade);
-  const primaryBundleTuitionCents = primaryGradeTier === "primary" ? 119500 : 109500;
+  const primaryBundleTuitionCents = schoolYearTuitionCents(c.childGrade, c.tuitionPricingByStudentId[c.studentId] ?? false);
   const homeschoolGradeTier = getGradeTier(c.childGrade);
   const primaryHomeschoolPricing = getHomeschoolSchoolYearPricing(c.homeschoolPricingByStudentId[c.studentId] ?? false);
   const dropinPricePerDay = s.selectedTier ? primaryHomeschoolPricing[s.selectedTier][homeschoolGradeTier] : 0;
@@ -594,9 +594,9 @@ export function supplyFeeQuote(c: SupplyFeeContext, s: SupplyFeeState, coverFees
   const requiredDays = s.selectedTier === "dropin" ? 1 : s.selectedTier === "2day" ? 2 : 3;
   const canContinueDropin = s.selectedTier !== null && dropinUnitCount >= 1 && s.selectedWeekdays.size === requiredDays;
 
-  const getStudentBundleCents = (grade: string | null, prog: ProgramType) => {
+  const getStudentBundleCents = (grade: string | null, prog: ProgramType, sid: string) => {
     if (prog !== "school_year") return 0;
-    return getGradeTier(grade) === "primary" ? 119500 : 109500;
+    return schoolYearTuitionCents(grade, c.tuitionPricingByStudentId[sid] ?? false);
   };
   const getHomeschoolBundleCents = (grade: string | null, sid: string = c.studentId) => {
     if (!s.selectedTier || dropinUnitCount < 1) return 0;
@@ -609,7 +609,7 @@ export function supplyFeeQuote(c: SupplyFeeContext, s: SupplyFeeState, coverFees
     const supplyTotal = SUPPLY_FEE_CENTS * allStudents.length;
     const schoolYearBundleTotal = allStudents
       .filter((st) => s.selectedBundleIds.has(st.studentId))
-      .reduce((sum, st) => sum + getStudentBundleCents(st.childGrade, st.programType), 0);
+      .reduce((sum, st) => sum + getStudentBundleCents(st.childGrade, st.programType, st.studentId), 0);
     const homeschoolBundleTotal = allStudents
       .filter((st) => s.selectedHomeschoolBundleIds.has(st.studentId))
       .reduce((sum, st) => sum + getHomeschoolBundleCents(st.childGrade, st.studentId), 0);
@@ -687,7 +687,7 @@ export function buildSupplyFeeCheckout(
     const primarySchoolYearBundle = selectedBundleIds.has(studentId) && programType === "school_year";
     if (primarySchoolYearBundle) {
       body.bundleType = "school_year_tuition";
-      body.bundleAmountCents = getStudentBundleCents(childGrade, programType);
+      body.bundleAmountCents = getStudentBundleCents(childGrade, programType, studentId);
       body.bundleMonthIndex = BUNDLE_MONTH_INDEX;
     }
 
@@ -727,7 +727,7 @@ export function buildSupplyFeeCheckout(
     body.siblingGrades = sibs.map((st) => st.childGrade ?? "");
     body.siblingBundleAmounts = sibs
       .filter((st) => selectedBundleIds.has(st.studentId))
-      .map((st) => getStudentBundleCents(st.childGrade, st.programType));
+      .map((st) => getStudentBundleCents(st.childGrade, st.programType, st.studentId));
   } else {
     if (s.addBundle && programType) {
       if (programType === "school_year") {

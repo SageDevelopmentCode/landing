@@ -13,6 +13,7 @@ import {
   SCHOOL_YEAR_MONTHS as SHARED_SCHOOL_YEAR_MONTHS,
   HOMESCHOOL_TIERS,
   getGradeTier as sharedGetGradeTier,
+  schoolYearTuitionCents,
   type HomeschoolTier,
 } from '@/shared/billing/school-year'
 import { StatusPill } from '../_garden/status'
@@ -188,8 +189,6 @@ function weekdayKeysInSchoolYearMonth(monthIndex: number): string[] {
 }
 
 const SUPPLY_FEE_CENTS = 30000
-const PRIMARY_TUITION_CENTS = 119500
-const UPPER_TUITION_CENTS = 109500
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -813,7 +812,7 @@ function SchoolYearPicker({
   paidMonths,
   includeSupplyFee,
   selectedMonths,
-  gradeTier,
+  tuitionRate,
   useCustomTuitionAmount,
   customTuitionDollars,
   onToggleSupplyFee,
@@ -825,7 +824,8 @@ function SchoolYearPicker({
   paidMonths: number[]
   includeSupplyFee: boolean
   selectedMonths: Set<number>
-  gradeTier: 'primary' | 'upper'
+  /** This child's monthly tuition in cents (founding or new rate). */
+  tuitionRate: number
   useCustomTuitionAmount: boolean
   customTuitionDollars: string
   onToggleSupplyFee: () => void
@@ -834,7 +834,6 @@ function SchoolYearPicker({
   onCustomTuitionChange: (value: string) => void
 }) {
   const paidMonthSet = new Set(paidMonths)
-  const tuitionRate = gradeTier === 'primary' ? PRIMARY_TUITION_CENTS : UPPER_TUITION_CENTS
   const unpaidMonths = SCHOOL_YEAR_MONTHS.filter((m) => !paidMonthSet.has(m.index))
   const allUnpaidSelected = unpaidMonths.length > 0 && unpaidMonths.every((m) => selectedMonths.has(m.index))
   const defaultTuitionPart = tuitionRate * selectedMonths.size
@@ -1292,7 +1291,10 @@ export function ManualPaymentClient({ enrolledStudents, existingPaymentsByStuden
     [selectedStudent]
   )
 
-  const schoolYearGradeTier = getGradeTier(schoolYearProgram?.childGrade ?? null)
+  const schoolYearTuitionRate = schoolYearTuitionCents(
+    schoolYearProgram?.childGrade ?? null,
+    schoolYearProgram?.useUpdatedTuitionPricing ?? false,
+  )
 
   function buildMetadata(program: StudentProgram): Record<string, string> | null {
     if (activeProgram === 'summer_tuition') {
@@ -1407,7 +1409,6 @@ export function ManualPaymentClient({ enrolledStudents, existingPaymentsByStuden
           applicationId: schoolYearProgram.applicationId || undefined,
           includeSupplyFee,
           tuitionMonthIndices: Array.from(selectedSchoolYearMonths).sort((a, b) => a - b),
-          gradeTier: schoolYearGradeTier,
           notes,
           customTuitionAmountCents,
         })
@@ -1591,7 +1592,7 @@ export function ManualPaymentClient({ enrolledStudents, existingPaymentsByStuden
                     paidMonths={existingPayments.paidSchoolYearMonths}
                     includeSupplyFee={includeSupplyFee}
                     selectedMonths={selectedSchoolYearMonths}
-                    gradeTier={schoolYearGradeTier}
+                    tuitionRate={schoolYearTuitionRate}
                     useCustomTuitionAmount={useCustomTuitionAmount}
                     customTuitionDollars={customTuitionDollars}
                     onToggleSupplyFee={() => setIncludeSupplyFee((v) => !v)}

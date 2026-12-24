@@ -5,8 +5,7 @@ import {
   formatCents,
   getHomeschoolSchoolYearPricing,
   HOMESCHOOL_TIERS,
-  SCHOOL_YEAR_TUITION_PRIMARY_CENTS,
-  SCHOOL_YEAR_TUITION_UPPER_CENTS,
+  getSchoolYearTuitionPricing,
   formatSchoolYearMonthIndices,
 } from "@/shared/billing/school-year";
 import { PROGRAM_LABELS as SHARED_PROGRAM_LABELS } from "./application-programs";
@@ -6665,11 +6664,15 @@ export async function buildSchoolYearCommitmentRequestEmail(opts: {
   return { subject, content };
 }
 
-function schoolYearTuitionByGradeTableHtml(marginBottom = "28px"): string {
-  const primaryMonthly = formatCents(SCHOOL_YEAR_TUITION_PRIMARY_CENTS);
-  const primaryAnnual = formatCents(SCHOOL_YEAR_TUITION_PRIMARY_CENTS * 10);
-  const upperMonthly = formatCents(SCHOOL_YEAR_TUITION_UPPER_CENTS);
-  const upperAnnual = formatCents(SCHOOL_YEAR_TUITION_UPPER_CENTS * 10);
+function schoolYearTuitionByGradeTableHtml(
+  useUpdatedTuitionPricing: boolean,
+  marginBottom = "28px",
+): string {
+  const tuition = getSchoolYearTuitionPricing(useUpdatedTuitionPricing);
+  const primaryMonthly = formatCents(tuition.primary);
+  const primaryAnnual = formatCents(tuition.primary * 10);
+  const upperMonthly = formatCents(tuition.upper);
+  const upperAnnual = formatCents(tuition.upper * 10);
 
   return `
   <p style="margin-bottom: 10px; font-weight: bold; color: #2C5F2E; font-size: 16px;">Tuition by Grade Level</p>
@@ -6737,6 +6740,10 @@ export async function buildSchoolYearTuitionInfoEmail(opts: {
 }): Promise<{ subject: string; content: string }> {
   const firstName = opts.g1FullName?.split(" ")[0] || "there";
   const useUpdatedHomeschoolPricing = opts.useUpdatedHomeschoolPricing ?? false;
+  // The "Updated Rate" version of this email uses the current rate for full-time tuition too.
+  const primaryCents = getSchoolYearTuitionPricing(useUpdatedHomeschoolPricing).primary;
+  const monthly = `$${(primaryCents / 100).toLocaleString("en-US")}`;
+  const annual = `$${((primaryCents * 10) / 100).toLocaleString("en-US")}`;
 
   const subject = `School Year Tuition & Billing Info — 2026–2027`;
 
@@ -6750,8 +6757,8 @@ export async function buildSchoolYearTuitionInfoEmail(opts: {
 
   <p style="margin-bottom: 16px;">
     We are so excited to welcome your family for the 2026–2027 school year, starting <strong>August 17</strong>.
-    School year tuition for PreK–1st grade is <strong>$11,950 annually</strong>, billed in
-    <strong>10 equal monthly payments of $1,195</strong> — one per month from August through May.
+    School year tuition for PreK–1st grade is <strong>${annual} annually</strong>, billed in
+    <strong>10 equal monthly payments of ${monthly}</strong> — one per month from August through May.
     Payments are due on the 1st of each month, with the exception of August (August tuition is due <strong>August 10</strong>, one week before school starts).
     A <strong>$50 late fee</strong> applies to any payment not received by the 4th of the month (August payments not received by <strong>August 13</strong>).
   </p>
@@ -6792,22 +6799,22 @@ export async function buildSchoolYearTuitionInfoEmail(opts: {
       <tr>
         <td style="padding: 10px 14px; border: 1px solid #d8d0c8;">August</td>
         <td style="padding: 10px 14px; border: 1px solid #d8d0c8;"><strong>August 10</strong> (one week before school starts)</td>
-        <td style="padding: 10px 14px; border: 1px solid #d8d0c8; text-align: right;">$1,195</td>
+        <td style="padding: 10px 14px; border: 1px solid #d8d0c8; text-align: right;">${monthly}</td>
       </tr>
       <tr style="background: #fafaf8;">
         <td style="padding: 10px 14px; border: 1px solid #d8d0c8;">September</td>
         <td style="padding: 10px 14px; border: 1px solid #d8d0c8;">September 1</td>
-        <td style="padding: 10px 14px; border: 1px solid #d8d0c8; text-align: right;">$1,195</td>
+        <td style="padding: 10px 14px; border: 1px solid #d8d0c8; text-align: right;">${monthly}</td>
       </tr>
       <tr>
         <td style="padding: 10px 14px; border: 1px solid #d8d0c8;">October</td>
         <td style="padding: 10px 14px; border: 1px solid #d8d0c8;">October 1</td>
-        <td style="padding: 10px 14px; border: 1px solid #d8d0c8; text-align: right;">$1,195</td>
+        <td style="padding: 10px 14px; border: 1px solid #d8d0c8; text-align: right;">${monthly}</td>
       </tr>
       <tr style="background: #fafaf8;">
         <td style="padding: 10px 14px; border: 1px solid #d8d0c8;">November</td>
         <td style="padding: 10px 14px; border: 1px solid #d8d0c8;">November 1</td>
-        <td style="padding: 10px 14px; border: 1px solid #d8d0c8; text-align: right;">$1,195</td>
+        <td style="padding: 10px 14px; border: 1px solid #d8d0c8; text-align: right;">${monthly}</td>
       </tr>
       <tr>
         <td colspan="3" style="text-align: center; color: #888; padding: 8px 14px; border: 1px solid #d8d0c8; font-size: 18px; letter-spacing: 4px;">···</td>
@@ -6815,11 +6822,11 @@ export async function buildSchoolYearTuitionInfoEmail(opts: {
       <tr style="background: #fafaf8;">
         <td style="padding: 10px 14px; border: 1px solid #d8d0c8;">May</td>
         <td style="padding: 10px 14px; border: 1px solid #d8d0c8;">May 1</td>
-        <td style="padding: 10px 14px; border: 1px solid #d8d0c8; text-align: right;">$1,195</td>
+        <td style="padding: 10px 14px; border: 1px solid #d8d0c8; text-align: right;">${monthly}</td>
       </tr>
       <tr style="background: #f7f4f0; font-weight: bold;">
         <td style="padding: 10px 14px; border: 1px solid #d8d0c8;" colspan="2">Annual Total</td>
-        <td style="padding: 10px 14px; border: 1px solid #d8d0c8; text-align: right;">$11,950</td>
+        <td style="padding: 10px 14px; border: 1px solid #d8d0c8; text-align: right;">${annual}</td>
       </tr>
     </tbody>
   </table>
@@ -6829,9 +6836,9 @@ export async function buildSchoolYearTuitionInfoEmail(opts: {
     <p style="margin: 0 0 8px 0; font-size: 15px; font-weight: bold; color: #92400e;">A note on August tuition</p>
     <p style="margin: 0 0 8px 0; font-size: 14px; color: #3a3a3a;">The school year starts <strong>August 17</strong>, but monthly tuition is <strong>not</strong> prorated for partial months. Here is why:</p>
     <ul style="margin: 0; padding-left: 20px; font-size: 14px; color: #3a3a3a;">
-      <li style="margin-bottom: 6px;">Annual tuition for PreK–1st grade is <strong>$11,950</strong></li>
-      <li style="margin-bottom: 6px;">This is divided into <strong>10 equal monthly payments of $1,195</strong></li>
-      <li style="margin-bottom: 0;">August tuition = <strong>$1,195</strong> (same as every month) — the total is simply divided for consistency and convenience, not calculated by days attended</li>
+      <li style="margin-bottom: 6px;">Annual tuition for PreK–1st grade is <strong>${annual}</strong></li>
+      <li style="margin-bottom: 6px;">This is divided into <strong>10 equal monthly payments of ${monthly}</strong></li>
+      <li style="margin-bottom: 0;">August tuition = <strong>${monthly}</strong> (same as every month) — the total is simply divided for consistency and convenience, not calculated by days attended</li>
     </ul>
   </div>
 
@@ -6879,7 +6886,7 @@ export async function buildSchoolYearTuitionClarificationEmail(opts: {
   </p>
 
   <!-- Grade Comparison Table -->
-  ${schoolYearTuitionByGradeTableHtml()}
+  ${schoolYearTuitionByGradeTableHtml(useUpdatedHomeschoolPricing)}
   ${homeschoolDropInPricingTableHtml(useUpdatedHomeschoolPricing)}
 
   <p style="margin-bottom: 16px;">
@@ -6923,6 +6930,7 @@ export async function buildSchoolYearTuitionReminderEmail(opts: {
   g1FullName?: string;
   childLegalName?: string;
   email: string;
+  useUpdatedTuitionPricing?: boolean;
 }): Promise<{ subject: string; content: string }> {
   const firstName = opts.g1FullName?.split(" ")[0] || "there";
 
@@ -6946,7 +6954,7 @@ export async function buildSchoolYearTuitionReminderEmail(opts: {
   </p>
 
   <!-- Grade Comparison Table -->
-  ${schoolYearTuitionByGradeTableHtml("24px")}
+  ${schoolYearTuitionByGradeTableHtml(opts.useUpdatedTuitionPricing ?? false, "24px")}
 
   <p style="margin-bottom: 16px; font-size: 14px; color: #3a3a3a;">
     Both grade bands are billed in <strong>10 equal monthly payments</strong> (August through May).
@@ -6990,6 +6998,7 @@ export async function buildSchoolYearTuitionDueDateTodayReminderEmail(opts: {
   g1FullName?: string;
   childLegalName?: string;
   email: string;
+  useUpdatedTuitionPricing?: boolean;
 }): Promise<{ subject: string; content: string }> {
   const firstName = opts.g1FullName?.split(" ")[0] || "there";
 
@@ -7017,7 +7026,7 @@ export async function buildSchoolYearTuitionDueDateTodayReminderEmail(opts: {
   </p>
 
   <!-- Grade Comparison Table -->
-  ${schoolYearTuitionByGradeTableHtml("24px")}
+  ${schoolYearTuitionByGradeTableHtml(opts.useUpdatedTuitionPricing ?? false, "24px")}
 
   <p style="margin-bottom: 16px; font-size: 14px; color: #3a3a3a;">
     Both grade bands are billed in <strong>10 equal monthly payments</strong> (August through May).
@@ -7063,6 +7072,7 @@ function buildSchoolYearSeptemberReminderEmailContent(
     childLegalName?: string;
     email: string;
     useUpdatedHomeschoolPricing?: boolean;
+    useUpdatedTuitionPricing?: boolean;
   },
   subject: string,
   variant: "school-year" | "drop-in",
@@ -7075,7 +7085,7 @@ function buildSchoolYearSeptemberReminderEmailContent(
       : "September homeschool drop-in";
   const pricingTableHtml =
     variant === "school-year"
-      ? schoolYearTuitionByGradeTableHtml("24px")
+      ? schoolYearTuitionByGradeTableHtml(opts.useUpdatedTuitionPricing ?? false, "24px")
       : homeschoolDropInPricingTableHtml(useUpdatedHomeschoolPricing, "24px");
   const billingPolicyHtml =
     variant === "school-year"
@@ -7160,6 +7170,7 @@ export async function buildSchoolYearSeptemberTuitionReminderEmail(opts: {
   g1FullName?: string;
   childLegalName?: string;
   email: string;
+  useUpdatedTuitionPricing?: boolean;
 }): Promise<{ subject: string; content: string }> {
   return buildSchoolYearSeptemberReminderEmailContent(
     opts,
@@ -7187,6 +7198,7 @@ function buildSchoolYearOctoberReminderEmailContent(
     childLegalName?: string;
     email: string;
     useUpdatedHomeschoolPricing?: boolean;
+    useUpdatedTuitionPricing?: boolean;
   },
   subject: string,
   variant: "school-year" | "drop-in",
@@ -7204,7 +7216,7 @@ function buildSchoolYearOctoberReminderEmailContent(
       : `${productLabel} is due in two days, this Thursday, October 1`;
   const pricingTableHtml =
     variant === "school-year"
-      ? schoolYearTuitionByGradeTableHtml("24px")
+      ? schoolYearTuitionByGradeTableHtml(opts.useUpdatedTuitionPricing ?? false, "24px")
       : homeschoolDropInPricingTableHtml(useUpdatedHomeschoolPricing, "24px");
   const billingPolicyHtml =
     variant === "school-year"
@@ -7289,6 +7301,7 @@ export async function buildSchoolYearOctoberTuitionReminderEmail(opts: {
   g1FullName?: string;
   childLegalName?: string;
   email: string;
+  useUpdatedTuitionPricing?: boolean;
 }): Promise<{ subject: string; content: string }> {
   return buildSchoolYearOctoberReminderEmailContent(
     opts,
@@ -7314,6 +7327,7 @@ export async function buildSchoolYearOctoberDueSoonTuitionReminderEmail(opts: {
   g1FullName?: string;
   childLegalName?: string;
   email: string;
+  useUpdatedTuitionPricing?: boolean;
 }): Promise<{ subject: string; content: string }> {
   return buildSchoolYearOctoberReminderEmailContent(
     opts,
