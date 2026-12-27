@@ -6,126 +6,122 @@ import { AdminPage, AdminPageHeader } from "../_garden/AdminPage";
 import { PillTabs } from "@/app/parent/_garden/tabs";
 import { Spinner } from "@/app/parent/_garden/ui";
 import { getStripeTransactions } from "@/app/actions/getStripeTransactions";
-import { ForecastTab } from "./ForecastTab";
+import { fetchAllRows } from "@/app/lib/budget/fetch-all";
 import { ProfitAndLossTab } from "./ProfitAndLossTab";
 import { CashSnapshotTab } from "./CashSnapshotTab";
 import {
   BudgetExpense,
-  BudgetIncome,
   BudgetLineItem,
   StripeTransaction,
   supabase,
 } from "./parts";
-import { AnalysisTab } from "./tabs/AnalysisTab";
 import { BudgetTab } from "./tabs/BudgetTab";
 import { ExpensesTab } from "./tabs/ExpensesTab";
 import { MercuryTab } from "./tabs/MercuryTab";
 import { OverviewTab } from "./tabs/OverviewTab";
 import { RevenueTab } from "./tabs/RevenueTab";
-import { SummerAnalysisTab } from "./tabs/SummerAnalysisTab";
-import { TaxesTab } from "./tabs/TaxesTab";
+import { MoneyV2Tab } from "./v2/MoneyV2Tab";
 
 const TABS = [
   "Overview",
   "Budget",
-  "Forecast",
   "Expenses",
   "Revenue",
+  "Expenses & Revenue v2",
   "Profit & Loss",
   "Cash Snapshot",
-  "Taxes",
-  "Analysis",
-  "Summer Program Analysis",
   "Mercury",
 ] as const;
 type Tab = (typeof TABS)[number];
 
+type BudgetData = {
+  lineItems: BudgetLineItem[];
+  expenses: BudgetExpense[];
+  stripeTransactions: StripeTransaction[];
+};
+
+const LOAD_ERROR =
+  "Failed to load budget data. Make sure you have super_admin access.";
+
+/** Everything the tabs need. Throws when any part fails, so a gap never looks like a zero. */
+async function loadBudgetData(): Promise<BudgetData> {
+  const db = supabase();
+  const [liRes, expRes, transactions] = await Promise.all([
+    db.schema("budget").from("line_items").select("*").order("sort_order"),
+    fetchAllRows<BudgetExpense>((from, to) =>
+      db
+        .schema("budget")
+        .from("expenses")
+        .select("*")
+        .eq("is_deleted", false)
+        .order("expense_date", { ascending: false })
+        .order("id")
+        .range(from, to),
+    ),
+    getStripeTransactions(),
+  ]);
+  if (liRes.error || expRes.error) throw new Error(LOAD_ERROR);
+  return {
+    lineItems: (liRes.data as BudgetLineItem[]) ?? [],
+    expenses: expRes.data ?? [],
+    stripeTransactions: transactions as StripeTransaction[],
+  };
+}
+
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 export default function BudgetPage() {
-  const db = supabase();
   const [activeTab, setActiveTab] = useState<Tab>("Overview");
   const [lineItems, setLineItems] = useState<BudgetLineItem[]>([]);
   const [expenses, setExpenses] = useState<BudgetExpense[]>([]);
-  const [income, setIncome] = useState<BudgetIncome[]>([]);
   const [stripeTransactions, setStripeTransactions] = useState<
     StripeTransaction[]
   >([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const fetchAll = useCallback(async (options?: { showLoading?: boolean }) => {
-    if (options?.showLoading) {
-      setLoading(true);
-      setError(null);
-    }
-    const [liRes, expRes, incRes] = await Promise.all([
-      db.schema("budget").from("line_items").select("*").order("sort_order"),
-      db
-        .schema("budget")
-        .from("expenses")
-        .select("*")
-        .eq("is_deleted", false)
-        .order("expense_date", { ascending: false }),
-      db
-        .schema("budget")
-        .from("income")
-        .select("*")
-        .order("income_date", { ascending: false }),
-    ]);
-    if (liRes.error || expRes.error || incRes.error) {
-      setError(
-        "Failed to load budget data. Make sure you have super_admin access.",
-      );
-    } else {
-      setLineItems((liRes.data as BudgetLineItem[]) ?? []);
-      setExpenses((expRes.data as BudgetExpense[]) ?? []);
-      setIncome((incRes.data as BudgetIncome[]) ?? []);
-    }
-    const txData = await getStripeTransactions();
-    setStripeTransactions(txData as StripeTransaction[]);
-    setLoading(false);
+  const applyData = useCallback((data: BudgetData) => {
+    setLineItems(data.lineItems);
+    setExpenses(data.expenses);
+    setStripeTransactions(data.stripeTransactions);
   }, []);
+
+  /** Reload everything. Without `showLoading` the open tab stays mounted, so it keeps its state. */
+  const fetchAll = useCallback(
+    async (options?: { showLoading?: boolean }): Promise<boolean> => {
+      if (options?.showLoading) {
+        setLoading(true);
+        setError(null);
+      }
+      try {
+        applyData(await loadBudgetData());
+        return true;
+      } catch {
+        if (options?.showLoading) setError(LOAD_ERROR);
+        return false;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [applyData],
+  );
 
   useEffect(() => {
     let cancelled = false;
-
-    async function loadInitialBudget() {
-      const [liRes, expRes, incRes] = await Promise.all([
-        db.schema("budget").from("line_items").select("*").order("sort_order"),
-        db
-          .schema("budget")
-          .from("expenses")
-          .select("*")
-          .eq("is_deleted", false)
-          .order("expense_date", { ascending: false }),
-        db
-          .schema("budget")
-          .from("income")
-          .select("*")
-          .order("income_date", { ascending: false }),
-      ]);
-      if (cancelled) return;
-      if (liRes.error || expRes.error || incRes.error) {
-        setError(
-          "Failed to load budget data. Make sure you have super_admin access.",
-        );
-      } else {
-        setLineItems((liRes.data as BudgetLineItem[]) ?? []);
-        setExpenses((expRes.data as BudgetExpense[]) ?? []);
-        setIncome((incRes.data as BudgetIncome[]) ?? []);
-      }
-      const txData = await getStripeTransactions();
-      if (cancelled) return;
-      setStripeTransactions(txData as StripeTransaction[]);
-      setLoading(false);
-    }
-
-    void loadInitialBudget();
+    loadBudgetData()
+      .then((data) => {
+        if (!cancelled) applyData(data);
+      })
+      .catch(() => {
+        if (!cancelled) setError(LOAD_ERROR);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [applyData]);
 
   return (
     <AdminPage width="wide">
@@ -143,19 +139,7 @@ export default function BudgetPage() {
 
         <div role="tabpanel" aria-label={activeTab} className="min-w-0">
         {/* Content */}
-        {activeTab === "Forecast" ? (
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeTab}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2 }}
-            >
-              <ForecastTab />
-            </motion.div>
-          </AnimatePresence>
-        ) : loading ? (
+        {loading ? (
           <div className="flex items-center justify-center py-24 text-[var(--sf-soft)]" role="status">
             <div className="flex flex-col items-center gap-3 text-center">
               <Spinner className="h-8 w-8 text-[var(--sf-sage)]" />
@@ -202,6 +186,14 @@ export default function BudgetPage() {
                   onRefresh={() => fetchAll({ showLoading: true })}
                 />
               )}
+              {activeTab === "Expenses & Revenue v2" && (
+                <MoneyV2Tab
+                  expenses={expenses}
+                  transactions={stripeTransactions}
+                  lineItems={lineItems}
+                  onRefresh={fetchAll}
+                />
+              )}
               {activeTab === "Profit & Loss" && (
                 <ProfitAndLossTab
                   stripeTransactions={stripeTransactions}
@@ -209,23 +201,6 @@ export default function BudgetPage() {
                 />
               )}
               {activeTab === "Cash Snapshot" && <CashSnapshotTab />}
-              {activeTab === "Taxes" && (
-                <TaxesTab expenses={expenses} income={income} />
-              )}
-              {activeTab === "Analysis" && (
-                <AnalysisTab
-                  lineItems={lineItems}
-                  expenses={expenses}
-                  income={income}
-                />
-              )}
-              {activeTab === "Summer Program Analysis" && (
-                <SummerAnalysisTab
-                  lineItems={lineItems}
-                  expenses={expenses}
-                  income={income}
-                />
-              )}
               {activeTab === "Mercury" && <MercuryTab />}
             </motion.div>
           </AnimatePresence>

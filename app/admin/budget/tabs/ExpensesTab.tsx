@@ -18,6 +18,7 @@ import { deleteExpenseReceipt } from "@/app/actions/deleteExpenseReceipt";
 import { listExpenseReceipts } from "@/app/actions/listExpenseReceipts";
 import { getExpenseReceiptUrl } from "@/app/actions/getExpenseReceiptUrl";
 import type { FileObject } from "@supabase/storage-js";
+import { austinDate, austinMonth } from "@/app/lib/budget/money-v2/period";
 import {
   BudgetExpense,
   dbResult,
@@ -53,7 +54,7 @@ export function ExpensesTab({
   const [editValues, setEditValues] = useState<Partial<BudgetExpense>>({});
   const [showAdd, setShowAdd] = useState(false);
   const [filterMonth, setFilterMonth] = useState(() =>
-    new Date().toISOString().slice(0, 7),
+    austinMonth(new Date()),
   );
   const [filterCat, setFilterCat] = useState("");
   const [categorySidebar, setCategorySidebar] = useState<string | null>(null);
@@ -73,7 +74,7 @@ export function ExpensesTab({
     category: CATEGORIES[0],
     amount: "",
     payment_method: "",
-    expense_date: new Date().toISOString().slice(0, 10),
+    expense_date: austinDate(new Date()),
     notes: "",
     tax_deductible: false,
   });
@@ -229,7 +230,7 @@ export function ExpensesTab({
   }, {});
 
   // All days in the selected month up to today (only days that have actually passed)
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = austinDate(new Date());
   const daysInView: string[] = (() => {
     if (!filterMonth)
       return Object.keys(byDay)
@@ -456,7 +457,7 @@ export function ExpensesTab({
       category: CATEGORIES[0],
       amount: "",
       payment_method: "",
-      expense_date: new Date().toISOString().slice(0, 10),
+      expense_date: austinDate(new Date()),
       notes: "",
       tax_deductible: false,
     });

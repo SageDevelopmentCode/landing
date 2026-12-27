@@ -12,6 +12,7 @@ import { ChevronDown } from "lucide-react";
 import { TransactionDetailSidebar, formatPaymentType, formatCents } from "../../components/TransactionDetailSidebar";
 import { fetchBudgetStudents } from "@/app/actions/fetchBudgetStudents";
 import { fetchBudgetParents } from "@/app/actions/fetchBudgetParents";
+import { austinMonth } from "@/app/lib/budget/money-v2/period";
 import {
   CIRC,
   RADIUS,
@@ -96,7 +97,7 @@ export function RevenueTab({
 
   const byMonth = visibleTx.reduce<Record<string, StripeTransaction[]>>(
     (acc, tx) => {
-      const key = tx.created_at.slice(0, 7);
+      const key = austinMonth(tx.created_at);
       (acc[key] ??= []).push(tx);
       return acc;
     },
@@ -126,6 +127,7 @@ export function RevenueTab({
 
   const dateOf = (tx: StripeTransaction) =>
     new Date(tx.created_at).toLocaleDateString("en-US", {
+      timeZone: "America/Chicago",
       month: "short",
       day: "numeric",
       year: "numeric",
@@ -223,7 +225,7 @@ export function RevenueTab({
           const displayByMonth = displayTx.reduce<
             Record<string, StripeTransaction[]>
           >((acc, tx) => {
-            const key = tx.created_at.slice(0, 7);
+            const key = austinMonth(tx.created_at);
             (acc[key] ??= []).push(tx);
             return acc;
           }, {});

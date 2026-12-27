@@ -12,11 +12,38 @@ export type ExpenseCategoryRule = {
 export const EXPENSE_CATEGORY_RULES: ExpenseCategoryRule[] = [
   {
     category: "Teacher Pay",
-    patterns: [/zelinda pay/i, /joy pay/i, /edith pay/i],
+    patterns: [
+      /zelinda pay/i,
+      /joy pay/i,
+      /edith pay/i,
+      /zelinda melo/i,
+      /joy paige/i,
+      /edith deluna/i,
+    ],
+  },
+  {
+    category: "Owner Pay",
+    patterns: [/owner'?s? (pay|salary|draw)/i],
+  },
+  {
+    category: "Property Purchase",
+    patterns: [/independence title/i],
+  },
+  {
+    category: "Contractor / 1099",
+    patterns: [/craig wilkerson/i, /darleen rodriguez/i],
   },
   {
     category: "Rent",
-    patterns: [/\brent\b/i],
+    patterns: [/\brent\b/i, /gospel fellowship/i],
+  },
+  {
+    category: "Insurance",
+    patterns: [/national general/i, /\banthem\b/i, /\bbcbs\b/i],
+  },
+  {
+    category: "Administrative",
+    patterns: [/\busps\b/i, /\bstripe\b/i],
   },
   {
     category: "Utilities",
@@ -24,7 +51,16 @@ export const EXPENSE_CATEGORY_RULES: ExpenseCategoryRule[] = [
   },
   {
     category: "Technology & Software",
-    patterns: [/supabase/i, /spotify/i],
+    patterns: [
+      /supabase/i,
+      /spotify/i,
+      /ring ai/i,
+      /greptile/i,
+      /anthropic/i,
+      /claude/i,
+      /disney plus/i,
+      /zoho/i,
+    ],
   },
   {
     category: "Marketing",
@@ -32,12 +68,13 @@ export const EXPENSE_CATEGORY_RULES: ExpenseCategoryRule[] = [
   },
   {
     category: "Professional Services",
-    patterns: [/checkr/i],
+    patterns: [/checkr/i, /settlement one appra/i],
   },
   {
     category: "Fuel & Transportation",
     patterns: [
       /gas\/car wash/i,
+      /car wash/i,
       /\bchevron\b/i,
       /parking/i,
       /platinumpark/i,
@@ -46,6 +83,10 @@ export const EXPENSE_CATEGORY_RULES: ExpenseCategoryRule[] = [
       /91280 - aust/i,
       /dam-a/i,
       /transportation-fuel/i,
+      /expedia/i,
+      /\bhonda\b/i,
+      /tesla/i,
+      /\bshell\b/i,
     ],
   },
   {
@@ -76,6 +117,12 @@ export const EXPENSE_CATEGORY_RULES: ExpenseCategoryRule[] = [
       /jollibee|chickenjoy/i,
       /restaurant/i,
       /fast food/i,
+      /dunkin/i,
+      /chick-fil-a/i,
+      /el pollo/i,
+      /central donut/i,
+      /round rock so/i,
+      /bj'?s/i,
     ],
   },
   {
@@ -86,6 +133,8 @@ export const EXPENSE_CATEGORY_RULES: ExpenseCategoryRule[] = [
       /vanillagift/i,
       /mobile payment/i,
       /organic nails/i,
+      /sbr fun event/i,
+      /membership fee/i,
     ],
   },
   {
@@ -104,6 +153,8 @@ export const EXPENSE_CATEGORY_RULES: ExpenseCategoryRule[] = [
       /petsmart/i,
       /walmart/i,
       /wal-mart/i,
+      /tractor suppl/i,
+      /goodwill/i,
     ],
   },
 ];

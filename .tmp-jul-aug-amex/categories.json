@@ -1,0 +1,574 @@
+{
+  "from": "2026-07-01",
+  "to": "2026-09-01",
+  "changeCount": 67,
+  "changes": [
+    {
+      "id": "69af7790-fa6c-4204-8bcf-b9896f805fef",
+      "expense_name": "AplPay BJ'SRESTAURANHUNTINGTON BEACH    CA",
+      "amount": 28.13,
+      "expense_date": "2026-07-01",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "1f2769cc-7a0c-49f7-8c00-d8678e084863",
+      "expense_name": "AplPay DUNKIN #34676ROUND ROCK          TX",
+      "amount": 18.6,
+      "expense_date": "2026-07-03",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "3e27d36e-4421-4a4f-aff8-4e79c28ef082",
+      "expense_name": "AplPay TST* BURROS TROUND ROCK          TX",
+      "amount": 41.87,
+      "expense_date": "2026-07-05",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "3cde055c-2788-4558-bb4d-e139afd065ab",
+      "expense_name": "AplPay CENTRAL DONUTRound Rock          TX",
+      "amount": 36.25,
+      "expense_date": "2026-07-06",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "78a12968-3cdc-4909-b3d5-b587f4489139",
+      "expense_name": "FACEBK *535QPYD8L2  MENLO PARK",
+      "amount": 251,
+      "expense_date": "2026-07-07",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Marketing"
+    },
+    {
+      "id": "e345a524-7cf2-4db4-9b43-06985508b233",
+      "expense_name": "AplPay BT*DD *DOORDASAN FRANCISCO       CA",
+      "amount": 16.74,
+      "expense_date": "2026-07-07",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "c7990fa1-e527-4a73-800b-25557e27beab",
+      "expense_name": "AplPay BJ'SRESTAURANHUNTINGTON BEACH    CA",
+      "amount": 28.13,
+      "expense_date": "2026-07-08",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "88c5a08e-a79b-48b8-9b21-b34568abff27",
+      "expense_name": "AplPay BT*DD *DOORDASAN FRANCISCO       CA",
+      "amount": 18.79,
+      "expense_date": "2026-07-10",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "0145bb57-941f-4baf-854b-f7c227ac182f",
+      "expense_name": "DAM-A 43684556018360AUSTIN              TX",
+      "amount": 77.94,
+      "expense_date": "2026-07-11",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Fuel & Transportation"
+    },
+    {
+      "id": "a5968f0e-fa26-4f58-ac0a-abb0f11b8b07",
+      "expense_name": "FACEBK *X3UECWR7L2  MENLO PARK",
+      "amount": 251,
+      "expense_date": "2026-07-12",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Marketing"
+    },
+    {
+      "id": "5da1d5ef-9436-4723-9745-9f20a06a9205",
+      "expense_name": "H-E-B GAS/CAR WASH #ROUND ROCK          TX",
+      "amount": 40.1,
+      "expense_date": "2026-07-15",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Fuel & Transportation"
+    },
+    {
+      "id": "a3e9e6c7-7713-4157-8660-fa443fad5a30",
+      "expense_name": "AplPay IN-N-OUT ROUNROUND ROCK          TX",
+      "amount": 22.14,
+      "expense_date": "2026-07-15",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "1904aee2-e8b0-4cdc-8f8f-094bafab8af7",
+      "expense_name": "AplPay BT*DD *DOORDASAN FRANCISCO       CA",
+      "amount": 39.46,
+      "expense_date": "2026-07-16",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "54b265f3-484f-4bb1-852f-405a1bf3883b",
+      "expense_name": "AplPay PANDA EXPRESSROUND ROCK          TX",
+      "amount": 22.73,
+      "expense_date": "2026-07-16",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "ad739380-5aa5-469f-9ce5-240d3f4aad19",
+      "expense_name": "GREEN MOUNTAIN ENERGHOUSTON             TX",
+      "amount": 134.7,
+      "expense_date": "2026-07-16",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Utilities"
+    },
+    {
+      "id": "06f089f3-b742-48ba-99fd-e66bd78a3c94",
+      "expense_name": "AplPay TST* BURROS TROUND ROCK          TX",
+      "amount": 40.25,
+      "expense_date": "2026-07-17",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "8a5effad-d596-4ee4-840d-7a1f5f47d4e3",
+      "expense_name": "FACEBK *3WGMUWM7L2  MENLO PARK",
+      "amount": 158.7,
+      "expense_date": "2026-07-17",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Marketing"
+    },
+    {
+      "id": "b89c22d4-193d-4a16-bc1b-f7e6e8f32c51",
+      "expense_name": "AplPay TST* RAMEN TAROUND ROCK          TX",
+      "amount": 30.31,
+      "expense_date": "2026-07-18",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "ac2b7897-627a-4f69-b7ac-0a38b2a5eabc",
+      "expense_name": "SUPABASE            SINGAPORE           SG",
+      "amount": 25,
+      "expense_date": "2026-07-21",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Technology & Software"
+    },
+    {
+      "id": "2c3bf0aa-d547-401c-835f-42e458d613e1",
+      "expense_name": "FACEBK *ULJFDYM8L2  MENLO PARK",
+      "amount": 251,
+      "expense_date": "2026-07-24",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Marketing"
+    },
+    {
+      "id": "9f4993d3-9fd9-4226-89eb-8b96416f20b2",
+      "expense_name": "H-E-B GAS/CAR WASH #ROUND ROCK          TX",
+      "amount": 40.63,
+      "expense_date": "2026-07-26",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Fuel & Transportation"
+    },
+    {
+      "id": "745216cf-fa9f-4512-b854-0e3d49b67985",
+      "expense_name": "AplPay EL POLLO RICOROUND ROCK          TX",
+      "amount": 23.36,
+      "expense_date": "2026-07-27",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "b184d8b0-f7db-4dc2-ae3c-a6d966626f5f",
+      "expense_name": "MEMBERSHIP FEE",
+      "amount": 95,
+      "expense_date": "2026-07-28",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Other"
+    },
+    {
+      "id": "db39eed1-9b17-43fd-ae2b-920a4a6fb76c",
+      "expense_name": "MEMBERSHIP FEE",
+      "amount": 375,
+      "expense_date": "2026-07-28",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Other"
+    },
+    {
+      "id": "f6998574-1278-4031-b7d5-cf8d96a56743",
+      "expense_name": "AplPay STARBUCKS    800-782-7282        WA",
+      "amount": 15,
+      "expense_date": "2026-07-28",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "af0f07a2-372f-4904-aa0f-7caf91360458",
+      "expense_name": "AplPay DD *DOORDASHDSAN FRANCISCO       CA",
+      "amount": 4.99,
+      "expense_date": "2026-07-29",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "dbab4bd4-0027-4cd7-b759-e6b252952f2c",
+      "expense_name": "AplPay CHILI'S      ROUND ROCK          TX",
+      "amount": 34.62,
+      "expense_date": "2026-07-29",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "078898d8-9466-42a9-8737-0e5cb3e17e9a",
+      "expense_name": "AplPay EL POLLO RICOROUND ROCK          TX",
+      "amount": 33.3,
+      "expense_date": "2026-07-30",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "82b41374-72ad-429f-b4e4-70acf51a869b",
+      "expense_name": "AplPay SUBWAY 37288 ROUND ROCK          TX",
+      "amount": 19.8,
+      "expense_date": "2026-08-02",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "c20b6664-259f-47de-9e40-aeed97f1bc47",
+      "expense_name": "ZOHO* ZOHO-ZOHO CORPPLEASANTON          CA",
+      "amount": 13.86,
+      "expense_date": "2026-08-02",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Technology & Software"
+    },
+    {
+      "id": "353500c0-ed2c-4876-b5de-e52f0534d804",
+      "expense_name": "ZOHO* ZOHO-WORKPLACEPLEASANTON          CA",
+      "amount": 12.76,
+      "expense_date": "2026-08-03",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Technology & Software"
+    },
+    {
+      "id": "90b4351b-face-4df6-9b49-73fa66e628ce",
+      "expense_name": "AplPay MCDONALD'S F2ROUND ROCK          TX",
+      "amount": 7.23,
+      "expense_date": "2026-08-03",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "a727501d-7970-4022-b650-bca16d53398f",
+      "expense_name": "AplPay CHICK-FIL-A #ROUND ROCK          TX",
+      "amount": 17.62,
+      "expense_date": "2026-08-03",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "5d6cbd6b-60ee-448e-8544-b44ae8c30629",
+      "expense_name": "H-E-B GAS/CAR WASH #ROUND ROCK          TX",
+      "amount": 40.1,
+      "expense_date": "2026-08-04",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Fuel & Transportation"
+    },
+    {
+      "id": "fda59ddf-9f91-4e3f-abe6-218c6058cce7",
+      "expense_name": "AplPay MCDONALD'S F4ROUND ROCK          TX",
+      "amount": 18.05,
+      "expense_date": "2026-08-04",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "c3385df5-01bd-49b9-b5dc-f40e26615857",
+      "expense_name": "AplPay SPO*BURROSTEXROUND ROCK          TX",
+      "amount": 45.11,
+      "expense_date": "2026-08-05",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "8740c18c-b160-490e-8cab-6eea24078358",
+      "expense_name": "SUPABASE            SINGAPORE           SG",
+      "amount": 35.03,
+      "expense_date": "2026-08-06",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Technology & Software"
+    },
+    {
+      "id": "a479769f-a37e-42d8-b74a-184668cac41f",
+      "expense_name": "AplPay SHELL SERVICECEDAR PARK          TX",
+      "amount": 30.83,
+      "expense_date": "2026-08-07",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Fuel & Transportation"
+    },
+    {
+      "id": "7a55f67f-aa50-4750-8aa9-279980ea1649",
+      "expense_name": "AplPay STARBUCKS    800-782-7282        WA",
+      "amount": 30,
+      "expense_date": "2026-08-10",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "15fab3d9-381a-41bc-969c-6e7f62da805c",
+      "expense_name": "FACEBK *ZRJDN4A8L4  MENLO PARK",
+      "amount": 251,
+      "expense_date": "2026-08-11",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Marketing"
+    },
+    {
+      "id": "a255a644-a027-4b2d-b1f2-dbb741f6157b",
+      "expense_name": "AplPay EL POLLO RICOROUND ROCK          TX",
+      "amount": 24.01,
+      "expense_date": "2026-08-12",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "ca360cbc-a81f-45e4-82e9-0212bcccde86",
+      "expense_name": "AplPay IN-N-OUT ROUNROUND ROCK          TX",
+      "amount": 27.39,
+      "expense_date": "2026-08-12",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "f6c50594-64ff-465d-99a1-d7a00ecb8152",
+      "expense_name": "AplPay SPO*BURROSTEXROUND ROCK          TX",
+      "amount": 91.31,
+      "expense_date": "2026-08-13",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "c316e678-a835-41dd-b8fb-4a033e853ba1",
+      "expense_name": "GREEN MOUNTAIN ENERGHOUSTON             TX",
+      "amount": 279.17,
+      "expense_date": "2026-08-14",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Utilities"
+    },
+    {
+      "id": "51a7f75b-2cd6-44d2-b0e2-04045cbd069c",
+      "expense_name": "AplPay SUBWAY 37288 ROUND ROCK          TX",
+      "amount": 12.82,
+      "expense_date": "2026-08-15",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "c487bbec-4dca-4989-92be-809c90e72c94",
+      "expense_name": "AplPay SUBWAY 37288 ROUND ROCK          TX",
+      "amount": 7.98,
+      "expense_date": "2026-08-15",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "4b5ae200-cf9d-43e8-acf7-3a2dae98e1ba",
+      "expense_name": "FACEBK *P5YQM3W7L4  MENLO PARK",
+      "amount": 56.25,
+      "expense_date": "2026-08-17",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Marketing"
+    },
+    {
+      "id": "9290498a-6ec4-4fa0-a69b-d8c4435d743a",
+      "expense_name": "AplPay CHIPOTLE 0117ROUND ROCK          TX",
+      "amount": 33.83,
+      "expense_date": "2026-08-17",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "99d9b2a0-dda9-4c7b-8b48-c8a7218ae2db",
+      "expense_name": "AplPay PANDA EXPRESSROUND ROCK          TX",
+      "amount": 11.37,
+      "expense_date": "2026-08-18",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "c982a880-dbfe-44aa-be0e-2b95ac95bcbd",
+      "expense_name": "AplPay BJ'SRESTAURANHUNTINGTON BEACH    CA",
+      "amount": 49.78,
+      "expense_date": "2026-08-19",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "2a73d776-942d-417f-8f8c-f372ec10086a",
+      "expense_name": "AplPay PANDA EXPRESSROUND ROCK          TX",
+      "amount": 45.47,
+      "expense_date": "2026-08-20",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "0df6aac5-caff-4efa-80b7-c0a28866b071",
+      "expense_name": "AplPay TST* RAMEN TAROUND ROCK          TX",
+      "amount": 62.79,
+      "expense_date": "2026-08-21",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "ba9fac77-47b6-4e9f-b69b-228a68c1513a",
+      "expense_name": "SUPABASE            SINGAPORE           SG",
+      "amount": 26.65,
+      "expense_date": "2026-08-21",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Technology & Software"
+    },
+    {
+      "id": "48430b01-0047-4a7f-a611-8dab15814e11",
+      "expense_name": "H-E-B GAS/CAR WASH #ROUND ROCK          TX",
+      "amount": 40.04,
+      "expense_date": "2026-08-23",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Fuel & Transportation"
+    },
+    {
+      "id": "ef75aca8-fdfe-4654-9d69-1f9f0924c3e6",
+      "expense_name": "FACEBK *BUWLG3N7L4  MENLO PARK",
+      "amount": 251,
+      "expense_date": "2026-08-25",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Marketing"
+    },
+    {
+      "id": "11cc207d-31e2-4d3f-bee4-2138cd7a56b2",
+      "expense_name": "AplPay DD *DOORDASH SAN FRANCISCO       CA",
+      "amount": 18.31,
+      "expense_date": "2026-08-27",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "330d6cba-a3c8-4ece-8a41-f36d959f0f5f",
+      "expense_name": "AplPay IN-N-OUT ROUNROUND ROCK          TX",
+      "amount": 52.83,
+      "expense_date": "2026-08-27",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "d0d37fd8-2eca-4152-a7b0-0d5864acdd33",
+      "expense_name": "DR ADJ REDIST CADV PRIN",
+      "amount": 61.37,
+      "expense_date": "2026-08-28",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Other"
+    },
+    {
+      "id": "dbe5252a-bb24-48b2-ab41-86e81e7811b4",
+      "expense_name": "AplPay BT*DD *DOORDASAN FRANCISCO       CA",
+      "amount": 24.49,
+      "expense_date": "2026-08-28",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "4cbde1e6-26a3-41da-bc1c-2b27fef79c52",
+      "expense_name": "AplPay ROUND ROCK SOROUND ROCK          TX",
+      "amount": 30.07,
+      "expense_date": "2026-08-29",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "58c29d0c-f5bf-47f8-9924-640c8023a552",
+      "expense_name": "TESLA               PALO ALTO",
+      "amount": 250,
+      "expense_date": "2026-08-29",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Fuel & Transportation"
+    },
+    {
+      "id": "8d09d3ca-3e80-462d-b75b-3df047c5210c",
+      "expense_name": "H-E-B GAS/CAR WASH #ROUND ROCK          TX",
+      "amount": 27.58,
+      "expense_date": "2026-08-29",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Fuel & Transportation"
+    },
+    {
+      "id": "b9dff139-1c59-4652-bb84-11386e69c9c7",
+      "expense_name": "AplPay SHARETEA ROUNROUND ROCK          TX",
+      "amount": 7.53,
+      "expense_date": "2026-08-29",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "ba836d60-c89e-4d9b-aa06-dc27037969c7",
+      "expense_name": "AplPay DD *DOORDASHDSAN FRANCISCO       CA",
+      "amount": 9.99,
+      "expense_date": "2026-08-29",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "bd464f48-017a-46c6-9687-b3d4e1a60603",
+      "expense_name": "AplPay CHEESECAKE AUAUSTIN              TX",
+      "amount": 91.8,
+      "expense_date": "2026-08-29",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "df6b00f2-dafb-4d85-a946-05eca29931d2",
+      "expense_name": "AplPay SHARETEA ROUNROUND ROCK          TX",
+      "amount": 6.72,
+      "expense_date": "2026-08-29",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    },
+    {
+      "id": "18214298-009f-44b0-827b-a2b1cdda03ed",
+      "expense_name": "AplPay TACO BELL    ROUND ROCK          TX",
+      "amount": 21.57,
+      "expense_date": "2026-08-31",
+      "oldCategory": "Supplies & Materials",
+      "newCategory": "Food & Meals"
+    }
+  ],
+  "summary": {
+    "Food & Meals": {
+      "count": 42,
+      "total": 1222.54
+    },
+    "Supplies & Materials": {
+      "count": 80,
+      "total": 6065.94
+    },
+    "Marketing": {
+      "count": 7,
+      "total": 1469.95
+    },
+    "Fuel & Transportation": {
+      "count": 8,
+      "total": 547.22
+    },
+    "Utilities": {
+      "count": 2,
+      "total": 413.87
+    },
+    "Technology & Software": {
+      "count": 5,
+      "total": 113.3
+    },
+    "Other": {
+      "count": 3,
+      "total": 531.37
+    }
+  },
+  "updateSql": "UPDATE budget.expenses SET category = 'Food & Meals' WHERE id = '69af7790-fa6c-4204-8bcf-b9896f805fef';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = '1f2769cc-7a0c-49f7-8c00-d8678e084863';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = '3e27d36e-4421-4a4f-aff8-4e79c28ef082';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = '3cde055c-2788-4558-bb4d-e139afd065ab';\nUPDATE budget.expenses SET category = 'Marketing' WHERE id = '78a12968-3cdc-4909-b3d5-b587f4489139';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = 'e345a524-7cf2-4db4-9b43-06985508b233';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = 'c7990fa1-e527-4a73-800b-25557e27beab';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = '88c5a08e-a79b-48b8-9b21-b34568abff27';\nUPDATE budget.expenses SET category = 'Fuel & Transportation' WHERE id = '0145bb57-941f-4baf-854b-f7c227ac182f';\nUPDATE budget.expenses SET category = 'Marketing' WHERE id = 'a5968f0e-fa26-4f58-ac0a-abb0f11b8b07';\nUPDATE budget.expenses SET category = 'Fuel & Transportation' WHERE id = '5da1d5ef-9436-4723-9745-9f20a06a9205';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = 'a3e9e6c7-7713-4157-8660-fa443fad5a30';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = '1904aee2-e8b0-4cdc-8f8f-094bafab8af7';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = '54b265f3-484f-4bb1-852f-405a1bf3883b';\nUPDATE budget.expenses SET category = 'Utilities' WHERE id = 'ad739380-5aa5-469f-9ce5-240d3f4aad19';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = '06f089f3-b742-48ba-99fd-e66bd78a3c94';\nUPDATE budget.expenses SET category = 'Marketing' WHERE id = '8a5effad-d596-4ee4-840d-7a1f5f47d4e3';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = 'b89c22d4-193d-4a16-bc1b-f7e6e8f32c51';\nUPDATE budget.expenses SET category = 'Technology & Software' WHERE id = 'ac2b7897-627a-4f69-b7ac-0a38b2a5eabc';\nUPDATE budget.expenses SET category = 'Marketing' WHERE id = '2c3bf0aa-d547-401c-835f-42e458d613e1';\nUPDATE budget.expenses SET category = 'Fuel & Transportation' WHERE id = '9f4993d3-9fd9-4226-89eb-8b96416f20b2';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = '745216cf-fa9f-4512-b854-0e3d49b67985';\nUPDATE budget.expenses SET category = 'Other' WHERE id = 'b184d8b0-f7db-4dc2-ae3c-a6d966626f5f';\nUPDATE budget.expenses SET category = 'Other' WHERE id = 'db39eed1-9b17-43fd-ae2b-920a4a6fb76c';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = 'f6998574-1278-4031-b7d5-cf8d96a56743';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = 'af0f07a2-372f-4904-aa0f-7caf91360458';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = 'dbab4bd4-0027-4cd7-b759-e6b252952f2c';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = '078898d8-9466-42a9-8737-0e5cb3e17e9a';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = '82b41374-72ad-429f-b4e4-70acf51a869b';\nUPDATE budget.expenses SET category = 'Technology & Software' WHERE id = 'c20b6664-259f-47de-9e40-aeed97f1bc47';\nUPDATE budget.expenses SET category = 'Technology & Software' WHERE id = '353500c0-ed2c-4876-b5de-e52f0534d804';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = '90b4351b-face-4df6-9b49-73fa66e628ce';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = 'a727501d-7970-4022-b650-bca16d53398f';\nUPDATE budget.expenses SET category = 'Fuel & Transportation' WHERE id = '5d6cbd6b-60ee-448e-8544-b44ae8c30629';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = 'fda59ddf-9f91-4e3f-abe6-218c6058cce7';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = 'c3385df5-01bd-49b9-b5dc-f40e26615857';\nUPDATE budget.expenses SET category = 'Technology & Software' WHERE id = '8740c18c-b160-490e-8cab-6eea24078358';\nUPDATE budget.expenses SET category = 'Fuel & Transportation' WHERE id = 'a479769f-a37e-42d8-b74a-184668cac41f';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = '7a55f67f-aa50-4750-8aa9-279980ea1649';\nUPDATE budget.expenses SET category = 'Marketing' WHERE id = '15fab3d9-381a-41bc-969c-6e7f62da805c';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = 'a255a644-a027-4b2d-b1f2-dbb741f6157b';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = 'ca360cbc-a81f-45e4-82e9-0212bcccde86';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = 'f6c50594-64ff-465d-99a1-d7a00ecb8152';\nUPDATE budget.expenses SET category = 'Utilities' WHERE id = 'c316e678-a835-41dd-b8fb-4a033e853ba1';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = '51a7f75b-2cd6-44d2-b0e2-04045cbd069c';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = 'c487bbec-4dca-4989-92be-809c90e72c94';\nUPDATE budget.expenses SET category = 'Marketing' WHERE id = '4b5ae200-cf9d-43e8-acf7-3a2dae98e1ba';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = '9290498a-6ec4-4fa0-a69b-d8c4435d743a';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = '99d9b2a0-dda9-4c7b-8b48-c8a7218ae2db';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = 'c982a880-dbfe-44aa-be0e-2b95ac95bcbd';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = '2a73d776-942d-417f-8f8c-f372ec10086a';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = '0df6aac5-caff-4efa-80b7-c0a28866b071';\nUPDATE budget.expenses SET category = 'Technology & Software' WHERE id = 'ba9fac77-47b6-4e9f-b69b-228a68c1513a';\nUPDATE budget.expenses SET category = 'Fuel & Transportation' WHERE id = '48430b01-0047-4a7f-a611-8dab15814e11';\nUPDATE budget.expenses SET category = 'Marketing' WHERE id = 'ef75aca8-fdfe-4654-9d69-1f9f0924c3e6';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = '11cc207d-31e2-4d3f-bee4-2138cd7a56b2';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = '330d6cba-a3c8-4ece-8a41-f36d959f0f5f';\nUPDATE budget.expenses SET category = 'Other' WHERE id = 'd0d37fd8-2eca-4152-a7b0-0d5864acdd33';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = 'dbe5252a-bb24-48b2-ab41-86e81e7811b4';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = '4cbde1e6-26a3-41da-bc1c-2b27fef79c52';\nUPDATE budget.expenses SET category = 'Fuel & Transportation' WHERE id = '58c29d0c-f5bf-47f8-9924-640c8023a552';\nUPDATE budget.expenses SET category = 'Fuel & Transportation' WHERE id = '8d09d3ca-3e80-462d-b75b-3df047c5210c';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = 'b9dff139-1c59-4652-bb84-11386e69c9c7';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = 'ba836d60-c89e-4d9b-aa06-dc27037969c7';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = 'bd464f48-017a-46c6-9687-b3d4e1a60603';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = 'df6b00f2-dafb-4d85-a946-05eca29931d2';\nUPDATE budget.expenses SET category = 'Food & Meals' WHERE id = '18214298-009f-44b0-827b-a2b1cdda03ed';"
+}

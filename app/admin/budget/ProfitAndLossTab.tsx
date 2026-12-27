@@ -15,6 +15,7 @@ import {
   type PnlDateRange,
   type StripeTransactionForPnl,
 } from "@/app/lib/budget/profit-and-loss";
+import { austinMonth } from "@/app/lib/budget/money-v2/period";
 
 type BudgetExpense = Tables<{ schema: "budget" }, "expenses">;
 
@@ -47,7 +48,7 @@ const presetBtnStyle = {
 };
 
 function currentMonthKey(): string {
-  return new Date().toISOString().slice(0, 7);
+  return austinMonth(new Date());
 }
 
 function shiftMonth(monthKey: string, delta: number): string {

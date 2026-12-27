@@ -159,7 +159,8 @@ export async function POST(request: NextRequest) {
       student_id: studentId,
       cover_fees: String(coverFees),
       payment_method: paymentMethod,
-      intended_amount_cents: String(intendedAmountCents),
+      // The whole family's base, siblings included: revenue and receipts treat the rest as the fee.
+      intended_amount_cents: String(totalIntendedCents),
       selected_months: selectedMonths.join(","),
       description: productName,
     };

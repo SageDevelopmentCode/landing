@@ -1,0 +1,266 @@
+{
+  "from": "2026-07-01",
+  "to": "2026-09-01",
+  "changeCount": 147,
+  "distinctNewNames": [
+    "Amazon",
+    "Amex adjustment",
+    "Bj'srestauranhuntington Beach",
+    "Burros Tround Rock TX",
+    "Burrotes",
+    "Central Donutround Rock",
+    "Cheesecake Factory",
+    "Chick-fil-A",
+    "Chili's",
+    "Chipotle",
+    "Dollar Tree",
+    "DoorDash",
+    "DoorDash — Chipotlem",
+    "DoorDash — Dsan Francisco CA",
+    "DoorDash — Pokeworks",
+    "DoorDash — San Francisco CA",
+    "Dunkin #34676round Rock",
+    "EL Pollo Ricoround Rock",
+    "Facebook Ads",
+    "Goodwill 1228round Rock",
+    "Green Mountain Energy",
+    "H-E-B #024",
+    "H-E-B #108",
+    "H-E-B Curbside",
+    "H-E-B Gas",
+    "Home Depot",
+    "In-N-Out",
+    "McDonald's",
+    "Membership Fee",
+    "Panda Express",
+    "Parking",
+    "Ramen Taround Rock TX",
+    "Round Rock Soround Rock",
+    "Sharetea",
+    "Shell Servicecedar Park",
+    "Starbucks",
+    "Subway",
+    "Supabase",
+    "Taco Bell",
+    "Target",
+    "Tesla Palo Alto",
+    "Tractor Supplcedar Park",
+    "Tractor Supplhutto",
+    "Walmart",
+    "Zoho* Zoho-workplacepleasanton",
+    "Zoho* Zoho-zoho Corppleasanton"
+  ],
+  "changes": [
+    {
+      "id": "69af7790-fa6c-4204-8bcf-b9896f805fef",
+      "expense_date": "2026-07-01",
+      "oldName": "AplPay BJ'SRESTAURANHUNTINGTON BEACH    CA",
+      "newName": "Bj'srestauranhuntington Beach",
+      "notesChanged": true
+    },
+    {
+      "id": "7cd88ad4-8d9c-4945-8c12-9e8e5d66a55d",
+      "expense_date": "2026-07-02",
+      "oldName": "AplPay TARGET.COM   BROOKLYN PARK       MN",
+      "newName": "Target",
+      "notesChanged": true
+    },
+    {
+      "id": "1f2769cc-7a0c-49f7-8c00-d8678e084863",
+      "expense_date": "2026-07-03",
+      "oldName": "AplPay DUNKIN #34676ROUND ROCK          TX",
+      "newName": "Dunkin #34676round Rock",
+      "notesChanged": true
+    },
+    {
+      "id": "05065898-fd2a-4569-b22f-110a213c1498",
+      "expense_date": "2026-07-04",
+      "oldName": "AMAZON MARKEPLACE NA PA",
+      "newName": "Amazon",
+      "notesChanged": true
+    },
+    {
+      "id": "3e27d36e-4421-4a4f-aff8-4e79c28ef082",
+      "expense_date": "2026-07-05",
+      "oldName": "AplPay TST* BURROS TROUND ROCK          TX",
+      "newName": "Burros Tround Rock TX",
+      "notesChanged": true
+    },
+    {
+      "id": "b37b24a7-e1fc-44fb-b4d3-6271bcf1a6de",
+      "expense_date": "2026-07-05",
+      "oldName": "AplPay THE HOME DEPOROUND ROCK          TX",
+      "newName": "Home Depot",
+      "notesChanged": true
+    },
+    {
+      "id": "256a2449-8616-42bc-8740-7dba0400f833",
+      "expense_date": "2026-07-06",
+      "oldName": "AMAZON MARKEPLACE NA PA",
+      "newName": "Amazon",
+      "notesChanged": true
+    },
+    {
+      "id": "3cde055c-2788-4558-bb4d-e139afd065ab",
+      "expense_date": "2026-07-06",
+      "oldName": "AplPay CENTRAL DONUTRound Rock          TX",
+      "newName": "Central Donutround Rock",
+      "notesChanged": true
+    },
+    {
+      "id": "d3bfeb11-cdda-44ea-bfda-200bd8153f7c",
+      "expense_date": "2026-07-06",
+      "oldName": "HEB CURBSIDE 1111111SAN ANTONIO         TX",
+      "newName": "H-E-B Curbside",
+      "notesChanged": true
+    },
+    {
+      "id": "78a12968-3cdc-4909-b3d5-b587f4489139",
+      "expense_date": "2026-07-07",
+      "oldName": "FACEBK *535QPYD8L2  MENLO PARK",
+      "newName": "Facebook Ads",
+      "notesChanged": true
+    },
+    {
+      "id": "7999e48a-d566-4a8a-8d86-a8f46614095e",
+      "expense_date": "2026-07-07",
+      "oldName": "AplPay H-E-B #024 00AUSTIN              TX",
+      "newName": "H-E-B #024",
+      "notesChanged": true
+    },
+    {
+      "id": "e345a524-7cf2-4db4-9b43-06985508b233",
+      "expense_date": "2026-07-07",
+      "oldName": "AplPay BT*DD *DOORDASAN FRANCISCO       CA",
+      "newName": "DoorDash — Pokeworks",
+      "notesChanged": true
+    },
+    {
+      "id": "13122c9a-87ec-4fe8-a5ab-d2e3a4044cce",
+      "expense_date": "2026-07-08",
+      "oldName": "AMAZON.COM          AMZN.COM/BILL       WA",
+      "newName": "Amazon",
+      "notesChanged": true
+    },
+    {
+      "id": "a2e9c703-cb77-4016-a8bb-0ed3a54852c7",
+      "expense_date": "2026-07-08",
+      "oldName": "AMAZON MARKEPLACE NA PA",
+      "newName": "Amazon",
+      "notesChanged": true
+    },
+    {
+      "id": "c7990fa1-e527-4a73-800b-25557e27beab",
+      "expense_date": "2026-07-08",
+      "oldName": "AplPay BJ'SRESTAURANHUNTINGTON BEACH    CA",
+      "newName": "Bj'srestauranhuntington Beach",
+      "notesChanged": true
+    },
+    {
+      "id": "8bf4af58-7425-43c1-979c-6ec8e2b7d973",
+      "expense_date": "2026-07-09",
+      "oldName": "HEB CURBSIDE 1111111SAN ANTONIO         TX",
+      "newName": "H-E-B Curbside",
+      "notesChanged": true
+    },
+    {
+      "id": "496d7dfe-45c9-4a73-94b1-78f272a80b25",
+      "expense_date": "2026-07-10",
+      "oldName": "HEB CURBSIDE 1111111SAN ANTONIO         TX",
+      "newName": "H-E-B Curbside",
+      "notesChanged": true
+    },
+    {
+      "id": "88c5a08e-a79b-48b8-9b21-b34568abff27",
+      "expense_date": "2026-07-10",
+      "oldName": "AplPay BT*DD *DOORDASAN FRANCISCO       CA",
+      "newName": "DoorDash — Pokeworks",
+      "notesChanged": true
+    },
+    {
+      "id": "0145bb57-941f-4baf-854b-f7c227ac182f",
+      "expense_date": "2026-07-11",
+      "oldName": "DAM-A 43684556018360AUSTIN              TX",
+      "newName": "Parking",
+      "notesChanged": true
+    },
+    {
+      "id": "30535299-35da-49cf-883e-129fa638bdc1",
+      "expense_date": "2026-07-11",
+      "oldName": "AMAZON MARKEPLACE NA PA",
+      "newName": "Amazon",
+      "notesChanged": true
+    },
+    {
+      "id": "270404e8-0632-47e5-89d6-414cc440f436",
+      "expense_date": "2026-07-12",
+      "oldName": "HEB CURBSIDE 1111111SAN ANTONIO         TX",
+      "newName": "H-E-B Curbside",
+      "notesChanged": true
+    },
+    {
+      "id": "9bbcf909-05eb-4ba2-ae0a-6264ddd049d0",
+      "expense_date": "2026-07-12",
+      "oldName": "AMAZON MARKEPLACE NA PA",
+      "newName": "Amazon",
+      "notesChanged": true
+    },
+    {
+      "id": "a5968f0e-fa26-4f58-ac0a-abb0f11b8b07",
+      "expense_date": "2026-07-12",
+      "oldName": "FACEBK *X3UECWR7L2  MENLO PARK",
+      "newName": "Facebook Ads",
+      "notesChanged": true
+    },
+    {
+      "id": "dbb7fc4d-7fa6-4eab-b46f-390ee35ebce3",
+      "expense_date": "2026-07-12",
+      "oldName": "AMAZON MARKEPLACE NA PA",
+      "newName": "Amazon",
+      "notesChanged": true
+    },
+    {
+      "id": "2e1b88af-c2d9-464a-9d12-8ce06a7e334c",
+      "expense_date": "2026-07-14",
+      "oldName": "AMAZON MARKEPLACE NA PA",
+      "newName": "Amazon",
+      "notesChanged": true
+    },
+    {
+      "id": "6f91dccf-ebf7-4b89-86f6-261bdbb1dbf5",
+      "expense_date": "2026-07-14",
+      "oldName": "AMAZON MARKEPLACE NA PA",
+      "newName": "Amazon",
+      "notesChanged": true
+    },
+    {
+      "id": "d6b5d7bc-b98e-437e-8d2e-4e63b44b01ff",
+      "expense_date": "2026-07-14",
+      "oldName": "HEB CURBSIDE 1111111SAN ANTONIO         TX",
+      "newName": "H-E-B Curbside",
+      "notesChanged": true
+    },
+    {
+      "id": "1719e4d1-8cd6-4d0d-bd83-58e24de7cc3c",
+      "expense_date": "2026-07-15",
+      "oldName": "AMAZON MARKEPLACE NA PA",
+      "newName": "Amazon",
+      "notesChanged": true
+    },
+    {
+      "id": "5da1d5ef-9436-4723-9745-9f20a06a9205",
+      "expense_date": "2026-07-15",
+      "oldName": "H-E-B GAS/CAR WASH #ROUND ROCK          TX",
+      "newName": "H-E-B Gas",
+      "notesChanged": true
+    },
+    {
+      "id": "a3e9e6c7-7713-4157-8660-fa443fad5a30",
+      "expense_date": "2026-07-15",
+      "oldName": "AplPay IN-N-OUT ROUNROUND ROCK          TX",
+      "newName": "In-N-Out",
+      "notesChanged": true
+    }
+  ],
+  "updateSql": "UPDATE budget.expenses SET expense_name = 'Bj''srestauranhuntington Beach', notes = 'Amex: AplPay BJ''SRESTAURANHUNTINGTON BEACH CA\n\n0522        FOOD/BEVERAG\nAplPay BJ''SRESTAURANTS MOBI\nHUNTINGTON BEACH\nCA\nFOOD/BEVERAG\n\nCategory: Restaurant-Restaurant' WHERE id = '69af7790-fa6c-4204-8bcf-b9896f805fef';\nUPDATE budget.expenses SET expense_name = 'Target', notes = 'Amex: AplPay TARGET.COM BROOKLYN PARK MN\n\n91200354248 800-591-3869\nAplPay TARGET.COM\nBROOKLYN PARK\nMN\nDescription : APPAREL HSWRS/ACC Price : 0.00\n800-591-3869\n\nCategory: Merchandise & Supplies-Internet Purchase' WHERE id = '7cd88ad4-8d9c-4945-8c12-9e8e5d66a55d';\nUPDATE budget.expenses SET expense_name = 'Dunkin #34676round Rock', notes = 'Amex: AplPay DUNKIN #34676ROUND ROCK TX\n\n26031328466 212-507-9782\nAplPay DUNKIN #346762 Q35 346762\nROUND ROCK\nTX\nDescription : FAST FOOD RESTAURAN Price : 0.00\n212-507-9782\n\nCategory: Restaurant-Bar & Café' WHERE id = '1f2769cc-7a0c-49f7-8c00-d8678e084863';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA\n\n4BY9RUWLY2U MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase' WHERE id = '05065898-fd2a-4569-b22f-110a213c1498';\nUPDATE budget.expenses SET expense_name = 'Burros Tround Rock TX', notes = 'Amex: AplPay TST* BURROS TROUND ROCK TX\n\n21105176187 RESTAURANT\nAplPay TST* BURROS TEXMEX BAR AN 00014211\nROUND ROCK\nTX\nRESTAURANT\n\nCategory: Restaurant-Restaurant' WHERE id = '3e27d36e-4421-4a4f-aff8-4e79c28ef082';\nUPDATE budget.expenses SET expense_name = 'Home Depot', notes = 'Amex: AplPay THE HOME DEPOROUND ROCK TX\n\n07050050451 800-466-3337\nAplPay THE HOME DEPOT\nROUND ROCK\nTX\n800-466-3337\n\nCategory: Merchandise & Supplies-Hardware Supplies' WHERE id = 'b37b24a7-e1fc-44fb-b4d3-6271bcf1a6de';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA\n\nNY1ANAXEMNP MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase' WHERE id = '256a2449-8616-42bc-8740-7dba0400f833';\nUPDATE budget.expenses SET expense_name = 'Central Donutround Rock', notes = 'Amex: AplPay CENTRAL DONUTRound Rock TX\n\n3tFqAXm9TDH squareup.com/receipts\nAplPay CENTRAL DONUT\nRound Rock\nTX\nsquareup.com/receipts\n\nCategory: Restaurant-Bar & Café' WHERE id = '3cde055c-2788-4558-bb4d-e139afd065ab';\nUPDATE budget.expenses SET expense_name = 'H-E-B Curbside', notes = 'Amex: HEB CURBSIDE 1111111SAN ANTONIO TX\n\n0002:261452 8004323113\nHEB CURBSIDE 111111111\nSAN ANTONIO\nTX\nDescription : GROCERY STORES Price : 0.3463\n8004323113\n\nCategory: Merchandise & Supplies-Groceries' WHERE id = 'd3bfeb11-cdda-44ea-bfda-200bd8153f7c';\nUPDATE budget.expenses SET expense_name = 'Facebook Ads', notes = 'Amex: FACEBK *535QPYD8L2 MENLO PARK\n\n28031174686 3052154008 / payment-\n3052154008 / payment-prov\nFACEBK *535QPYD8L2\nMENLO PARK\n3052154008 / payment-prov\n\nCategory: Business Services-Advertising Services' WHERE id = '78a12968-3cdc-4909-b3d5-b587f4489139';\nUPDATE budget.expenses SET expense_name = 'H-E-B #024', notes = 'Amex: AplPay H-E-B #024 00AUSTIN TX\n\n000383813   8009874438\nAplPay H-E-B #024 000000000876039\nAUSTIN\nTX\n8009874438\n\nCategory: Merchandise & Supplies-Groceries' WHERE id = '7999e48a-d566-4a8a-8d86-a8f46614095e';\nUPDATE budget.expenses SET expense_name = 'DoorDash — Pokeworks', notes = 'Amex: AplPay BT*DD *DOORDASAN FRANCISCO CA\n\nQDR8VG6Q    8559731040\nAplPay BT*DD *DOORDASH POKEWORKS\nSAN FRANCISCO\nCA\n8559731040\n\nCategory: Restaurant-Restaurant' WHERE id = 'e345a524-7cf2-4db4-9b43-06985508b233';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON.COM AMZN.COM/BILL WA\n\n5EWYMABD01G BOOK STORES\nAMAZON.COM\nAMZN.COM/BILL\nWA\nBOOK STORES\n\nCategory: Merchandise & Supplies-Internet Purchase' WHERE id = '13122c9a-87ec-4fe8-a5ab-d2e3a4044cce';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA\n\n5ZMFLUR6XAQ MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase' WHERE id = 'a2e9c703-cb77-4016-a8bb-0ed3a54852c7';\nUPDATE budget.expenses SET expense_name = 'Bj''srestauranhuntington Beach', notes = 'Amex: AplPay BJ''SRESTAURANHUNTINGTON BEACH CA\n\n0522        FOOD/BEVERAG\nAplPay BJ''SRESTAURANTS MOBI\nHUNTINGTON BEACH\nCA\nFOOD/BEVERAG\n\nCategory: Restaurant-Restaurant' WHERE id = 'c7990fa1-e527-4a73-800b-25557e27beab';\nUPDATE budget.expenses SET expense_name = 'H-E-B Curbside', notes = 'Amex: HEB CURBSIDE 1111111SAN ANTONIO TX\n\n0002:262049 8004323113\nHEB CURBSIDE 111111111\nSAN ANTONIO\nTX\nDescription : GROCERY STORES Price : 0.0847\n8004323113\n\nCategory: Merchandise & Supplies-Groceries' WHERE id = '8bf4af58-7425-43c1-979c-6ec8e2b7d973';\nUPDATE budget.expenses SET expense_name = 'H-E-B Curbside', notes = 'Amex: HEB CURBSIDE 1111111SAN ANTONIO TX\n\n0002:262256 8004323113\nHEB CURBSIDE 111111111\nSAN ANTONIO\nTX\nDescription : GROCERY STORES Price : 0.195\n8004323113\n\nCategory: Merchandise & Supplies-Groceries' WHERE id = '496d7dfe-45c9-4a73-94b1-78f272a80b25';\nUPDATE budget.expenses SET expense_name = 'DoorDash — Pokeworks', notes = 'Amex: AplPay BT*DD *DOORDASAN FRANCISCO CA\n\n1AA33Z2J    8559731040\nAplPay BT*DD *DOORDASH POKEWORKS\nSAN FRANCISCO\nCA\n8559731040\n\nCategory: Restaurant-Restaurant' WHERE id = '88c5a08e-a79b-48b8-9b21-b34568abff27';\nUPDATE budget.expenses SET expense_name = 'Parking', notes = 'Amex: DAM-A 43684556018360AUSTIN TX\n\n73011006193 CHOSUNGALBIAUSTIN@GMA\nCHOSUNGALBIAUSTIN@GMAIL.C\nDAM-A 436845560183609\nAUSTIN\nTX\nCHOSUNGALBIAUSTIN@GMAIL.C\n\nCategory: Restaurant-Restaurant' WHERE id = '0145bb57-941f-4baf-854b-f7c227ac182f';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA\n\nGIXWML8G7K6 MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase' WHERE id = '30535299-35da-49cf-883e-129fa638bdc1';\nUPDATE budget.expenses SET expense_name = 'H-E-B Curbside', notes = 'Amex: HEB CURBSIDE 1111111SAN ANTONIO TX\n\n0002:262714 8004323113\nHEB CURBSIDE 111111111\nSAN ANTONIO\nTX\nDescription : GROCERY STORES Price : 0.9656\n8004323113\n\nCategory: Merchandise & Supplies-Groceries' WHERE id = '270404e8-0632-47e5-89d6-414cc440f436';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA\n\n6T3EW1W167C MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase' WHERE id = '9bbcf909-05eb-4ba2-ae0a-6264ddd049d0';\nUPDATE budget.expenses SET expense_name = 'Facebook Ads', notes = 'Amex: FACEBK *X3UECWR7L2 MENLO PARK\n\n27768017039 3052154008 / payment-\n3052154008 / payment-prov\nFACEBK *X3UECWR7L2\nMENLO PARK\n3052154008 / payment-prov\n\nCategory: Business Services-Advertising Services' WHERE id = 'a5968f0e-fa26-4f58-ac0a-abb0f11b8b07';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA\n\n6ACJR3TWA4D MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase' WHERE id = 'dbb7fc4d-7fa6-4eab-b46f-390ee35ebce3';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA\n\n6OACL9NEKTX MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase' WHERE id = '2e1b88af-c2d9-464a-9d12-8ce06a7e334c';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA\n\n1IEDUAQ3Z7W MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase' WHERE id = '6f91dccf-ebf7-4b89-86f6-261bdbb1dbf5';\nUPDATE budget.expenses SET expense_name = 'H-E-B Curbside', notes = 'Amex: HEB CURBSIDE 1111111SAN ANTONIO TX\n\n0002:262986 8004323113\nHEB CURBSIDE 111111111\nSAN ANTONIO\nTX\nDescription : GROCERY STORES Price : 0.3571\n8004323113\n\nCategory: Merchandise & Supplies-Groceries' WHERE id = 'd6b5d7bc-b98e-437e-8d2e-4e63b44b01ff';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA\n\n457Y024Z1HZ MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase' WHERE id = '1719e4d1-8cd6-4d0d-bd83-58e24de7cc3c';\nUPDATE budget.expenses SET expense_name = 'H-E-B Gas', notes = 'Amex: H-E-B GAS/CAR WASH #ROUND ROCK TX\n\n000269009   8009874438\nH-E-B GAS/CAR WASH #591 00000000087945\nROUND ROCK\nTX\n8009874438\n\nCategory: Transportation-Fuel' WHERE id = '5da1d5ef-9436-4723-9745-9f20a06a9205';\nUPDATE budget.expenses SET expense_name = 'In-N-Out', notes = 'Amex: AplPay IN-N-OUT ROUNROUND ROCK TX\n\n863412      FAST FOOD RESTAURANT\nAplPay IN-N-OUT ROUND ROCK\nROUND ROCK\nTX\nFAST FOOD RESTAURANT\n\nCategory: Restaurant-Bar & Café' WHERE id = 'a3e9e6c7-7713-4157-8660-fa443fad5a30';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA\n\n2K4DJC8U7F0 MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase' WHERE id = 'a8455ee5-1df2-4ab4-b088-21201ad0dc7e';\nUPDATE budget.expenses SET expense_name = 'DoorDash — Chipotlem', notes = 'Amex: AplPay BT*DD *DOORDASAN FRANCISCO CA\n\nG6P5YE5B    8559731040\nAplPay BT*DD *DOORDASH CHIPOTLEM\nSAN FRANCISCO\nCA\n8559731040\n\nCategory: Restaurant-Restaurant' WHERE id = '1904aee2-e8b0-4cdc-8f8f-094bafab8af7';\nUPDATE budget.expenses SET expense_name = 'Panda Express', notes = 'Amex: AplPay PANDA EXPRESSROUND ROCK TX\n\n245734      800-877-8988\nAplPay PANDA EXPRESS\nROUND ROCK\nTX\nDescription : FAST FOOD RESTAURAN Price : 0.00\n800-877-8988\n\nCategory: Restaurant-Bar & Café' WHERE id = '54b265f3-484f-4bb1-852f-405a1bf3883b';\nUPDATE budget.expenses SET expense_name = 'Green Mountain Energy', notes = 'Amex: GREEN MOUNTAIN ENERGHOUSTON TX\n\n2563440726 7152723369       78665\nELECTRICITY\nGREEN MOUNTAIN ENERG\nHOUSTON\nTX\nELECTRICITY\n7152723369       78665\n\nCategory: Other-Utilities' WHERE id = 'ad739380-5aa5-469f-9ce5-240d3f4aad19';\nUPDATE budget.expenses SET expense_name = 'Burros Tround Rock TX', notes = 'Amex: AplPay TST* BURROS TROUND ROCK TX\n\n21105176199 RESTAURANT\nAplPay TST* BURROS TEXMEX BAR AN 00014211\nROUND ROCK\nTX\nRESTAURANT\n\nCategory: Restaurant-Restaurant' WHERE id = '06f089f3-b742-48ba-99fd-e66bd78a3c94';\nUPDATE budget.expenses SET expense_name = 'Tractor Supplcedar Park', notes = 'Amex: AplPay TRACTOR SUPPLCEDAR PARK TX\n\n0900008971  8668724850\nAplPay TRACTOR SUPPLY CO\nCEDAR PARK\nTX\nDescription : REFER TO RECEIPT Price : 0.00\n8668724850\n\nCategory: Merchandise & Supplies-Hardware Supplies' WHERE id = '3c6ec55f-dd3b-4dd8-91e3-b0921960c32e';\nUPDATE budget.expenses SET expense_name = 'Facebook Ads', notes = 'Amex: FACEBK *3WGMUWM7L2 MENLO PARK\n\n27824667500 6507962848 / payment-\n6507962848 / payment-prov\nFACEBK *3WGMUWM7L2\nMENLO PARK\n6507962848 / payment-prov\n\nCategory: Business Services-Advertising Services' WHERE id = '8a5effad-d596-4ee4-840d-7a1f5f47d4e3';\nUPDATE budget.expenses SET expense_name = 'Ramen Taround Rock TX', notes = 'Amex: AplPay TST* RAMEN TAROUND ROCK TX\n\n21105176200 RESTAURANT\nAplPay TST* RAMEN TATSU-YA - ROU 00181835\nROUND ROCK\nTX\nRESTAURANT\n\nCategory: Restaurant-Restaurant' WHERE id = 'b89c22d4-193d-4a16-bc1b-f7e6e8f32c51';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA\n\n2HZFZPPS91V MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase' WHERE id = '2297adf4-7b06-48a3-8c74-441bc5e6ed65';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA\n\n4TQ05NBZWI9 MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase' WHERE id = '41b3c349-36d4-4b38-b5bf-ab5dc5f19806';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA\n\n387QC1KZOD3 MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase' WHERE id = '89ddcc71-aa45-4023-91fa-6ef52477b149';\nUPDATE budget.expenses SET expense_name = 'H-E-B Curbside', notes = 'Amex: HEB CURBSIDE 1111111SAN ANTONIO TX\n\n0001:603445 8004323113\nHEB CURBSIDE 111111111\nSAN ANTONIO\nTX\nDescription : GROCERY STORES Price : 0.3363\n8004323113\n\nCategory: Merchandise & Supplies-Groceries' WHERE id = 'aef1db8c-a839-4c60-93d1-e66a546be887';\nUPDATE budget.expenses SET expense_name = 'H-E-B #108', notes = 'Amex: H-E-B ONLINE #108 855-803-0611 TX\n\nHEB20472942GROCERIES\nH-E-B ONLINE #108\n855-803-0611\nTX\nGROCERIES\n\nCategory: Merchandise & Supplies-Groceries' WHERE id = 'd0700daa-3880-449c-a5db-594f2e07a0b0';\nUPDATE budget.expenses SET expense_name = 'Supabase', notes = 'Amex: SUPABASE SINGAPORE SG\n\nCH_3TVV8FJD +6587498462\nSUPABASE\nSINGAPORE\nSG\n+6587498462\n\nCategory: Merchandise & Supplies-Computer Supplies' WHERE id = 'ac2b7897-627a-4f69-b7ac-0a38b2a5eabc';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA\n\n1KY4US5T80F MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase' WHERE id = '4b26ad72-1157-4c69-9020-c0033a8ef822';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA\n\n7FCH300F1ZX MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase' WHERE id = 'b82148aa-b6b4-4075-b489-b02982e65f7f';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON.COM AMZN.COM/BILL WA\n\n6JOAQ4WW6KD BOOK STORES\nAMAZON.COM\nAMZN.COM/BILL\nWA\nBOOK STORES\n\nCategory: Merchandise & Supplies-Internet Purchase' WHERE id = '099db31e-c0fb-4b82-bc63-6e3e9f37f5ae';\nUPDATE budget.expenses SET expense_name = 'Facebook Ads', notes = 'Amex: FACEBK *ULJFDYM8L2 MENLO PARK\n\n27995285380 650-543-4800 / paymen\n650-543-4800 / payment-pr\nFACEBK *ULJFDYM8L2\nMENLO PARK\n650-543-4800 / payment-pr\n\nCategory: Business Services-Advertising Services' WHERE id = '2c3bf0aa-d547-401c-835f-42e458d613e1';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA\n\n1XLF4W6I1M2 MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase' WHERE id = '7c51569f-890e-42d8-a41e-5ab0b823141e';\nUPDATE budget.expenses SET expense_name = 'H-E-B Gas', notes = 'Amex: H-E-B GAS/CAR WASH #ROUND ROCK TX\n\n000672912   8009874438\nH-E-B GAS/CAR WASH #591 00000000087945\nROUND ROCK\nTX\n8009874438\n\nCategory: Transportation-Fuel' WHERE id = '9f4993d3-9fd9-4226-89eb-8b96416f20b2';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA\n\n147AK6A1J9S MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase' WHERE id = '1794c386-a2a0-47d8-a5f8-48250850ed16';\nUPDATE budget.expenses SET expense_name = 'Target', notes = 'Amex: AplPay TARGET.COM BROOKLYN PARK MN\n\n91200359504 800-591-3869\nAplPay TARGET.COM\nBROOKLYN PARK\nMN\nDescription : APPAREL HSWRS/ACC Price : 0.00\n800-591-3869\n\nCategory: Merchandise & Supplies-Internet Purchase' WHERE id = '2b08c7ac-90ab-4c13-b7be-2ab91576821c';\nUPDATE budget.expenses SET expense_name = 'EL Pollo Ricoround Rock', notes = 'Amex: AplPay EL POLLO RICOROUND ROCK TX\n\n10156320260 5123397300\nAplPay EL POLLO RICO 8 650000013380442\nROUND ROCK\nTX\n5123397300\n\nCategory: Restaurant-Restaurant' WHERE id = '745216cf-fa9f-4512-b854-0e3d49b67985';\nUPDATE budget.expenses SET expense_name = 'Walmart', notes = 'Amex: WALMART.COM 80092562BENTONVILLE AR\n\nWP19XR6Y2HE 8009256278\nWALMART.COM 8009256278 09920\nBENTONVILLE\nAR\nDescription : REFER TO RECEIPT Price : 0.00\n8009256278\n\nCategory: Merchandise & Supplies-Internet Purchase' WHERE id = '0a055fa2-f244-40f6-ab81-190914617bd7';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA\n\n3MO344HGQMW MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase' WHERE id = '4f59e430-ecb6-462f-949e-2d00a6c921d4';\nUPDATE budget.expenses SET expense_name = 'Dollar Tree', notes = 'Amex: AplPay DOLLAR TREE 0ROUND ROCK TX\n\n800106950498775308733\nVARIETY STORES\nAplPay DOLLAR TREE 000001162\nROUND ROCK\nTX\nVARIETY STORES\n8775308733\n\nCategory: Merchandise & Supplies-Groceries' WHERE id = '6573d2d3-c321-47a9-bbde-0a7b71f3d576';\nUPDATE budget.expenses SET expense_name = 'Membership Fee', notes = 'Amex: MEMBERSHIP FEE\n\nMEMBERSHIP FEE\n\nCategory: Fees & Adjustments-Fees & Adjustments' WHERE id = 'b184d8b0-f7db-4dc2-ae3c-a6d966626f5f';\nUPDATE budget.expenses SET expense_name = 'Membership Fee', notes = 'Amex: MEMBERSHIP FEE\n\nMEMBERSHIP FEE\n\nCategory: Fees & Adjustments-Fees & Adjustments' WHERE id = 'db39eed1-9b17-43fd-ae2b-920a4a6fb76c';\nUPDATE budget.expenses SET expense_name = 'Dollar Tree', notes = 'Amex: AplPay DOLLAR TREE 0ROUND ROCK TX\n\n800300183828775308733\nVARIETY STORES\nAplPay DOLLAR TREE 000001162\nROUND ROCK\nTX\nVARIETY STORES\n8775308733\n\nCategory: Merchandise & Supplies-Groceries' WHERE id = 'e50dfe8d-c115-40ca-9763-523e8b1ff3e6';\nUPDATE budget.expenses SET expense_name = 'Starbucks', notes = 'Amex: AplPay STARBUCKS 800-782-7282 WA\n\nXESDM1BDF5L GIFT CARD\nAplPay STARBUCKS\n800-782-7282\nWA\nGIFT CARD\n\nCategory: Restaurant-Bar & Café' WHERE id = 'f6998574-1278-4031-b7d5-cf8d96a56743';\nUPDATE budget.expenses SET expense_name = 'DoorDash — Dsan Francisco CA', notes = 'Amex: AplPay DD *DOORDASHDSAN FRANCISCO CA\n\nCH_2TYBOMRW +16506819470\nAplPay DD *DOORDASHDASHPASS\nSAN FRANCISCO\nCA\n+16506819470\n\nCategory: Restaurant-Restaurant' WHERE id = 'af0f07a2-372f-4904-aa0f-7caf91360458';\nUPDATE budget.expenses SET expense_name = 'H-E-B Curbside', notes = 'Amex: HEB CURBSIDE 1111111SAN ANTONIO TX\n\n0001:608867 8004323113\nHEB CURBSIDE 111111111\nSAN ANTONIO\nTX\nDescription : GROCERY STORES Price : 0.0964\n8004323113\n\nCategory: Merchandise & Supplies-Groceries' WHERE id = 'ccba96c6-c1a4-42ed-aa63-e32ff338202d';\nUPDATE budget.expenses SET expense_name = 'Chili''s', notes = 'Amex: AplPay CHILI''S ROUND ROCK TX\n\n30202671727 800-983-4637\nAplPay CHILI''S\nROUND ROCK\nTX\nDescription : FOOD/BEVERAGE Price : 0.00\n800-983-4637\n\nCategory: Restaurant-Restaurant' WHERE id = 'dbab4bd4-0027-4cd7-b759-e6b252952f2c';\nUPDATE budget.expenses SET expense_name = 'EL Pollo Ricoround Rock', notes = 'Amex: AplPay EL POLLO RICOROUND ROCK TX\n\n10156320260 5123397300\nAplPay EL POLLO RICO 8 650000013380442\nROUND ROCK\nTX\n5123397300\n\nCategory: Restaurant-Restaurant' WHERE id = '078898d8-9466-42a9-8737-0e5cb3e17e9a';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA' WHERE id = '1297ea71-c711-43db-aaf6-0059ea8ae964';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON.COM AMZN.COM/BILL WA' WHERE id = '206c5a2c-860f-4f96-a30e-5b2530c8bfcc';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON.COM AMZN.COM/BILL WA' WHERE id = '2c92b0c8-ad92-4bdd-8a54-e6943adb891e';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA' WHERE id = '4ba8343a-56e3-46ce-be77-a76e75a4e6d4';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON.COM AMZN.COM/BILL WA' WHERE id = '7b3c8e8f-d1e6-4b54-a351-990ea9c18329';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA' WHERE id = '7d33ca11-7c71-4d8b-baa3-824aeb342791';\nUPDATE budget.expenses SET expense_name = 'Subway', notes = 'Amex: AplPay SUBWAY 37288 ROUND ROCK TX' WHERE id = '82b41374-72ad-429f-b4e4-70acf51a869b';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON.COM AMZN.COM/BILL WA' WHERE id = 'b157974e-0f6a-40e0-9d81-bcb2a24619f9';\nUPDATE budget.expenses SET expense_name = 'Zoho* Zoho-zoho Corppleasanton', notes = 'Amex: ZOHO* ZOHO-ZOHO CORPPLEASANTON CA' WHERE id = 'c20b6664-259f-47de-9e40-aeed97f1bc47';\nUPDATE budget.expenses SET expense_name = 'H-E-B Curbside', notes = 'Amex: HEB CURBSIDE 1111111SAN ANTONIO TX' WHERE id = 'ddaf4977-c1d8-4309-bc5f-55f900d32037';\nUPDATE budget.expenses SET expense_name = 'Zoho* Zoho-workplacepleasanton', notes = 'Amex: ZOHO* ZOHO-WORKPLACEPLEASANTON CA' WHERE id = '353500c0-ed2c-4876-b5de-e52f0534d804';\nUPDATE budget.expenses SET expense_name = 'McDonald''s', notes = 'Amex: AplPay MCDONALD''S F2ROUND ROCK TX' WHERE id = '90b4351b-face-4df6-9b49-73fa66e628ce';\nUPDATE budget.expenses SET expense_name = 'Chick-fil-A', notes = 'Amex: AplPay CHICK-FIL-A #ROUND ROCK TX' WHERE id = 'a727501d-7970-4022-b650-bca16d53398f';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON.COM AMZN.COM/BILL WA' WHERE id = 'ab1f37a5-9ee7-4192-aab3-3dc8cd399de4';\nUPDATE budget.expenses SET expense_name = 'H-E-B Curbside', notes = 'Amex: HEB CURBSIDE 1111111SAN ANTONIO TX' WHERE id = '453880d6-bb76-419e-b300-dbe4cd81deb2';\nUPDATE budget.expenses SET expense_name = 'H-E-B Gas', notes = 'Amex: H-E-B GAS/CAR WASH #ROUND ROCK TX' WHERE id = '5d6cbd6b-60ee-448e-8544-b44ae8c30629';\nUPDATE budget.expenses SET expense_name = 'McDonald''s', notes = 'Amex: AplPay MCDONALD''S F4ROUND ROCK TX' WHERE id = 'fda59ddf-9f91-4e3f-abe6-218c6058cce7';\nUPDATE budget.expenses SET expense_name = 'Burrotes', notes = 'Amex: AplPay SPO*BURROSTEXROUND ROCK TX' WHERE id = 'c3385df5-01bd-49b9-b5dc-f40e26615857';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON.COM AMZN.COM/BILL WA' WHERE id = 'ede518ce-5d46-4707-90ae-62c8947ed9b3';\nUPDATE budget.expenses SET expense_name = 'Supabase', notes = 'Amex: SUPABASE SINGAPORE SG' WHERE id = '8740c18c-b160-490e-8cab-6eea24078358';\nUPDATE budget.expenses SET expense_name = 'Shell Servicecedar Park', notes = 'Amex: AplPay SHELL SERVICECEDAR PARK TX' WHERE id = 'a479769f-a37e-42d8-b74a-184668cac41f';\nUPDATE budget.expenses SET expense_name = 'Tractor Supplhutto', notes = 'Amex: AplPay TRACTOR SUPPLHUTTO TX' WHERE id = '321faa01-4518-4dc8-b904-7b6850a1162e';\nUPDATE budget.expenses SET expense_name = 'Target', notes = 'Amex: AplPay TARGET ROUND ROCK TX' WHERE id = 'f4b19033-2ffe-4b90-85da-13e40d513ab4';\nUPDATE budget.expenses SET expense_name = 'Starbucks', notes = 'Amex: AplPay STARBUCKS 800-782-7282 WA' WHERE id = '7a55f67f-aa50-4750-8aa9-279980ea1649';\nUPDATE budget.expenses SET expense_name = 'H-E-B Curbside', notes = 'Amex: HEB CURBSIDE 1111111SAN ANTONIO TX' WHERE id = 'c9aea00d-c2cf-4444-8757-70e771d5e546';\nUPDATE budget.expenses SET expense_name = 'Walmart', notes = 'Amex: WALMART.COM 80092562BENTONVILLE AR' WHERE id = 'fefe71ca-090e-47d3-88c6-065635a81608';\nUPDATE budget.expenses SET expense_name = 'Facebook Ads', notes = 'Amex: FACEBK *ZRJDN4A8L4 MENLO PARK' WHERE id = '15fab3d9-381a-41bc-969c-6e7f62da805c';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA' WHERE id = '39096d4c-14a7-4e9b-891f-d9115354e44b';\nUPDATE budget.expenses SET expense_name = 'EL Pollo Ricoround Rock', notes = 'Amex: AplPay EL POLLO RICOROUND ROCK TX' WHERE id = 'a255a644-a027-4b2d-b1f2-dbb741f6157b';\nUPDATE budget.expenses SET expense_name = 'In-N-Out', notes = 'Amex: AplPay IN-N-OUT ROUNROUND ROCK TX' WHERE id = 'ca360cbc-a81f-45e4-82e9-0212bcccde86';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA' WHERE id = '37cd6165-a41b-4bb9-82cf-02c4eb7c40b2';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA' WHERE id = '61f5f19f-b864-4ad2-a6c1-476cf5f4460c';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA' WHERE id = '7ed72100-ca7a-4ce3-97ff-b5ad4a7e5090';\nUPDATE budget.expenses SET expense_name = 'Burrotes', notes = 'Amex: AplPay SPO*BURROSTEXROUND ROCK TX' WHERE id = 'f6c50594-64ff-465d-99a1-d7a00ecb8152';\nUPDATE budget.expenses SET expense_name = 'Walmart', notes = 'Amex: WALMART.COM 80092562BENTONVILLE AR' WHERE id = '2392e8be-c326-4cf2-a99e-6976c25310cc';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA' WHERE id = '2ced6331-c656-482e-90ce-b742fc99c615';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA' WHERE id = '7b433e0e-39b8-447e-bfc3-3e058634ca76';\nUPDATE budget.expenses SET expense_name = 'Green Mountain Energy', notes = 'Amex: GREEN MOUNTAIN ENERGHOUSTON TX' WHERE id = 'c316e678-a835-41dd-b8fb-4a033e853ba1';\nUPDATE budget.expenses SET expense_name = 'Walmart', notes = 'Amex: WAL-MART SUPERCENTERROUND ROCK TX' WHERE id = '3751a43a-d946-4178-9ab3-8b612e9360ae';\nUPDATE budget.expenses SET expense_name = 'Subway', notes = 'Amex: AplPay SUBWAY 37288 ROUND ROCK TX' WHERE id = '51a7f75b-2cd6-44d2-b0e2-04045cbd069c';\nUPDATE budget.expenses SET expense_name = 'Subway', notes = 'Amex: AplPay SUBWAY 37288 ROUND ROCK TX' WHERE id = 'c487bbec-4dca-4989-92be-809c90e72c94';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA' WHERE id = '648611f9-cd29-407d-9540-38c78a8c7ce1';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA' WHERE id = '8137921c-2ca3-478a-8a23-954641d3f792';\nUPDATE budget.expenses SET expense_name = 'H-E-B Curbside', notes = 'Amex: HEB CURBSIDE 1111111SAN ANTONIO TX' WHERE id = '926c44f9-2d15-4db3-b288-dee754a1b59a';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA' WHERE id = 'a64b3c94-22fe-4a57-b715-81be45fa228e';\nUPDATE budget.expenses SET expense_name = 'Facebook Ads', notes = 'Amex: FACEBK *P5YQM3W7L4 MENLO PARK' WHERE id = '4b5ae200-cf9d-43e8-acf7-3a2dae98e1ba';\nUPDATE budget.expenses SET expense_name = 'Chipotle', notes = 'Amex: AplPay CHIPOTLE 0117ROUND ROCK TX' WHERE id = '9290498a-6ec4-4fa0-a69b-d8c4435d743a';\nUPDATE budget.expenses SET expense_name = 'H-E-B Curbside', notes = 'Amex: HEB CURBSIDE 1111111SAN ANTONIO TX' WHERE id = '8a457e34-5aab-4aa7-a0a5-d6e8785ba07f';\nUPDATE budget.expenses SET expense_name = 'Panda Express', notes = 'Amex: AplPay PANDA EXPRESSROUND ROCK TX' WHERE id = '99d9b2a0-dda9-4c7b-8b48-c8a7218ae2db';\nUPDATE budget.expenses SET expense_name = 'Bj''srestauranhuntington Beach', notes = 'Amex: AplPay BJ''SRESTAURANHUNTINGTON BEACH CA' WHERE id = 'c982a880-dbfe-44aa-be0e-2b95ac95bcbd';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA' WHERE id = 'd4f86c84-59ab-4910-9b1e-c15cbb2650d5';\nUPDATE budget.expenses SET expense_name = 'Panda Express', notes = 'Amex: AplPay PANDA EXPRESSROUND ROCK TX' WHERE id = '2a73d776-942d-417f-8f8c-f372ec10086a';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA' WHERE id = '702dcc89-1273-46ad-a5c2-c1df28a35156';\nUPDATE budget.expenses SET expense_name = 'Ramen Taround Rock TX', notes = 'Amex: AplPay TST* RAMEN TAROUND ROCK TX' WHERE id = '0df6aac5-caff-4efa-80b7-c0a28866b071';\nUPDATE budget.expenses SET expense_name = 'Supabase', notes = 'Amex: SUPABASE SINGAPORE SG' WHERE id = 'ba9fac77-47b6-4e9f-b69b-228a68c1513a';\nUPDATE budget.expenses SET expense_name = 'Target', notes = 'Amex: AplPay TARGET ROUND ROCK TX' WHERE id = 'adcd7574-a05b-44ae-b045-a40268f33c4d';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA' WHERE id = '2c75ee35-8701-4da6-bbec-6f60747f9d67';\nUPDATE budget.expenses SET expense_name = 'H-E-B Gas', notes = 'Amex: H-E-B GAS/CAR WASH #ROUND ROCK TX' WHERE id = '48430b01-0047-4a7f-a611-8dab15814e11';\nUPDATE budget.expenses SET expense_name = 'H-E-B Curbside', notes = 'Amex: HEB CURBSIDE 1111111SAN ANTONIO TX' WHERE id = '74adb099-89ce-47cb-bc4b-353f5a03f682';\nUPDATE budget.expenses SET expense_name = 'Dollar Tree', notes = 'Amex: AplPay DOLLAR TREE 0PFLUGERVILLE TX' WHERE id = 'a5a89bf1-66c3-482c-8ea0-4e129300817f';\nUPDATE budget.expenses SET expense_name = 'Target', notes = 'Amex: AplPay TARGET.COM BROOKLYN PARK MN' WHERE id = 'a84d2d35-ffad-47eb-afe2-064929fa14fb';\nUPDATE budget.expenses SET expense_name = 'Home Depot', notes = 'Amex: AplPay THE HOME DEPOROUND ROCK TX' WHERE id = '6c2b08c6-27fb-46f2-a452-eea1486600e0';\nUPDATE budget.expenses SET expense_name = 'Facebook Ads', notes = 'Amex: FACEBK *BUWLG3N7L4 MENLO PARK' WHERE id = 'ef75aca8-fdfe-4654-9d69-1f9f0924c3e6';\nUPDATE budget.expenses SET expense_name = 'H-E-B Curbside', notes = 'Amex: HEB CURBSIDE 1111111SAN ANTONIO TX' WHERE id = 'f7f56c18-b868-44bb-a384-291acf575a5c';\nUPDATE budget.expenses SET expense_name = 'Goodwill 1228round Rock', notes = 'Amex: AplPay GOODWILL 1228ROUND ROCK TX' WHERE id = 'b8d4f99c-c721-4710-803a-6699192eaf77';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA' WHERE id = 'fc1cd74e-e2b5-4645-8abc-263f4e4867f3';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA' WHERE id = 'ff1c5e90-3fbd-4064-97b6-c898cdb3871f';\nUPDATE budget.expenses SET expense_name = 'DoorDash — San Francisco CA', notes = 'Amex: AplPay DD *DOORDASH SAN FRANCISCO CA' WHERE id = '11cc207d-31e2-4d3f-bee4-2138cd7a56b2';\nUPDATE budget.expenses SET expense_name = 'In-N-Out', notes = 'Amex: AplPay IN-N-OUT ROUNROUND ROCK TX' WHERE id = '330d6cba-a3c8-4ece-8a41-f36d959f0f5f';\nUPDATE budget.expenses SET expense_name = 'H-E-B Curbside', notes = 'Amex: HEB CURBSIDE 1111111SAN ANTONIO TX' WHERE id = '6d71e7a2-7f19-4df4-8651-01b6270b435f';\nUPDATE budget.expenses SET expense_name = 'Amex adjustment', notes = 'Amex: DR ADJ REDIST CADV PRIN' WHERE id = 'd0d37fd8-2eca-4152-a7b0-0d5864acdd33';\nUPDATE budget.expenses SET expense_name = 'DoorDash', notes = 'Amex: AplPay BT*DD *DOORDASAN FRANCISCO CA' WHERE id = 'dbe5252a-bb24-48b2-ab41-86e81e7811b4';\nUPDATE budget.expenses SET expense_name = 'Round Rock Soround Rock', notes = 'Amex: AplPay ROUND ROCK SOROUND ROCK TX' WHERE id = '4cbde1e6-26a3-41da-bc1c-2b27fef79c52';\nUPDATE budget.expenses SET expense_name = 'Tesla Palo Alto', notes = 'Amex: TESLA PALO ALTO' WHERE id = '58c29d0c-f5bf-47f8-9924-640c8023a552';\nUPDATE budget.expenses SET expense_name = 'H-E-B Gas', notes = 'Amex: H-E-B GAS/CAR WASH #ROUND ROCK TX' WHERE id = '8d09d3ca-3e80-462d-b75b-3df047c5210c';\nUPDATE budget.expenses SET expense_name = 'Sharetea', notes = 'Amex: AplPay SHARETEA ROUNROUND ROCK TX' WHERE id = 'b9dff139-1c59-4652-bb84-11386e69c9c7';\nUPDATE budget.expenses SET expense_name = 'DoorDash — Dsan Francisco CA', notes = 'Amex: AplPay DD *DOORDASHDSAN FRANCISCO CA' WHERE id = 'ba836d60-c89e-4d9b-aa06-dc27037969c7';\nUPDATE budget.expenses SET expense_name = 'Cheesecake Factory', notes = 'Amex: AplPay CHEESECAKE AUAUSTIN TX' WHERE id = 'bd464f48-017a-46c6-9687-b3d4e1a60603';\nUPDATE budget.expenses SET expense_name = 'Sharetea', notes = 'Amex: AplPay SHARETEA ROUNROUND ROCK TX' WHERE id = 'df6b00f2-dafb-4d85-a946-05eca29931d2';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA' WHERE id = '9256ba02-6adb-475d-9977-441db0ac0193';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON.COM AMZN.COM/BILL WA' WHERE id = 'ae4ec35e-48b6-4bea-872c-0852f3ef9b41';\nUPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA' WHERE id = 'febe25f8-eac3-46e3-87da-c86013d6c025';\nUPDATE budget.expenses SET expense_name = 'Taco Bell', notes = 'Amex: AplPay TACO BELL ROUND ROCK TX' WHERE id = '18214298-009f-44b0-827b-a2b1cdda03ed';"
+}

@@ -99,6 +99,24 @@ function isSiblingSplit(tx: StripeTransaction): boolean {
   return (tx.metadata as Record<string, string> | null)?.is_sibling_split === 'true'
 }
 
+function isBundledWithSupplyFee(tx: StripeTransaction): boolean {
+  return tx.metadata?.bundled_with_supply_fee === 'true'
+}
+
+/**
+ * A sibling's share of a charge already counted in full on the primary row of the same type.
+ * Rows bundled with a supply fee are not: their amount is taken out of the supply total instead,
+ * even when they also carry the sibling flag.
+ */
+function isSiblingShare(tx: StripeTransaction): boolean {
+  return isSiblingSplit(tx) && !isBundledWithSupplyFee(tx)
+}
+
+/** The charge without any card/ACH fee the family covered (as on the Budget page). */
+function centsBeforeFees(tx: StripeTransaction): number {
+  return tx.cover_fees ? (tx.intended_amount_cents ?? tx.amount_cents) : tx.amount_cents
+}
+
 function isSchoolYearHomeschool(tx: StripeTransaction): boolean {
   if (tx.payment_type !== 'homeschool_dropin') return false
   const meta = (tx.metadata ?? {}) as Record<string, string>
@@ -272,30 +290,30 @@ export function SchoolYearPaymentsClient({ transactions, studentMap, gradeMap, p
     })
   }, [baseTxs, typeFilter, statusFilter, dateRange, search, studentMap, parentNameMap, filterEpoch])
 
-  // Stat cards - from all SY transactions (not filtered)
+  // Stat cards - from all SY transactions (not filtered), before card/ACH fees
   const stats = useMemo(() => {
     const paidTxs = baseTxs.filter(tx => isPaid(tx.status))
 
-    // Supply: for bundled rows use only the supply component; non-bundled use full amount_cents
+    // Tuition / homeschool sold inside a supply fee checkout, by the checkout it belongs to
+    const bundledByCheckout = new Map<string, number>()
+    for (const t of paidTxs) {
+      const primaryId = t.metadata?.primary_session_id
+      if (!isBundledWithSupplyFee(t) || typeof primaryId !== 'string') continue
+      bundledByCheckout.set(primaryId, (bundledByCheckout.get(primaryId) ?? 0) + centsBeforeFees(t))
+    }
+
+    // Supply: what is left after every child's bundled tuition / homeschool (counted below)
     const supplyTotal = paidTxs
-      .filter(t => t.payment_type === 'supply_fee' && !isSiblingSplit(t))
-      .reduce((s, t) => {
-        const meta = (t.metadata ?? {}) as Record<string, string>
-        const bundleAmt = parseInt(meta.bundle_amount_cents ?? '0')
-        if (bundleAmt > 0) {
-          return s + (t.intended_amount_cents ?? t.amount_cents) - bundleAmt
-        }
-        return s + t.amount_cents
-      }, 0)
+      .filter(t => t.payment_type === 'supply_fee' && !isSiblingShare(t))
+      .reduce((s, t) => s + centsBeforeFees(t) - (bundledByCheckout.get(t.stripe_session_id ?? '') ?? 0), 0)
 
     const tuitionTotal = paidTxs
-      .filter(t => t.payment_type === 'school_year_tuition')
-      .reduce((s, t) => s + t.amount_cents, 0)
+      .filter(t => t.payment_type === 'school_year_tuition' && !isSiblingShare(t))
+      .reduce((s, t) => s + centsBeforeFees(t), 0)
 
-    // HS: include ALL HS rows (bundled children have amount_cents = the HS component)
     const hsTotal = paidTxs
-      .filter(t => t.payment_type === 'homeschool_dropin' || t.payment_type === 'homeschool')
-      .reduce((s, t) => s + t.amount_cents, 0)
+      .filter(t => (t.payment_type === 'homeschool_dropin' || t.payment_type === 'homeschool') && !isSiblingShare(t))
+      .reduce((s, t) => s + centsBeforeFees(t), 0)
 
     return { supplyTotal, tuitionTotal, hsTotal, combined: supplyTotal + tuitionTotal + hsTotal }
   }, [baseTxs])

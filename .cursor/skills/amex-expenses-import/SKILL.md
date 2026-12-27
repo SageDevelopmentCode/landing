@@ -73,18 +73,16 @@ Capture from `--json` output: `count`, `total`, `minDate`, `maxDate`, **`categor
 
 ### Step 2: Analyze categories (before insert)
 
-Present **`categorySummary`** to the user: for each category, show `count` and `total` (dollars).
+Always do this scan on every import. Do **not** skip it because Supplies looks small.
 
-- Sort by `total` descending so the largest buckets are obvious
-- If **Supplies & Materials** is unusually large, scan unmatched merchants in `rows` and propose new regex rules (see [reference.md](reference.md))
-- Do **not** insert until the user confirms the breakdown looks reasonable (same analyze-then-import pattern as `@teacher-pay-import`)
-
-If rules need changing before import, edit **both**:
-
-- [`app/lib/budget/categorize-expense.ts`](../../../app/lib/budget/categorize-expense.ts)
-- [`scripts/lib/categorize-expense.mjs`](../../../scripts/lib/categorize-expense.mjs)
-
-Re-run Step 1 after rule changes.
+1. Present **`categorySummary`** to the user: for each category, show `count` and `total` (dollars). Sort by `total` descending so the largest buckets are obvious.
+2. Scan **every** `Supplies & Materials` row that did **not** match an explicit supplies merchant rule (Amazon, Target, H-E-B, Walmart, Home Depot, Dollar Tree, Sprouts, PetSmart, and similar grocery/retail supplies in [reference.md](reference.md)). Unmatched merchants land in Supplies only because it is the default.
+3. Propose recategorization for unmatched merchants that clearly belong in another budget category (software, fuel/travel, professional services, meals, events, etc.).
+4. After the user confirms the proposed recategorization, edit **both** rule files:
+   - [`app/lib/budget/categorize-expense.ts`](../../../app/lib/budget/categorize-expense.ts)
+   - [`scripts/lib/categorize-expense.mjs`](../../../scripts/lib/categorize-expense.mjs)
+5. Re-run Step 1 after rule changes.
+6. Present the **final** `categorySummary` and wait for confirmation. Do **not** insert until the user confirms the breakdown looks reasonable (same analyze-then-import pattern as `@teacher-pay-import`).
 
 For **already-imported** rows, re-categorize in bulk:
 
@@ -178,9 +176,11 @@ Agent actions:
 
 1. Read this skill
 2. `node scripts/amex-csv-to-expenses-sql.mjs <csv> --json`
-3. Show `categorySummary` → user confirms
-4. Duplicate check → insert batches → verify
-5. Report count, total, and category breakdown
+3. Show `categorySummary`, scan unmatched Supplies merchants, propose recategorization
+4. After confirmation, update both rule files if needed and re-run the parser
+5. Show the final breakdown → user confirms
+6. Duplicate check → insert batches → verify
+7. Report count, total, and category breakdown
 
 ## Reference
 

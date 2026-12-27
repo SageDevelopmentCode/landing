@@ -1,0 +1,25 @@
+1XLF4W6I1M2 MERCHANDISE
+AMAZON MARKETPLACE NA PA
+AMZN.COM/BILL
+WA
+MERCHANDISE
+Category: Merchandise & Supplies-Internet Purchase' WHERE id = '7c51569f-890e-42d8-a41e-5ab0b823141e';
+UPDATE budget.expenses SET expense_name = 'H-E-B Gas', notes = 'Amex: H-E-B GAS/CAR WASH #ROUND ROCK TX
+000672912   8009874438
+H-E-B GAS/CAR WASH #591 00000000087945
+ROUND ROCK
+TX
+8009874438
+Category: Transportation-Fuel' WHERE id = '9f4993d3-9fd9-4226-89eb-8b96416f20b2';
+UPDATE budget.expenses SET expense_name = 'Amazon', notes = 'Amex: AMAZON MARKEPLACE NA PA
+147AK6A1J9S MERCHANDISE
+AMAZON MARKETPLACE NA PA
+AMZN.COM/BILL
+WA
+MERCHANDISE
+Category: Merchandise & Supplies-Internet Purchase' WHERE id = '1794c386-a2a0-47d8-a5f8-48250850ed16';
+UPDATE budget.expenses SET expense_name = 'Target', notes = 'Amex: AplPay TARGET.COM BROOKLYN PARK MN
+91200359504 800-591-3869
+AplPay TARGET.COM
+BROOKLYN PARK
+MN

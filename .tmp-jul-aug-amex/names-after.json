@@ -1,0 +1,8 @@
+{
+  "from": "2026-07-01",
+  "to": "2026-09-01",
+  "changeCount": 0,
+  "distinctNewNames": [],
+  "changes": [],
+  "updateSql": "-- No expense name updates needed"
+}

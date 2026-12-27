@@ -1,0 +1,1472 @@
+[
+  {
+    "id": "69af7790-fa6c-4204-8bcf-b9896f805fef",
+    "expense_name": "AplPay BJ'SRESTAURANHUNTINGTON BEACH    CA",
+    "category": "Supplies & Materials",
+    "amount": 28.13,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-01",
+    "notes": "0522        FOOD/BEVERAG\nAplPay BJ'SRESTAURANTS MOBI\nHUNTINGTON BEACH\nCA\nFOOD/BEVERAG\n\nCategory: Restaurant-Restaurant",
+    "is_deleted": false
+  },
+  {
+    "id": "7cd88ad4-8d9c-4945-8c12-9e8e5d66a55d",
+    "expense_name": "AplPay TARGET.COM   BROOKLYN PARK       MN",
+    "category": "Supplies & Materials",
+    "amount": 31.39,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-02",
+    "notes": "91200354248 800-591-3869\nAplPay TARGET.COM\nBROOKLYN PARK\nMN\nDescription : APPAREL HSWRS/ACC Price : 0.00\n800-591-3869\n\nCategory: Merchandise & Supplies-Internet Purchase",
+    "is_deleted": false
+  },
+  {
+    "id": "1f2769cc-7a0c-49f7-8c00-d8678e084863",
+    "expense_name": "AplPay DUNKIN #34676ROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 18.6,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-03",
+    "notes": "26031328466 212-507-9782\nAplPay DUNKIN #346762 Q35 346762\nROUND ROCK\nTX\nDescription : FAST FOOD RESTAURAN Price : 0.00\n212-507-9782\n\nCategory: Restaurant-Bar & Caf\u00e9",
+    "is_deleted": false
+  },
+  {
+    "id": "05065898-fd2a-4569-b22f-110a213c1498",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 10.81,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-04",
+    "notes": "4BY9RUWLY2U MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase",
+    "is_deleted": false
+  },
+  {
+    "id": "3e27d36e-4421-4a4f-aff8-4e79c28ef082",
+    "expense_name": "AplPay TST* BURROS TROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 41.87,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-05",
+    "notes": "21105176187 RESTAURANT\nAplPay TST* BURROS TEXMEX BAR AN 00014211\nROUND ROCK\nTX\nRESTAURANT\n\nCategory: Restaurant-Restaurant",
+    "is_deleted": false
+  },
+  {
+    "id": "b37b24a7-e1fc-44fb-b4d3-6271bcf1a6de",
+    "expense_name": "AplPay THE HOME DEPOROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 60.74,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-05",
+    "notes": "07050050451 800-466-3337\nAplPay THE HOME DEPOT\nROUND ROCK\nTX\n800-466-3337\n\nCategory: Merchandise & Supplies-Hardware Supplies",
+    "is_deleted": false
+  },
+  {
+    "id": "256a2449-8616-42bc-8740-7dba0400f833",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 32.46,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-06",
+    "notes": "NY1ANAXEMNP MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase",
+    "is_deleted": false
+  },
+  {
+    "id": "3cde055c-2788-4558-bb4d-e139afd065ab",
+    "expense_name": "AplPay CENTRAL DONUTRound Rock          TX",
+    "category": "Supplies & Materials",
+    "amount": 36.25,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-06",
+    "notes": "3tFqAXm9TDH squareup.com/receipts\nAplPay CENTRAL DONUT\nRound Rock\nTX\nsquareup.com/receipts\n\nCategory: Restaurant-Bar & Caf\u00e9",
+    "is_deleted": false
+  },
+  {
+    "id": "d3bfeb11-cdda-44ea-bfda-200bd8153f7c",
+    "expense_name": "HEB CURBSIDE 1111111SAN ANTONIO         TX",
+    "category": "Supplies & Materials",
+    "amount": 34.63,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-06",
+    "notes": "0002:261452 8004323113\nHEB CURBSIDE 111111111\nSAN ANTONIO\nTX\nDescription : GROCERY STORES Price : 0.3463\n8004323113\n\nCategory: Merchandise & Supplies-Groceries",
+    "is_deleted": false
+  },
+  {
+    "id": "78a12968-3cdc-4909-b3d5-b587f4489139",
+    "expense_name": "FACEBK *535QPYD8L2  MENLO PARK",
+    "category": "Supplies & Materials",
+    "amount": 251,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-07",
+    "notes": "28031174686 3052154008 / payment-\n3052154008 / payment-prov\nFACEBK *535QPYD8L2\nMENLO PARK\n3052154008 / payment-prov\n\nCategory: Business Services-Advertising Services",
+    "is_deleted": false
+  },
+  {
+    "id": "7999e48a-d566-4a8a-8d86-a8f46614095e",
+    "expense_name": "AplPay H-E-B #024 00AUSTIN              TX",
+    "category": "Supplies & Materials",
+    "amount": 6.43,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-07",
+    "notes": "000383813   8009874438\nAplPay H-E-B #024 000000000876039\nAUSTIN\nTX\n8009874438\n\nCategory: Merchandise & Supplies-Groceries",
+    "is_deleted": false
+  },
+  {
+    "id": "e345a524-7cf2-4db4-9b43-06985508b233",
+    "expense_name": "AplPay BT*DD *DOORDASAN FRANCISCO       CA",
+    "category": "Supplies & Materials",
+    "amount": 16.74,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-07",
+    "notes": "QDR8VG6Q    8559731040\nAplPay BT*DD *DOORDASH POKEWORKS\nSAN FRANCISCO\nCA\n8559731040\n\nCategory: Restaurant-Restaurant",
+    "is_deleted": false
+  },
+  {
+    "id": "13122c9a-87ec-4fe8-a5ab-d2e3a4044cce",
+    "expense_name": "AMAZON.COM          AMZN.COM/BILL       WA",
+    "category": "Supplies & Materials",
+    "amount": 42.53,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-08",
+    "notes": "5EWYMABD01G BOOK STORES\nAMAZON.COM\nAMZN.COM/BILL\nWA\nBOOK STORES\n\nCategory: Merchandise & Supplies-Internet Purchase",
+    "is_deleted": false
+  },
+  {
+    "id": "a2e9c703-cb77-4016-a8bb-0ed3a54852c7",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 102.83,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-08",
+    "notes": "5ZMFLUR6XAQ MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase",
+    "is_deleted": false
+  },
+  {
+    "id": "c7990fa1-e527-4a73-800b-25557e27beab",
+    "expense_name": "AplPay BJ'SRESTAURANHUNTINGTON BEACH    CA",
+    "category": "Supplies & Materials",
+    "amount": 28.13,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-08",
+    "notes": "0522        FOOD/BEVERAG\nAplPay BJ'SRESTAURANTS MOBI\nHUNTINGTON BEACH\nCA\nFOOD/BEVERAG\n\nCategory: Restaurant-Restaurant",
+    "is_deleted": false
+  },
+  {
+    "id": "8bf4af58-7425-43c1-979c-6ec8e2b7d973",
+    "expense_name": "HEB CURBSIDE 1111111SAN ANTONIO         TX",
+    "category": "Supplies & Materials",
+    "amount": 8.47,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-09",
+    "notes": "0002:262049 8004323113\nHEB CURBSIDE 111111111\nSAN ANTONIO\nTX\nDescription : GROCERY STORES Price : 0.0847\n8004323113\n\nCategory: Merchandise & Supplies-Groceries",
+    "is_deleted": false
+  },
+  {
+    "id": "496d7dfe-45c9-4a73-94b1-78f272a80b25",
+    "expense_name": "HEB CURBSIDE 1111111SAN ANTONIO         TX",
+    "category": "Supplies & Materials",
+    "amount": 19.5,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-10",
+    "notes": "0002:262256 8004323113\nHEB CURBSIDE 111111111\nSAN ANTONIO\nTX\nDescription : GROCERY STORES Price : 0.195\n8004323113\n\nCategory: Merchandise & Supplies-Groceries",
+    "is_deleted": false
+  },
+  {
+    "id": "88c5a08e-a79b-48b8-9b21-b34568abff27",
+    "expense_name": "AplPay BT*DD *DOORDASAN FRANCISCO       CA",
+    "category": "Supplies & Materials",
+    "amount": 18.79,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-10",
+    "notes": "1AA33Z2J    8559731040\nAplPay BT*DD *DOORDASH POKEWORKS\nSAN FRANCISCO\nCA\n8559731040\n\nCategory: Restaurant-Restaurant",
+    "is_deleted": false
+  },
+  {
+    "id": "0145bb57-941f-4baf-854b-f7c227ac182f",
+    "expense_name": "DAM-A 43684556018360AUSTIN              TX",
+    "category": "Supplies & Materials",
+    "amount": 77.94,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-11",
+    "notes": "73011006193 CHOSUNGALBIAUSTIN@GMA\nCHOSUNGALBIAUSTIN@GMAIL.C\nDAM-A 436845560183609\nAUSTIN\nTX\nCHOSUNGALBIAUSTIN@GMAIL.C\n\nCategory: Restaurant-Restaurant",
+    "is_deleted": false
+  },
+  {
+    "id": "30535299-35da-49cf-883e-129fa638bdc1",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 215.95,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-11",
+    "notes": "GIXWML8G7K6 MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase",
+    "is_deleted": false
+  },
+  {
+    "id": "270404e8-0632-47e5-89d6-414cc440f436",
+    "expense_name": "HEB CURBSIDE 1111111SAN ANTONIO         TX",
+    "category": "Supplies & Materials",
+    "amount": 96.56,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-12",
+    "notes": "0002:262714 8004323113\nHEB CURBSIDE 111111111\nSAN ANTONIO\nTX\nDescription : GROCERY STORES Price : 0.9656\n8004323113\n\nCategory: Merchandise & Supplies-Groceries",
+    "is_deleted": false
+  },
+  {
+    "id": "9bbcf909-05eb-4ba2-ae0a-6264ddd049d0",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 21.1,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-12",
+    "notes": "6T3EW1W167C MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase",
+    "is_deleted": false
+  },
+  {
+    "id": "a5968f0e-fa26-4f58-ac0a-abb0f11b8b07",
+    "expense_name": "FACEBK *X3UECWR7L2  MENLO PARK",
+    "category": "Supplies & Materials",
+    "amount": 251,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-12",
+    "notes": "27768017039 3052154008 / payment-\n3052154008 / payment-prov\nFACEBK *X3UECWR7L2\nMENLO PARK\n3052154008 / payment-prov\n\nCategory: Business Services-Advertising Services",
+    "is_deleted": false
+  },
+  {
+    "id": "dbb7fc4d-7fa6-4eab-b46f-390ee35ebce3",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 96.86,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-12",
+    "notes": "6ACJR3TWA4D MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase",
+    "is_deleted": false
+  },
+  {
+    "id": "2e1b88af-c2d9-464a-9d12-8ce06a7e334c",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 20.55,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-14",
+    "notes": "6OACL9NEKTX MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase",
+    "is_deleted": false
+  },
+  {
+    "id": "6f91dccf-ebf7-4b89-86f6-261bdbb1dbf5",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 10.81,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-14",
+    "notes": "1IEDUAQ3Z7W MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase",
+    "is_deleted": false
+  },
+  {
+    "id": "d6b5d7bc-b98e-437e-8d2e-4e63b44b01ff",
+    "expense_name": "HEB CURBSIDE 1111111SAN ANTONIO         TX",
+    "category": "Supplies & Materials",
+    "amount": 35.71,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-14",
+    "notes": "0002:262986 8004323113\nHEB CURBSIDE 111111111\nSAN ANTONIO\nTX\nDescription : GROCERY STORES Price : 0.3571\n8004323113\n\nCategory: Merchandise & Supplies-Groceries",
+    "is_deleted": false
+  },
+  {
+    "id": "1719e4d1-8cd6-4d0d-bd83-58e24de7cc3c",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 247.34,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-15",
+    "notes": "457Y024Z1HZ MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase",
+    "is_deleted": false
+  },
+  {
+    "id": "5da1d5ef-9436-4723-9745-9f20a06a9205",
+    "expense_name": "H-E-B GAS/CAR WASH #ROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 40.1,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-15",
+    "notes": "000269009   8009874438\nH-E-B GAS/CAR WASH #591 00000000087945\nROUND ROCK\nTX\n8009874438\n\nCategory: Transportation-Fuel",
+    "is_deleted": false
+  },
+  {
+    "id": "a3e9e6c7-7713-4157-8660-fa443fad5a30",
+    "expense_name": "AplPay IN-N-OUT ROUNROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 22.14,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-15",
+    "notes": "863412      FAST FOOD RESTAURANT\nAplPay IN-N-OUT ROUND ROCK\nROUND ROCK\nTX\nFAST FOOD RESTAURANT\n\nCategory: Restaurant-Bar & Caf\u00e9",
+    "is_deleted": false
+  },
+  {
+    "id": "a8455ee5-1df2-4ab4-b088-21201ad0dc7e",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 133.21,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-15",
+    "notes": "2K4DJC8U7F0 MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase",
+    "is_deleted": false
+  },
+  {
+    "id": "1904aee2-e8b0-4cdc-8f8f-094bafab8af7",
+    "expense_name": "AplPay BT*DD *DOORDASAN FRANCISCO       CA",
+    "category": "Supplies & Materials",
+    "amount": 39.46,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-16",
+    "notes": "G6P5YE5B    8559731040\nAplPay BT*DD *DOORDASH CHIPOTLEM\nSAN FRANCISCO\nCA\n8559731040\n\nCategory: Restaurant-Restaurant",
+    "is_deleted": false
+  },
+  {
+    "id": "54b265f3-484f-4bb1-852f-405a1bf3883b",
+    "expense_name": "AplPay PANDA EXPRESSROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 22.73,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-16",
+    "notes": "245734      800-877-8988\nAplPay PANDA EXPRESS\nROUND ROCK\nTX\nDescription : FAST FOOD RESTAURAN Price : 0.00\n800-877-8988\n\nCategory: Restaurant-Bar & Caf\u00e9",
+    "is_deleted": false
+  },
+  {
+    "id": "ad739380-5aa5-469f-9ce5-240d3f4aad19",
+    "expense_name": "GREEN MOUNTAIN ENERGHOUSTON             TX",
+    "category": "Supplies & Materials",
+    "amount": 134.7,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-16",
+    "notes": "2563440726 7152723369       78665\nELECTRICITY\nGREEN MOUNTAIN ENERG\nHOUSTON\nTX\nELECTRICITY\n7152723369       78665\n\nCategory: Other-Utilities",
+    "is_deleted": false
+  },
+  {
+    "id": "06f089f3-b742-48ba-99fd-e66bd78a3c94",
+    "expense_name": "AplPay TST* BURROS TROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 40.25,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-17",
+    "notes": "21105176199 RESTAURANT\nAplPay TST* BURROS TEXMEX BAR AN 00014211\nROUND ROCK\nTX\nRESTAURANT\n\nCategory: Restaurant-Restaurant",
+    "is_deleted": false
+  },
+  {
+    "id": "3c6ec55f-dd3b-4dd8-91e3-b0921960c32e",
+    "expense_name": "AplPay TRACTOR SUPPLCEDAR PARK          TX",
+    "category": "Supplies & Materials",
+    "amount": 47.97,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-17",
+    "notes": "0900008971  8668724850\nAplPay TRACTOR SUPPLY CO\nCEDAR PARK\nTX\nDescription : REFER TO RECEIPT Price : 0.00\n8668724850\n\nCategory: Merchandise & Supplies-Hardware Supplies",
+    "is_deleted": false
+  },
+  {
+    "id": "8a5effad-d596-4ee4-840d-7a1f5f47d4e3",
+    "expense_name": "FACEBK *3WGMUWM7L2  MENLO PARK",
+    "category": "Supplies & Materials",
+    "amount": 158.7,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-17",
+    "notes": "27824667500 6507962848 / payment-\n6507962848 / payment-prov\nFACEBK *3WGMUWM7L2\nMENLO PARK\n6507962848 / payment-prov\n\nCategory: Business Services-Advertising Services",
+    "is_deleted": false
+  },
+  {
+    "id": "b89c22d4-193d-4a16-bc1b-f7e6e8f32c51",
+    "expense_name": "AplPay TST* RAMEN TAROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 30.31,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-18",
+    "notes": "21105176200 RESTAURANT\nAplPay TST* RAMEN TATSU-YA - ROU 00181835\nROUND ROCK\nTX\nRESTAURANT\n\nCategory: Restaurant-Restaurant",
+    "is_deleted": false
+  },
+  {
+    "id": "2297adf4-7b06-48a3-8c74-441bc5e6ed65",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 35.7,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-19",
+    "notes": "2HZFZPPS91V MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase",
+    "is_deleted": false
+  },
+  {
+    "id": "41b3c349-36d4-4b38-b5bf-ab5dc5f19806",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 119.05,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-20",
+    "notes": "4TQ05NBZWI9 MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase",
+    "is_deleted": false
+  },
+  {
+    "id": "89ddcc71-aa45-4023-91fa-6ef52477b149",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 9.72,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-20",
+    "notes": "387QC1KZOD3 MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase",
+    "is_deleted": false
+  },
+  {
+    "id": "aef1db8c-a839-4c60-93d1-e66a546be887",
+    "expense_name": "HEB CURBSIDE 1111111SAN ANTONIO         TX",
+    "category": "Supplies & Materials",
+    "amount": 33.63,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-20",
+    "notes": "0001:603445 8004323113\nHEB CURBSIDE 111111111\nSAN ANTONIO\nTX\nDescription : GROCERY STORES Price : 0.3363\n8004323113\n\nCategory: Merchandise & Supplies-Groceries",
+    "is_deleted": false
+  },
+  {
+    "id": "d0700daa-3880-449c-a5db-594f2e07a0b0",
+    "expense_name": "H-E-B ONLINE #108   855-803-0611        TX",
+    "category": "Supplies & Materials",
+    "amount": 8.7,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-20",
+    "notes": "HEB20472942GROCERIES\nH-E-B ONLINE #108\n855-803-0611\nTX\nGROCERIES\n\nCategory: Merchandise & Supplies-Groceries",
+    "is_deleted": false
+  },
+  {
+    "id": "ac2b7897-627a-4f69-b7ac-0a38b2a5eabc",
+    "expense_name": "SUPABASE            SINGAPORE           SG",
+    "category": "Supplies & Materials",
+    "amount": 25,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-21",
+    "notes": "CH_3TVV8FJD +6587498462\nSUPABASE\nSINGAPORE\nSG\n+6587498462\n\nCategory: Merchandise & Supplies-Computer Supplies",
+    "is_deleted": false
+  },
+  {
+    "id": "4b26ad72-1157-4c69-9020-c0033a8ef822",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 40.66,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-23",
+    "notes": "1KY4US5T80F MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase",
+    "is_deleted": false
+  },
+  {
+    "id": "b82148aa-b6b4-4075-b489-b02982e65f7f",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 22.61,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-23",
+    "notes": "7FCH300F1ZX MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase",
+    "is_deleted": false
+  },
+  {
+    "id": "099db31e-c0fb-4b82-bc63-6e3e9f37f5ae",
+    "expense_name": "AMAZON.COM          AMZN.COM/BILL       WA",
+    "category": "Supplies & Materials",
+    "amount": 479.89,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-24",
+    "notes": "6JOAQ4WW6KD BOOK STORES\nAMAZON.COM\nAMZN.COM/BILL\nWA\nBOOK STORES\n\nCategory: Merchandise & Supplies-Internet Purchase",
+    "is_deleted": false
+  },
+  {
+    "id": "2c3bf0aa-d547-401c-835f-42e458d613e1",
+    "expense_name": "FACEBK *ULJFDYM8L2  MENLO PARK",
+    "category": "Supplies & Materials",
+    "amount": 251,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-24",
+    "notes": "27995285380 650-543-4800 / paymen\n650-543-4800 / payment-pr\nFACEBK *ULJFDYM8L2\nMENLO PARK\n650-543-4800 / payment-pr\n\nCategory: Business Services-Advertising Services",
+    "is_deleted": false
+  },
+  {
+    "id": "7c51569f-890e-42d8-a41e-5ab0b823141e",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 312.69,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-25",
+    "notes": "1XLF4W6I1M2 MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase",
+    "is_deleted": false
+  },
+  {
+    "id": "9f4993d3-9fd9-4226-89eb-8b96416f20b2",
+    "expense_name": "H-E-B GAS/CAR WASH #ROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 40.63,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-26",
+    "notes": "000672912   8009874438\nH-E-B GAS/CAR WASH #591 00000000087945\nROUND ROCK\nTX\n8009874438\n\nCategory: Transportation-Fuel",
+    "is_deleted": false
+  },
+  {
+    "id": "1794c386-a2a0-47d8-a5f8-48250850ed16",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 41.12,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-27",
+    "notes": "147AK6A1J9S MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase",
+    "is_deleted": false
+  },
+  {
+    "id": "2b08c7ac-90ab-4c13-b7be-2ab91576821c",
+    "expense_name": "AplPay TARGET.COM   BROOKLYN PARK       MN",
+    "category": "Supplies & Materials",
+    "amount": 30.29,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-27",
+    "notes": "91200359504 800-591-3869\nAplPay TARGET.COM\nBROOKLYN PARK\nMN\nDescription : APPAREL HSWRS/ACC Price : 0.00\n800-591-3869\n\nCategory: Merchandise & Supplies-Internet Purchase",
+    "is_deleted": false
+  },
+  {
+    "id": "745216cf-fa9f-4512-b854-0e3d49b67985",
+    "expense_name": "AplPay EL POLLO RICOROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 23.36,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-27",
+    "notes": "10156320260 5123397300\nAplPay EL POLLO RICO 8 650000013380442\nROUND ROCK\nTX\n5123397300\n\nCategory: Restaurant-Restaurant",
+    "is_deleted": false
+  },
+  {
+    "id": "0a055fa2-f244-40f6-ab81-190914617bd7",
+    "expense_name": "WALMART.COM 80092562BENTONVILLE         AR",
+    "category": "Supplies & Materials",
+    "amount": 66.16,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-28",
+    "notes": "WP19XR6Y2HE 8009256278\nWALMART.COM 8009256278 09920\nBENTONVILLE\nAR\nDescription : REFER TO RECEIPT Price : 0.00\n8009256278\n\nCategory: Merchandise & Supplies-Internet Purchase",
+    "is_deleted": false
+  },
+  {
+    "id": "4f59e430-ecb6-462f-949e-2d00a6c921d4",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 97.41,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-28",
+    "notes": "3MO344HGQMW MERCHANDISE\nAMAZON MARKETPLACE NA PA\nAMZN.COM/BILL\nWA\nMERCHANDISE\n\nCategory: Merchandise & Supplies-Internet Purchase",
+    "is_deleted": false
+  },
+  {
+    "id": "6573d2d3-c321-47a9-bbde-0a7b71f3d576",
+    "expense_name": "AplPay DOLLAR TREE 0ROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 96.61,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-28",
+    "notes": "800106950498775308733\nVARIETY STORES\nAplPay DOLLAR TREE 000001162\nROUND ROCK\nTX\nVARIETY STORES\n8775308733\n\nCategory: Merchandise & Supplies-Groceries",
+    "is_deleted": false
+  },
+  {
+    "id": "b184d8b0-f7db-4dc2-ae3c-a6d966626f5f",
+    "expense_name": "MEMBERSHIP FEE",
+    "category": "Supplies & Materials",
+    "amount": 95,
+    "payment_method": "AMEX -31017",
+    "expense_date": "2026-07-28",
+    "notes": "MEMBERSHIP FEE\n\nCategory: Fees & Adjustments-Fees & Adjustments",
+    "is_deleted": false
+  },
+  {
+    "id": "db39eed1-9b17-43fd-ae2b-920a4a6fb76c",
+    "expense_name": "MEMBERSHIP FEE",
+    "category": "Supplies & Materials",
+    "amount": 375,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-28",
+    "notes": "MEMBERSHIP FEE\n\nCategory: Fees & Adjustments-Fees & Adjustments",
+    "is_deleted": false
+  },
+  {
+    "id": "e50dfe8d-c115-40ca-9763-523e8b1ff3e6",
+    "expense_name": "AplPay DOLLAR TREE 0ROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 147.33,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-28",
+    "notes": "800300183828775308733\nVARIETY STORES\nAplPay DOLLAR TREE 000001162\nROUND ROCK\nTX\nVARIETY STORES\n8775308733\n\nCategory: Merchandise & Supplies-Groceries",
+    "is_deleted": false
+  },
+  {
+    "id": "f6998574-1278-4031-b7d5-cf8d96a56743",
+    "expense_name": "AplPay STARBUCKS    800-782-7282        WA",
+    "category": "Supplies & Materials",
+    "amount": 15,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-28",
+    "notes": "XESDM1BDF5L GIFT CARD\nAplPay STARBUCKS\n800-782-7282\nWA\nGIFT CARD\n\nCategory: Restaurant-Bar & Caf\u00e9",
+    "is_deleted": false
+  },
+  {
+    "id": "af0f07a2-372f-4904-aa0f-7caf91360458",
+    "expense_name": "AplPay DD *DOORDASHDSAN FRANCISCO       CA",
+    "category": "Supplies & Materials",
+    "amount": 4.99,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-29",
+    "notes": "CH_2TYBOMRW +16506819470\nAplPay DD *DOORDASHDASHPASS\nSAN FRANCISCO\nCA\n+16506819470\n\nCategory: Restaurant-Restaurant",
+    "is_deleted": false
+  },
+  {
+    "id": "ccba96c6-c1a4-42ed-aa63-e32ff338202d",
+    "expense_name": "HEB CURBSIDE 1111111SAN ANTONIO         TX",
+    "category": "Supplies & Materials",
+    "amount": 9.64,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-29",
+    "notes": "0001:608867 8004323113\nHEB CURBSIDE 111111111\nSAN ANTONIO\nTX\nDescription : GROCERY STORES Price : 0.0964\n8004323113\n\nCategory: Merchandise & Supplies-Groceries",
+    "is_deleted": false
+  },
+  {
+    "id": "dbab4bd4-0027-4cd7-b759-e6b252952f2c",
+    "expense_name": "AplPay CHILI'S      ROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 34.62,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-29",
+    "notes": "30202671727 800-983-4637\nAplPay CHILI'S\nROUND ROCK\nTX\nDescription : FOOD/BEVERAGE Price : 0.00\n800-983-4637\n\nCategory: Restaurant-Restaurant",
+    "is_deleted": false
+  },
+  {
+    "id": "078898d8-9466-42a9-8737-0e5cb3e17e9a",
+    "expense_name": "AplPay EL POLLO RICOROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 33.3,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-07-30",
+    "notes": "10156320260 5123397300\nAplPay EL POLLO RICO 8 650000013380442\nROUND ROCK\nTX\n5123397300\n\nCategory: Restaurant-Restaurant",
+    "is_deleted": false
+  },
+  {
+    "id": "1297ea71-c711-43db-aaf6-0059ea8ae964",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 68.19,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-02",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "206c5a2c-860f-4f96-a30e-5b2530c8bfcc",
+    "expense_name": "AMAZON.COM          AMZN.COM/BILL       WA",
+    "category": "Supplies & Materials",
+    "amount": 61.37,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-02",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "2c92b0c8-ad92-4bdd-8a54-e6943adb891e",
+    "expense_name": "AMAZON.COM          AMZN.COM/BILL       WA",
+    "category": "Supplies & Materials",
+    "amount": 21.92,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-02",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "4ba8343a-56e3-46ce-be77-a76e75a4e6d4",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 15.14,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-02",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "7b3c8e8f-d1e6-4b54-a351-990ea9c18329",
+    "expense_name": "AMAZON.COM          AMZN.COM/BILL       WA",
+    "category": "Supplies & Materials",
+    "amount": 21.92,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-02",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "7d33ca11-7c71-4d8b-baa3-824aeb342791",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 41.12,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-02",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "82b41374-72ad-429f-b4e4-70acf51a869b",
+    "expense_name": "AplPay SUBWAY 37288 ROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 19.8,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-02",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "b157974e-0f6a-40e0-9d81-bcb2a24619f9",
+    "expense_name": "AMAZON.COM          AMZN.COM/BILL       WA",
+    "category": "Supplies & Materials",
+    "amount": 4.39,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-02",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "c20b6664-259f-47de-9e40-aeed97f1bc47",
+    "expense_name": "ZOHO* ZOHO-ZOHO CORPPLEASANTON          CA",
+    "category": "Supplies & Materials",
+    "amount": 13.86,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-02",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "ddaf4977-c1d8-4309-bc5f-55f900d32037",
+    "expense_name": "HEB CURBSIDE 1111111SAN ANTONIO         TX",
+    "category": "Supplies & Materials",
+    "amount": 101.01,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-02",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "353500c0-ed2c-4876-b5de-e52f0534d804",
+    "expense_name": "ZOHO* ZOHO-WORKPLACEPLEASANTON          CA",
+    "category": "Supplies & Materials",
+    "amount": 12.76,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-03",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "90b4351b-face-4df6-9b49-73fa66e628ce",
+    "expense_name": "AplPay MCDONALD'S F2ROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 7.23,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-03",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "a727501d-7970-4022-b650-bca16d53398f",
+    "expense_name": "AplPay CHICK-FIL-A #ROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 17.62,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-03",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "ab1f37a5-9ee7-4192-aab3-3dc8cd399de4",
+    "expense_name": "AMAZON.COM          AMZN.COM/BILL       WA",
+    "category": "Supplies & Materials",
+    "amount": 21.8,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-03",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "453880d6-bb76-419e-b300-dbe4cd81deb2",
+    "expense_name": "HEB CURBSIDE 1111111SAN ANTONIO         TX",
+    "category": "Supplies & Materials",
+    "amount": 11.91,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-04",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "5d6cbd6b-60ee-448e-8544-b44ae8c30629",
+    "expense_name": "H-E-B GAS/CAR WASH #ROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 40.1,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-04",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "fda59ddf-9f91-4e3f-abe6-218c6058cce7",
+    "expense_name": "AplPay MCDONALD'S F4ROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 18.05,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-04",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "c3385df5-01bd-49b9-b5dc-f40e26615857",
+    "expense_name": "AplPay SPO*BURROSTEXROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 45.11,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-05",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "ede518ce-5d46-4707-90ae-62c8947ed9b3",
+    "expense_name": "AMAZON.COM          AMZN.COM/BILL       WA",
+    "category": "Supplies & Materials",
+    "amount": 81.19,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-05",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "8740c18c-b160-490e-8cab-6eea24078358",
+    "expense_name": "SUPABASE            SINGAPORE           SG",
+    "category": "Supplies & Materials",
+    "amount": 35.03,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-06",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "a479769f-a37e-42d8-b74a-184668cac41f",
+    "expense_name": "AplPay SHELL SERVICECEDAR PARK          TX",
+    "category": "Supplies & Materials",
+    "amount": 30.83,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-07",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "321faa01-4518-4dc8-b904-7b6850a1162e",
+    "expense_name": "AplPay TRACTOR SUPPLHUTTO               TX",
+    "category": "Supplies & Materials",
+    "amount": 54.11,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-08",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "f4b19033-2ffe-4b90-85da-13e40d513ab4",
+    "expense_name": "AplPay TARGET       ROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 46.79,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-09",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "7a55f67f-aa50-4750-8aa9-279980ea1649",
+    "expense_name": "AplPay STARBUCKS    800-782-7282        WA",
+    "category": "Supplies & Materials",
+    "amount": 30,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-10",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "c9aea00d-c2cf-4444-8757-70e771d5e546",
+    "expense_name": "HEB CURBSIDE 1111111SAN ANTONIO         TX",
+    "category": "Supplies & Materials",
+    "amount": 40.02,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-10",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "fefe71ca-090e-47d3-88c6-065635a81608",
+    "expense_name": "WALMART.COM 80092562BENTONVILLE         AR",
+    "category": "Supplies & Materials",
+    "amount": 39.97,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-10",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "15fab3d9-381a-41bc-969c-6e7f62da805c",
+    "expense_name": "FACEBK *ZRJDN4A8L4  MENLO PARK",
+    "category": "Supplies & Materials",
+    "amount": 251,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-11",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "39096d4c-14a7-4e9b-891f-d9115354e44b",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 832.44,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-11",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "a255a644-a027-4b2d-b1f2-dbb741f6157b",
+    "expense_name": "AplPay EL POLLO RICOROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 24.01,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-12",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "ca360cbc-a81f-45e4-82e9-0212bcccde86",
+    "expense_name": "AplPay IN-N-OUT ROUNROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 27.39,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-12",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "37cd6165-a41b-4bb9-82cf-02c4eb7c40b2",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 47.11,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-13",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "61f5f19f-b864-4ad2-a6c1-476cf5f4460c",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 15.46,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-13",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "7ed72100-ca7a-4ce3-97ff-b5ad4a7e5090",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 140.7,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-13",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "f6c50594-64ff-465d-99a1-d7a00ecb8152",
+    "expense_name": "AplPay SPO*BURROSTEXROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 91.31,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-13",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "2392e8be-c326-4cf2-a99e-6976c25310cc",
+    "expense_name": "WALMART.COM 80092562BENTONVILLE         AR",
+    "category": "Supplies & Materials",
+    "amount": 82.62,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-14",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "2ced6331-c656-482e-90ce-b742fc99c615",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 36.74,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-14",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "7b433e0e-39b8-447e-bfc3-3e058634ca76",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 54.15,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-14",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "c316e678-a835-41dd-b8fb-4a033e853ba1",
+    "expense_name": "GREEN MOUNTAIN ENERGHOUSTON             TX",
+    "category": "Supplies & Materials",
+    "amount": 279.17,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-14",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "3751a43a-d946-4178-9ab3-8b612e9360ae",
+    "expense_name": "WAL-MART SUPERCENTERROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 91.93,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-15",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "51a7f75b-2cd6-44d2-b0e2-04045cbd069c",
+    "expense_name": "AplPay SUBWAY 37288 ROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 12.82,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-15",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "c487bbec-4dca-4989-92be-809c90e72c94",
+    "expense_name": "AplPay SUBWAY 37288 ROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 7.98,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-15",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "648611f9-cd29-407d-9540-38c78a8c7ce1",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 5.13,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-16",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "8137921c-2ca3-478a-8a23-954641d3f792",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 4.31,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-16",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "926c44f9-2d15-4db3-b288-dee754a1b59a",
+    "expense_name": "HEB CURBSIDE 1111111SAN ANTONIO         TX",
+    "category": "Supplies & Materials",
+    "amount": 90.21,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-16",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "a64b3c94-22fe-4a57-b715-81be45fa228e",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 33.41,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-16",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "4b5ae200-cf9d-43e8-acf7-3a2dae98e1ba",
+    "expense_name": "FACEBK *P5YQM3W7L4  MENLO PARK",
+    "category": "Supplies & Materials",
+    "amount": 56.25,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-17",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "9290498a-6ec4-4fa0-a69b-d8c4435d743a",
+    "expense_name": "AplPay CHIPOTLE 0117ROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 33.83,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-17",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "8a457e34-5aab-4aa7-a0a5-d6e8785ba07f",
+    "expense_name": "HEB CURBSIDE 1111111SAN ANTONIO         TX",
+    "category": "Supplies & Materials",
+    "amount": 4.3,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-18",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "99d9b2a0-dda9-4c7b-8b48-c8a7218ae2db",
+    "expense_name": "AplPay PANDA EXPRESSROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 11.37,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-18",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "c982a880-dbfe-44aa-be0e-2b95ac95bcbd",
+    "expense_name": "AplPay BJ'SRESTAURANHUNTINGTON BEACH    CA",
+    "category": "Supplies & Materials",
+    "amount": 49.78,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-19",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "d4f86c84-59ab-4910-9b1e-c15cbb2650d5",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 95.26,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-19",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "2a73d776-942d-417f-8f8c-f372ec10086a",
+    "expense_name": "AplPay PANDA EXPRESSROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 45.47,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-20",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "702dcc89-1273-46ad-a5c2-c1df28a35156",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 22.69,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-20",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "0df6aac5-caff-4efa-80b7-c0a28866b071",
+    "expense_name": "AplPay TST* RAMEN TAROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 62.79,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-21",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "ba9fac77-47b6-4e9f-b69b-228a68c1513a",
+    "expense_name": "SUPABASE            SINGAPORE           SG",
+    "category": "Supplies & Materials",
+    "amount": 26.65,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-21",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "adcd7574-a05b-44ae-b045-a40268f33c4d",
+    "expense_name": "AplPay TARGET       ROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 20.56,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-22",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "2c75ee35-8701-4da6-bbec-6f60747f9d67",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 40.88,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-23",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "48430b01-0047-4a7f-a611-8dab15814e11",
+    "expense_name": "H-E-B GAS/CAR WASH #ROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 40.04,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-23",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "74adb099-89ce-47cb-bc4b-353f5a03f682",
+    "expense_name": "HEB CURBSIDE 1111111SAN ANTONIO         TX",
+    "category": "Supplies & Materials",
+    "amount": 64.94,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-23",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "a5a89bf1-66c3-482c-8ea0-4e129300817f",
+    "expense_name": "AplPay DOLLAR TREE 0PFLUGERVILLE        TX",
+    "category": "Supplies & Materials",
+    "amount": 18.4,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-23",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "a84d2d35-ffad-47eb-afe2-064929fa14fb",
+    "expense_name": "AplPay TARGET.COM   BROOKLYN PARK       MN",
+    "category": "Supplies & Materials",
+    "amount": 286.85,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-23",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "6c2b08c6-27fb-46f2-a452-eea1486600e0",
+    "expense_name": "AplPay THE HOME DEPOROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 302.02,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-24",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "ef75aca8-fdfe-4654-9d69-1f9f0924c3e6",
+    "expense_name": "FACEBK *BUWLG3N7L4  MENLO PARK",
+    "category": "Supplies & Materials",
+    "amount": 251,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-25",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "f7f56c18-b868-44bb-a384-291acf575a5c",
+    "expense_name": "HEB CURBSIDE 1111111SAN ANTONIO         TX",
+    "category": "Supplies & Materials",
+    "amount": 6.07,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-25",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "b8d4f99c-c721-4710-803a-6699192eaf77",
+    "expense_name": "AplPay GOODWILL 1228ROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 25.82,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-26",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "fc1cd74e-e2b5-4645-8abc-263f4e4867f3",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 43.28,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-26",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "ff1c5e90-3fbd-4064-97b6-c898cdb3871f",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 67.69,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-26",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "11cc207d-31e2-4d3f-bee4-2138cd7a56b2",
+    "expense_name": "AplPay DD *DOORDASH SAN FRANCISCO       CA",
+    "category": "Supplies & Materials",
+    "amount": 18.31,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-27",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "330d6cba-a3c8-4ece-8a41-f36d959f0f5f",
+    "expense_name": "AplPay IN-N-OUT ROUNROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 52.83,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-27",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "6d71e7a2-7f19-4df4-8651-01b6270b435f",
+    "expense_name": "HEB CURBSIDE 1111111SAN ANTONIO         TX",
+    "category": "Supplies & Materials",
+    "amount": 80.75,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-27",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "d0d37fd8-2eca-4152-a7b0-0d5864acdd33",
+    "expense_name": "DR ADJ REDIST CADV PRIN",
+    "category": "Supplies & Materials",
+    "amount": 61.37,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-28",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "dbe5252a-bb24-48b2-ab41-86e81e7811b4",
+    "expense_name": "AplPay BT*DD *DOORDASAN FRANCISCO       CA",
+    "category": "Supplies & Materials",
+    "amount": 24.49,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-28",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "4cbde1e6-26a3-41da-bc1c-2b27fef79c52",
+    "expense_name": "AplPay ROUND ROCK SOROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 30.07,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-29",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "58c29d0c-f5bf-47f8-9924-640c8023a552",
+    "expense_name": "TESLA               PALO ALTO",
+    "category": "Supplies & Materials",
+    "amount": 250,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-29",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "8d09d3ca-3e80-462d-b75b-3df047c5210c",
+    "expense_name": "H-E-B GAS/CAR WASH #ROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 27.58,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-29",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "b9dff139-1c59-4652-bb84-11386e69c9c7",
+    "expense_name": "AplPay SHARETEA ROUNROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 7.53,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-29",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "ba836d60-c89e-4d9b-aa06-dc27037969c7",
+    "expense_name": "AplPay DD *DOORDASHDSAN FRANCISCO       CA",
+    "category": "Supplies & Materials",
+    "amount": 9.99,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-29",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "bd464f48-017a-46c6-9687-b3d4e1a60603",
+    "expense_name": "AplPay CHEESECAKE AUAUSTIN              TX",
+    "category": "Supplies & Materials",
+    "amount": 91.8,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-29",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "df6b00f2-dafb-4d85-a946-05eca29931d2",
+    "expense_name": "AplPay SHARETEA ROUNROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 6.72,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-29",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "9256ba02-6adb-475d-9977-441db0ac0193",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 23.14,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-30",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "ae4ec35e-48b6-4bea-872c-0852f3ef9b41",
+    "expense_name": "AMAZON.COM          AMZN.COM/BILL       WA",
+    "category": "Supplies & Materials",
+    "amount": 11.24,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-30",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "febe25f8-eac3-46e3-87da-c86013d6c025",
+    "expense_name": "AMAZON MARKEPLACE NA PA",
+    "category": "Supplies & Materials",
+    "amount": 59.93,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-30",
+    "notes": "",
+    "is_deleted": false
+  },
+  {
+    "id": "18214298-009f-44b0-827b-a2b1cdda03ed",
+    "expense_name": "AplPay TACO BELL    ROUND ROCK          TX",
+    "category": "Supplies & Materials",
+    "amount": 21.57,
+    "payment_method": "AMEX -31009",
+    "expense_date": "2026-08-31",
+    "notes": "",
+    "is_deleted": false
+  }
+]

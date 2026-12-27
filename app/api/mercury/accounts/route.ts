@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { assertSuperAdmin } from "@/app/lib/assertSuperAdmin";
 
 export type MercuryAccountBalance = {
   id: string;
@@ -24,6 +25,14 @@ function isCreditAccount(kind: string): boolean {
 }
 
 export async function GET() {
+  const auth = await assertSuperAdmin();
+  if (!auth.ok) {
+    return NextResponse.json(
+      { error: auth.error },
+      { status: auth.error === "Not authenticated" ? 401 : 403 },
+    );
+  }
+
   const token = process.env.MERCURY_API_TOKEN?.trim();
   if (!token) {
     return NextResponse.json(
@@ -43,13 +52,9 @@ export async function GET() {
     });
 
     if (!accountsRes.ok) {
-      const errBody = await accountsRes.text();
       return NextResponse.json(
-        {
-          error: `Mercury accounts API error: ${accountsRes.status}`,
-          detail: errBody,
-        },
-        { status: accountsRes.status },
+        { error: `Mercury accounts API error: ${accountsRes.status}` },
+        { status: 502 },
       );
     }
 

@@ -1,0 +1,17 @@
+UPDATE budget.expenses SET category = 'Food & Meals' WHERE id = '2a73d776-942d-417f-8f8c-f372ec10086a';
+UPDATE budget.expenses SET category = 'Food & Meals' WHERE id = '0df6aac5-caff-4efa-80b7-c0a28866b071';
+UPDATE budget.expenses SET category = 'Technology & Software' WHERE id = 'ba9fac77-47b6-4e9f-b69b-228a68c1513a';
+UPDATE budget.expenses SET category = 'Fuel & Transportation' WHERE id = '48430b01-0047-4a7f-a611-8dab15814e11';
+UPDATE budget.expenses SET category = 'Marketing' WHERE id = 'ef75aca8-fdfe-4654-9d69-1f9f0924c3e6';
+UPDATE budget.expenses SET category = 'Food & Meals' WHERE id = '11cc207d-31e2-4d3f-bee4-2138cd7a56b2';
+UPDATE budget.expenses SET category = 'Food & Meals' WHERE id = '330d6cba-a3c8-4ece-8a41-f36d959f0f5f';
+UPDATE budget.expenses SET category = 'Other' WHERE id = 'd0d37fd8-2eca-4152-a7b0-0d5864acdd33';
+UPDATE budget.expenses SET category = 'Food & Meals' WHERE id = 'dbe5252a-bb24-48b2-ab41-86e81e7811b4';
+UPDATE budget.expenses SET category = 'Food & Meals' WHERE id = '4cbde1e6-26a3-41da-bc1c-2b27fef79c52';
+UPDATE budget.expenses SET category = 'Fuel & Transportation' WHERE id = '58c29d0c-f5bf-47f8-9924-640c8023a552';
+UPDATE budget.expenses SET category = 'Fuel & Transportation' WHERE id = '8d09d3ca-3e80-462d-b75b-3df047c5210c';
+UPDATE budget.expenses SET category = 'Food & Meals' WHERE id = 'b9dff139-1c59-4652-bb84-11386e69c9c7';
+UPDATE budget.expenses SET category = 'Food & Meals' WHERE id = 'ba836d60-c89e-4d9b-aa06-dc27037969c7';
+UPDATE budget.expenses SET category = 'Food & Meals' WHERE id = 'bd464f48-017a-46c6-9687-b3d4e1a60603';
+UPDATE budget.expenses SET category = 'Food & Meals' WHERE id = 'df6b00f2-dafb-4d85-a946-05eca29931d2';
+UPDATE budget.expenses SET category = 'Food & Meals' WHERE id = '18214298-009f-44b0-827b-a2b1cdda03ed';
