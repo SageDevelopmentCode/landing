@@ -60,7 +60,30 @@ export type InEntry = EntryBase & {
 
 export type Entry = OutEntry | InEntry;
 
+/** Shown when a payment has neither a name nor an email. */
+export const UNKNOWN_PAYER = "Unknown payer";
+
 export const toCents = (dollars: number): number => Math.round(Number(dollars) * 100);
+
+const newestFirst = (a: Entry, b: Entry) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id);
+
+function paymentEntry(p: PaymentInput): InEntry {
+  const date = austinDate(p.created_at);
+  const parentId = p.parent_id ?? (p.metadata?.parent_id as string | undefined);
+  const email = p.payer_email?.trim().toLowerCase();
+  return {
+    kind: "in",
+    id: p.id,
+    date,
+    month: date.slice(0, 7),
+    cents: p.cover_fees ? (p.intended_amount_cents ?? p.amount_cents) : p.amount_cents,
+    title: p.payer_name?.trim() || email || UNKNOWN_PAYER,
+    stream: streamOfType(p.payment_type).id,
+    type: p.payment_type,
+    typeLabel: paymentTypeLabel(p.payment_type),
+    familyKey: parentId || email || p.payer_name?.trim().toLowerCase() || p.id,
+  };
+}
 
 /** Turn both sources into one list. Excluded payments and split attribution rows are left out. */
 export function buildEntries(expenses: ExpenseInput[], payments: PaymentInput[]): Entry[] {
@@ -79,24 +102,16 @@ export function buildEntries(expenses: ExpenseInput[], payments: PaymentInput[])
       account: accountOf(e.payment_method),
     };
   });
-  const income = (filterRevenueTransactions(payments) as PaymentInput[]).map((p): InEntry => {
-    const date = austinDate(p.created_at);
-    const parentId = p.parent_id ?? (p.metadata?.parent_id as string | undefined);
-    const email = p.payer_email?.trim().toLowerCase();
-    return {
-      kind: "in",
-      id: p.id,
-      date,
-      month: date.slice(0, 7),
-      cents: p.cover_fees ? (p.intended_amount_cents ?? p.amount_cents) : p.amount_cents,
-      title: p.payer_name?.trim() || email || "Unknown payer",
-      stream: streamOfType(p.payment_type).id,
-      type: p.payment_type,
-      typeLabel: paymentTypeLabel(p.payment_type),
-      familyKey: parentId || email || p.payer_name?.trim().toLowerCase() || p.id,
-    };
-  });
-  return [...out, ...income].sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+  const income = (filterRevenueTransactions(payments) as PaymentInput[]).map(paymentEntry);
+  return [...out, ...income].sort(newestFirst);
+}
+
+/** Payments left out of every total. Only for listing them: never add these to `buildEntries`. */
+export function excludedPayments(payments: PaymentInput[]): InEntry[] {
+  return (filterRevenueTransactions(payments, { hideExcluded: false }) as PaymentInput[])
+    .filter((p) => p.exclude_from_revenue)
+    .map(paymentEntry)
+    .sort(newestFirst);
 }
 
 export const isOut = (e: Entry): e is OutEntry => e.kind === "out";

@@ -15,6 +15,8 @@ export type DataColumn<T> = {
   className?: string;
   /** Keep the header for screen readers but hide it visually (e.g. an "Actions" column of icon buttons). */
   hideLabel?: boolean;
+  /** Right-align the header and cells, e.g. for amounts. */
+  align?: "right";
 };
 
 type Selection = {
@@ -33,7 +35,8 @@ type Selection = {
 const ROW_STOP = "[data-row-stop]";
 
 /**
- * Garden admin table. At ≥md: a white card with a sticky header and hover rows (click a row, or its first-cell
+ * Garden admin table. The header sticks to the top of `<main>`; under a pinned bar, set `--table-top` on a parent
+ * to the bar's height. At ≥md: a white card with a sticky header and hover rows (click a row, or its first-cell
  * button for keyboard users, to open it). Below md: `renderCard` per row as a tappable card list; a control
  * inside a card wrapped in `data-row-stop` stays clickable and doesn't open the row.
  */
@@ -98,7 +101,7 @@ export function DataTable<T>({
           <thead>
             <tr>
               {selection ? (
-                <th scope="col" className="sticky top-0 z-[1] border-b border-[var(--sf-ink)]/10 bg-[var(--sf-cream)] px-3 py-3">
+                <th scope="col" className="sticky top-[var(--table-top,0px)] z-[1] border-b border-[var(--sf-ink)]/10 bg-[var(--sf-cream)] px-3 py-3">
                   <input
                     type="checkbox"
                     aria-label={allSelected ? "Deselect all rows" : "Select all rows"}
@@ -116,7 +119,9 @@ export function DataTable<T>({
                 <th
                   key={c.key}
                   scope="col"
-                  className="sticky top-0 z-[1] border-b border-[var(--sf-ink)]/10 bg-[var(--sf-cream)] px-3 py-3 text-xs font-extrabold text-[var(--sf-soft)]"
+                  className={`sticky top-[var(--table-top,0px)] z-[1] border-b border-[var(--sf-ink)]/10 bg-[var(--sf-cream)] px-3 py-3 text-xs font-extrabold text-[var(--sf-soft)] ${
+                    c.align === "right" ? "text-right" : ""
+                  }`}
                 >
                   {c.hideLabel ? <span className="sr-only">{c.label}</span> : c.label}
                 </th>
@@ -153,7 +158,9 @@ export function DataTable<T>({
                   {visible.map((c, ci) => (
                     <td
                       key={c.key}
-                      className={`min-w-0 px-3 py-2.5 text-sm ${ri > 0 ? "border-t border-[var(--sf-ink)]/[0.06]" : ""} ${c.className ?? ""}`}
+                      className={`min-w-0 px-3 py-2.5 text-sm ${ri > 0 ? "border-t border-[var(--sf-ink)]/[0.06]" : ""} ${
+                        c.align === "right" ? "text-right" : ""
+                      } ${c.className ?? ""}`}
                     >
                       {ci === 0 && onRowClick ? (
                         <div className="flex min-w-0 items-center">

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/app/lib/supabase-server";
+import { addDaysToKey, centralDateKey, centralDayRange, dateFromKey } from "@/app/lib/central-date";
 import { addDays, austinMonth, shiftMonth } from "@/app/lib/budget/money-v2/period";
 import { maybeSendUnpickedPickupReminder } from "@/app/lib/pickup-reminder";
 import { maybeSendActivityPreferenceReminders } from "@/app/lib/activity-preference-reminder";
@@ -169,8 +170,8 @@ export async function GET(request: NextRequest) {
       ReturnType<typeof maybeSendCommunityChannelUnreadDigests>
     > | null = null;
     if (notify) {
-      const todayStr = now.toISOString().split("T")[0];
-      const sevenDaysStr = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
+      const todayStr = centralDateKey(now);
+      const sevenDaysStr = addDaysToKey(todayStr, 7);
 
       const tourRes = await db
         .schema("marketing")
@@ -187,16 +188,14 @@ export async function GET(request: NextRequest) {
       const todaysTours = tourRows.filter((t) => t.tour_date === todayStr);
       const upcomingTours = tourRows.filter((t) => t.tour_date > todayStr);
 
-      const nextDayUtcStr = new Date(todayStr + "T00:00:00.000Z");
-      nextDayUtcStr.setUTCDate(nextDayUtcStr.getUTCDate() + 1);
-      const nextDayStr = nextDayUtcStr.toISOString().slice(0, 10);
+      const { from, before } = centralDayRange(todayStr, todayStr);
 
       const clockRes = await db
         .schema("teachers")
         .from("clock_sessions")
         .select("teacher_id, clock_in_at, clock_out_at")
-        .gte("clock_in_at", `${todayStr}T00:00:00+00`)
-        .lt("clock_in_at", `${nextDayStr}T00:00:00+00`);
+        .gte("clock_in_at", from)
+        .lt("clock_in_at", before);
 
       const clockRows = (clockRes.data ?? []) as Array<{
         teacher_id: string;
@@ -244,7 +243,7 @@ export async function GET(request: NextRequest) {
         netProfit,
         byType,
       });
-      const todayLabel = now.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+      const todayLabel = dateFromKey(todayStr).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
       const tourEmbed = createDailyToursEmbed({
         today: todayLabel,
         todays: todaysTours,

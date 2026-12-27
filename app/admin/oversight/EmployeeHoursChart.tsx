@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Clock } from 'lucide-react'
 import { cssColors as colors, cssShadows as shadows, radius } from '../design-system'
 import type { ClockSessionWithTeacher } from '@/app/actions/timeclock'
+import { centralDateKey, centralToday, mondayKeyOf } from '@/app/lib/central-date'
 
 const MONTH_ABBRS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const DAY_ABBRS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -24,11 +25,6 @@ function getInitials(name: string | null): string {
   const parts = name.trim().split(/\s+/)
   if (parts.length === 1) return parts[0][0].toUpperCase()
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
-}
-
-function toLocalDateKey(isoTimestamp: string): string {
-  const d = new Date(isoTimestamp)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
 function sessionHours(clockIn: string, clockOut: string | null): number {
@@ -81,7 +77,7 @@ function buildDayPoints(
   colorMap: Map<string, string>,
   days = 7,
 ): DayPoint[] {
-  const today = new Date()
+  const today = centralToday()
   const points: DayPoint[] = []
 
   for (let i = days - 1; i >= 0; i--) {
@@ -96,7 +92,7 @@ function buildDayPoints(
   // Accumulate hours by date → teacher_id
   const byDate = new Map<string, Map<string, number>>()
   for (const s of sessions) {
-    const dateKey = toLocalDateKey(s.clock_in_at)
+    const dateKey = centralDateKey(s.clock_in_at)
     const hrs = sessionHours(s.clock_in_at, s.clock_out_at)
     if (!byDate.has(dateKey)) byDate.set(dateKey, new Map())
     byDate.get(dateKey)!.set(s.teacher_id, (byDate.get(dateKey)!.get(s.teacher_id) ?? 0) + hrs)
@@ -134,21 +130,12 @@ function buildDayPoints(
   return points
 }
 
-function getMondayKey(isoTimestamp: string): string {
-  const d = new Date(isoTimestamp)
-  const day = d.getDay()
-  const diff = day === 0 ? -6 : 1 - day
-  const monday = new Date(d)
-  monday.setDate(d.getDate() + diff)
-  return `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, '0')}-${String(monday.getDate()).padStart(2, '0')}`
-}
-
 function buildWeekPoints(
   sessions: ClockSessionWithTeacher[],
   colorMap: Map<string, string>,
   weeks = 4,
 ): WeekPoint[] {
-  const today = new Date()
+  const today = centralToday()
   const currentDay = today.getDay()
   const diffToMonday = currentDay === 0 ? -6 : 1 - currentDay
   const currentMonday = new Date(today)
@@ -168,7 +155,7 @@ function buildWeekPoints(
 
   const byWeek = new Map<string, Map<string, number>>()
   for (const s of sessions) {
-    const monKey = getMondayKey(s.clock_in_at)
+    const monKey = mondayKeyOf(centralDateKey(s.clock_in_at))
     const hrs = sessionHours(s.clock_in_at, s.clock_out_at)
     if (!byWeek.has(monKey)) byWeek.set(monKey, new Map())
     byWeek.get(monKey)!.set(s.teacher_id, (byWeek.get(monKey)!.get(s.teacher_id) ?? 0) + hrs)

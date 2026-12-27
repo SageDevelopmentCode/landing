@@ -19,6 +19,7 @@ import { OutView } from "./OutView";
 import { OverviewView } from "./OverviewView";
 import { PeriodBar } from "./PeriodBar";
 import { StatementView } from "./StatementView";
+import { ExpenseTable, PaymentTable } from "./TransactionTables";
 import { useBankCash } from "./useBankCash";
 import type { ViewProps } from "./viewParts";
 
@@ -142,8 +143,18 @@ export function MoneyV2Tab({
                 <OverviewView {...viewProps} cash={cash} />
               </>
             ) : null}
-            {view === "out" ? <OutView {...viewProps} lineItems={lineItems} /> : null}
-            {view === "in" ? <InView {...viewProps} /> : null}
+            {view === "out" ? (
+              <>
+                <OutView {...viewProps} lineItems={lineItems} />
+                <ExpenseTable period={period} expenses={expenses} activeId={editingId} onOpen={setEditingId} />
+              </>
+            ) : null}
+            {view === "in" ? (
+              <>
+                <InView {...viewProps} />
+                <PaymentTable period={period} months={months} transactions={transactions} activeId={paymentId} onOpen={setPaymentId} />
+              </>
+            ) : null}
             {view === "daily" ? <DailyView {...viewProps} /> : null}
             {view === "statement" ? <StatementView {...viewProps} /> : null}
           </div>

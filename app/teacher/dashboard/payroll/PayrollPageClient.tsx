@@ -18,9 +18,9 @@ import {
   getPastPayPeriods,
   sessionDurationHours,
   formatDuration,
-  fmt12,
   toISOKey,
 } from "@/app/lib/clock-utils";
+import { centralTime } from "@/app/lib/central-date";
 
 interface Props {
   paystubs: Paystub[];
@@ -207,7 +207,7 @@ export default function PayrollPageClient({ paystubs: initial, hourlyRate, sessi
                       <Calendar className="w-3 h-3 text-gray-300 flex-shrink-0" />
                       <span>{fmtDate(s.date)}</span>
                       <span className="text-gray-300">·</span>
-                      <span>{fmt12(s.clockInAt)} – {fmt12(s.clockOutAt)}</span>
+                      <span>{centralTime(s.clockInAt)} – {centralTime(s.clockOutAt)}</span>
                     </div>
                     <span className="font-medium text-gray-700">{formatDuration(s.hours)}</span>
                   </div>

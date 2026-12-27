@@ -24,6 +24,7 @@ import {
   filterRevenueTransactions,
   fmt,
 } from "../parts";
+import { CoveredMonthView } from "./CoveredMonthView";
 
 
 export function RevenueTab({
@@ -54,7 +55,7 @@ export function RevenueTab({
     fun_friday: 0,
     summer: 0,
   });
-  const [view, setView] = useState<"monthly" | "type">("monthly");
+  const [view, setView] = useState<"monthly" | "covered" | "type">("monthly");
   const [collapsedMonths, setCollapsedMonths] = useState<Set<string>>(
     new Set(),
   );
@@ -197,7 +198,8 @@ export function RevenueTab({
           <Segmented
             label="Revenue view"
             options={[
-              { value: "monthly", label: "Monthly" },
+              { value: "monthly", label: "Month paid" },
+              { value: "covered", label: "Month covered" },
               { value: "type", label: "By Type" },
             ]}
             value={view}
@@ -305,6 +307,18 @@ export function RevenueTab({
             </div>
           );
         })()}
+
+      {/* Month covered view */}
+      {view === "covered" && (
+        <CoveredMonthView
+          transactions={transactions}
+          parents={parents}
+          studentName={(id) => students.find((s) => s.id === id)?.child_legal_name ?? null}
+          payerOf={payerOf}
+          onOpen={setSelectedTransaction}
+          activeId={selectedTransaction?.id ?? null}
+        />
+      )}
 
       {/* By Type view */}
       {view === "type" && (

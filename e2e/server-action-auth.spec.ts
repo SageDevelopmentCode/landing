@@ -38,6 +38,10 @@ type ActionName =
   | 'updateApplication'
   | 'saveApplicationStep1'
   | 'saveQuickApplyStep1'
+  | 'getTeacherSessionsByUserId'
+  | 'deleteSessionByUserId'
+  | 'clockOutByUserId'
+  | 'getClockSessionsForDate'
 
 const ACTION_FILES: Record<ActionName, string> = {
   getConversations: 'app/parent/messages/actions.ts',
@@ -60,6 +64,10 @@ const ACTION_FILES: Record<ActionName, string> = {
   updateApplication: 'app/actions/updateApplication.ts',
   saveApplicationStep1: 'app/actions/saveApplicationStep1.ts',
   saveQuickApplyStep1: 'app/actions/saveQuickApplyStep1.ts',
+  getTeacherSessionsByUserId: 'app/actions/timeclock.ts',
+  deleteSessionByUserId: 'app/actions/timeclock.ts',
+  clockOutByUserId: 'app/actions/timeclock.ts',
+  getClockSessionsForDate: 'app/actions/timeclock.ts',
 }
 
 /**
@@ -237,6 +245,76 @@ test.describe.serial('server actions check the caller', () => {
     if (channelId) await db.schema('messaging').from('channels').delete().eq('id', channelId)
     if (staffGroupId) await db.schema('messaging').from('conversations').delete().eq('id', staffGroupId)
     if (conversationId) await db.schema('messaging').from('conversations').delete().eq('id', conversationId)
+  })
+
+  test.describe('timeclock kiosk', () => {
+    // A throwaway code and sessions for the teacher account, dated 2020 so nothing else sees them.
+    const code = String(10000 + (Date.now() % 90000))
+    const wrongCode = code === '99999' ? '10000' : String(Number(code) + 1)
+    let closedId = ''
+    let openId = ''
+
+    const session = async (id: string) => {
+      const { data, error } = await db.schema('teachers').from('clock_sessions').select('clock_out_at').eq('id', id).maybeSingle()
+      if (error) throw error
+      return data as { clock_out_at: string | null } | null
+    }
+
+    test.beforeAll(async () => {
+      const { error } = await db.schema('admin').from('users').update({ employee_code: code }).eq('id', ids.teacher)
+      if (error) throw error
+      const { data, error: sErr } = await db
+        .schema('teachers')
+        .from('clock_sessions')
+        .insert([
+          // 6:30 PM Central on Jan 1 is already Jan 2 in UTC.
+          { teacher_id: ids.teacher, clock_in_at: '2020-01-02T00:30:00Z', clock_out_at: '2020-01-02T01:30:00Z' },
+          { teacher_id: ids.teacher, clock_in_at: '2020-01-03T15:00:00Z', clock_out_at: null },
+        ])
+        .select('id, clock_out_at')
+      if (sErr) throw sErr
+      closedId = data.find((s) => s.clock_out_at)!.id
+      openId = data.find((s) => !s.clock_out_at)!.id
+    })
+
+    test.afterAll(async () => {
+      await db.schema('admin').from('users').update({ employee_code: null }).eq('id', ids.teacher)
+      await db.schema('teachers').from('clock_sessions').delete().in('id', [closedId, openId].filter(Boolean))
+    })
+
+    test('a teacher id is not enough without the code', async () => {
+      const call = (n: ActionName, a: unknown[]) => callAction(contexts.anon, actions, n, a).then(valueOf)
+      expect(await call('getTeacherSessionsByUserId', [ids.teacher, wrongCode])).toEqual({})
+      expect(await call('clockOutByUserId', [openId, ids.teacher, 'E2E', wrongCode])).toBeNull()
+      expect((await session(openId))?.clock_out_at).toBeNull()
+      expect(await call('deleteSessionByUserId', [closedId, ids.teacher, wrongCode])).toBe(false)
+      expect(await session(closedId)).not.toBeNull()
+    })
+
+    test('with the code: Central days, one clock-out per session, delete', async () => {
+      const call = (n: ActionName, a: unknown[]) => callAction(contexts.anon, actions, n, a).then(valueOf)
+      const days = (await call('getTeacherSessionsByUserId', [ids.teacher, code])) as Record<string, { id: string }[]>
+      expect(days['2020-01-01']?.map((s) => s.id)).toEqual([closedId])
+
+      const onDay = async (date: string) => JSON.stringify(await callAction(contexts.admin, actions, 'getClockSessionsForDate', [date]).then(valueOf))
+      expect(await onDay('2020-01-01')).toContain(closedId)
+      expect(await onDay('2020-01-02')).not.toContain(closedId)
+
+      const first = await call('clockOutByUserId', [openId, ids.teacher, 'E2E', code])
+      const second = await call('clockOutByUserId', [openId, ids.teacher, 'E2E', code])
+      expect(new Date(second as string).getTime()).toBe(new Date(first as string).getTime())
+
+      expect(await call('deleteSessionByUserId', [closedId, ids.teacher, code])).toBe(true)
+      expect(await session(closedId)).toBeNull()
+    })
+
+    test('staff hours by date are for super admins only', async () => {
+      const hours = (who: string) => callAction(contexts[who], actions, 'getClockSessionsForDate', ['2020-01-03']).then(valueOf)
+      // Only admin pages use this action, so a signed-out visitor is redirected before it runs.
+      expect(JSON.stringify(await hours('anon'))).not.toContain(openId)
+      for (const who of ['outsider', 'teacher']) expect(await hours(who), who).toEqual([])
+      expect(JSON.stringify(await hours('admin'))).toContain(openId)
+    })
   })
 
   for (const who of ['anon', 'outsider'] as const) {

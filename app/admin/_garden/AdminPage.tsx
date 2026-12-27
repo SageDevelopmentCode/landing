@@ -18,7 +18,8 @@ export function AdminPage({
   className?: string;
 }) {
   return (
-    <div className="-mx-4 flex flex-1 flex-col sm:-mx-6 lg:-mx-8">
+    // `relative` keeps absolutely placed (sr-only) text inside `<main>`'s scroll. Without it, the window itself scrolls.
+    <div className="relative -mx-4 flex flex-1 flex-col sm:-mx-6 lg:-mx-8">
       <PortalShell className="flex-1">
         <div
           className={`mx-auto flex w-full flex-col px-4 pb-20 pt-6 sm:px-6 sm:pt-10 ${

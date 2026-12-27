@@ -5,7 +5,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  bridge, buildEntries, changes, dailyFlow, defaultMonth, familyRows, inMonths, monthRows, planRows,
+  bridge, buildEntries, changes, dailyFlow, defaultMonth, excludedPayments, familyRows, inMonths, monthRows, planRows,
   statement, statementCsv, summarize, typicalMonthlyCost, vendorRows, weeklyFlow,
 } from '../../app/lib/budget/money-v2/analyze.ts'
 import { accountOf, vendorOf } from '../../app/lib/budget/money-v2/chart-of-accounts.ts'
@@ -62,6 +62,16 @@ test('Profit & Loss counts each payment in the same month as v2', () => {
 
 test('excluded and split payments are skipped, covered fees are not counted', () => {
   assert.equal(summarize(inMonths(entries, ['2026-09'])).moneyIn, 10000)
+})
+
+test('excluded payments are listed on their own, without split rows', () => {
+  const excluded = excludedPayments([
+    ...payments,
+    payment('supply_fee', 50, '2026-10-01T02:00:00Z', { exclude_from_revenue: true }),
+    payment('supply_fee', 999, '2026-09-06T15:00:00Z', { exclude_from_revenue: true, metadata: { is_sibling_split: 'true' } }),
+  ])
+  assert.deepEqual(excluded.map((e) => [e.date, e.cents]), [['2026-09-30', 5000], ['2026-09-05', 99900]])
+  assert.ok(excluded.every((x) => !entries.some((e) => e.id === x.id)))
 })
 
 test('sections add up, savings is not spending, unknown categories still count', () => {
