@@ -13,7 +13,9 @@ import { linkSoft } from '@/app/parent/_garden/ui'
 import {
   buildSupplyFeeStudentLines,
   getSupplyFeeCheckoutStudentIds,
+  bundleSelectedMonths,
   homeschoolBundleShortLabel,
+  supplyFeeBundleKinds,
   type SupplyFeeBreakdownLine,
 } from '@/app/lib/supply-fee-breakdown'
 
@@ -154,15 +156,21 @@ function PaidPill({ status }: { status: string }) {
   )
 }
 
+/** Months the supply fee bundle pays for: "Aug", or "Nov, Dec". */
+function bundleMonthLabels(meta: Record<string, string>): string {
+  return (bundleSelectedMonths(meta) ?? '')
+    .split(',')
+    .filter(Boolean)
+    .map(m => MONTH_LABELS[m] ?? m)
+    .join(', ')
+}
+
 function getDetails(tx: StripeTransaction): string {
   const meta = (tx.metadata ?? {}) as Record<string, string>
 
   if (tx.payment_type === 'supply_fee') {
     if (meta.bundle_type && meta.bundle_type !== 'none') {
-      const bundleMonths = meta.bundle_month_index
-        ? MONTH_LABELS[meta.bundle_month_index] ?? meta.bundle_month_index
-        : ''
-      return `Bundled with ${bundleMonths}`
+      return `Bundled with ${bundleMonthLabels(meta)}`
     }
     return 'Base fee'
   }
@@ -198,9 +206,9 @@ function getDetails(tx: StripeTransaction): string {
 
 function getParentBundleDetails(tx: StripeTransaction): string {
   const meta = (tx.metadata ?? {}) as Record<string, string>
-  const monthIdx = meta.bundle_month_index
-  const monthLabel = monthIdx ? MONTH_LABELS[monthIdx] ?? monthIdx : ''
-  return monthLabel ? `Supply Fee + ${monthLabel} tuition` : 'Supply Fee (bundled)'
+  const monthLabel = bundleMonthLabels(meta)
+  const product = meta.bundle_type === 'homeschool' ? 'homeschool' : 'tuition'
+  return monthLabel ? `Supply Fee + ${monthLabel} ${product}` : 'Supply Fee (bundled)'
 }
 
 function MetadataAccordion({ metadata }: { metadata: Record<string, unknown> | null }) {
@@ -636,10 +644,7 @@ function formatSupplyLineLabel(
   meta: Record<string, string>,
 ): string {
   if (line.label === 'Annual Supply Fee') return 'Supply fee'
-  if (
-    line.label.startsWith('Homeschool Drop-In') &&
-    meta.bundle_type === 'homeschool'
-  ) {
+  if (line.label.startsWith('Homeschool Drop-In')) {
     return homeschoolBundleShortLabel(meta, MONTH_LABELS, DAY_LABELS)
   }
   if (line.label === 'August 2026 Tuition') {
@@ -667,6 +672,8 @@ function SidebarReceipt({
   const payerName = tx.payer_name ?? (tx.parent_id ? parentNameMap[tx.parent_id] : null) ?? '—'
   const meta = (tx.metadata ?? {}) as Record<string, string>
   const stripeLink = stripeUrl(tx)
+  const bundleKinds = supplyFeeBundleKinds(meta)
+  const hasSupplyFeeBundle = bundleKinds.tuition || bundleKinds.homeschool
   const checkoutStudentIds =
     tx.payment_type === 'supply_fee'
       ? getSupplyFeeCheckoutStudentIds(meta, tx.student_id)
@@ -718,7 +725,7 @@ function SidebarReceipt({
         <div className={boxLabelCls}>Payment Details</div>
 
         {/* Supply fee */}
-        {tx.payment_type === 'supply_fee' && meta.bundle_type && (
+        {tx.payment_type === 'supply_fee' && hasSupplyFeeBundle && (
           <div className="flex flex-col gap-3 text-sm">
             {checkoutStudentIds.map((studentId) => {
               const isPrimary = studentId === tx.student_id
@@ -753,7 +760,7 @@ function SidebarReceipt({
             </div>
           </div>
         )}
-        {tx.payment_type === 'supply_fee' && !meta.bundle_type && (
+        {tx.payment_type === 'supply_fee' && !hasSupplyFeeBundle && (
           <div className="text-sm text-[var(--sf-soft)]">Base fee</div>
         )}
 

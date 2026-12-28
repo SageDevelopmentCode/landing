@@ -95,7 +95,7 @@ When presenting to the user, format as a short table sorted by `total` descendin
 SELECT category, COUNT(*) AS count, ROUND(SUM(amount)::numeric, 2) AS total
 FROM budget.expenses
 WHERE is_deleted = false
-  AND payment_method = 'Mercury'
+  AND payment_method IN ('Mercury', 'Mercury CC')
   AND notes LIKE 'Mercury tracking: %'
   AND expense_date >= '2026-11-01'
   AND expense_date < '2026-12-01'

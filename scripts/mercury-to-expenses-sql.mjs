@@ -8,6 +8,8 @@ import {
 } from './lib/categorize-expense.mjs'
 
 const PAYMENT_METHOD = 'Mercury'
+const PAYMENT_METHOD_CARD = 'Mercury CC'
+const PAYMENT_METHODS_SQL = `'${PAYMENT_METHOD}', '${PAYMENT_METHOD_CARD}'`
 const BATCH_SIZE = 32
 const PACIFIC_TZ = 'America/Los_Angeles'
 
@@ -135,6 +137,10 @@ function trackingId(tx) {
   return tx.trackingNumber || tx.id || 'unknown'
 }
 
+function paymentMethodForTransaction(tx) {
+  return tx.kind === 'creditCardTransaction' ? PAYMENT_METHOD_CARD : PAYMENT_METHOD
+}
+
 function buildNotes(tx) {
   const tracking = trackingId(tx)
   const detail = (
@@ -219,7 +225,7 @@ function filterTransactions(transactions, month, { autoCategorize, category }) {
       expense_name,
       category: resolvedCategory,
       amount: Number(amount.toFixed(2)),
-      payment_method: PAYMENT_METHOD,
+      payment_method: paymentMethodForTransaction(tx),
       expense_date: postedDatePacific(tx.postedAt),
       notes,
     })
@@ -287,7 +293,7 @@ function buildDuplicateCheckSql(monthStart, monthEndExclusive) {
     'SELECT COUNT(*) AS count, COALESCE(SUM(amount), 0) AS total',
     'FROM budget.expenses',
     'WHERE is_deleted = false',
-    `  AND payment_method = '${PAYMENT_METHOD}'`,
+    `  AND payment_method IN (${PAYMENT_METHODS_SQL})`,
     "  AND notes LIKE 'Mercury tracking: %'",
     `  AND expense_date >= '${monthStart}'`,
     `  AND expense_date < '${monthEndExclusive}';`,
@@ -312,7 +318,7 @@ function buildCategoryVerifySql(monthStart, monthEndExclusive) {
     'SELECT category, COUNT(*) AS count, ROUND(SUM(amount)::numeric, 2) AS total',
     'FROM budget.expenses',
     'WHERE is_deleted = false',
-    `  AND payment_method = '${PAYMENT_METHOD}'`,
+    `  AND payment_method IN (${PAYMENT_METHODS_SQL})`,
     "  AND notes LIKE 'Mercury tracking: %'",
     `  AND expense_date >= '${monthStart}'`,
     `  AND expense_date < '${monthEndExclusive}'`,
@@ -354,7 +360,7 @@ function main() {
       timezone: PACIFIC_TZ,
       count: rows.length,
       total: Number(total.toFixed(2)),
-      payment_method: PAYMENT_METHOD,
+      payment_methods: [...new Set(rows.map((row) => row.payment_method))],
       autoCategorize: args.autoCategorize,
       fallbackCategory: args.autoCategorize ? null : args.category,
       categorySummary,

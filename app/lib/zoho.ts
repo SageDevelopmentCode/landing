@@ -10,6 +10,7 @@ import {
 } from "@/shared/billing/school-year";
 import { PROGRAM_LABELS as SHARED_PROGRAM_LABELS } from "./application-programs";
 import { createServerSupabaseClient } from "./supabase-server";
+import type { SupplyFeeBundle } from "./supply-fee-breakdown";
 import { HOLIDAYS } from "./academic-calendar-data";
 import type { FridayEmailEvent } from "@/shared/marketing/friday-page-event";
 
@@ -2843,39 +2844,56 @@ export async function buildSupplyFeeConfirmationEmail(opts: {
   g1FullName: string;
   childName: string;
   amountDollars: string;
-  bundleType?: string;
-  studentBreakdown?: Array<{
-    name: string;
-    supplyFee: number;
-    bundleAmount: number;
-  }>;
+  bundle?: SupplyFeeBundle | null;
 }): Promise<{ subject: string; content: string }> {
-  const hasBundle =
-    !!opts.bundleType &&
-    !!opts.studentBreakdown &&
-    opts.studentBreakdown.length > 0;
-  const subject = hasBundle
-    ? "Annual Supply Fee + August Tuition Received — You're All Set!"
-    : "Annual Supply Fee Received — You're All Set!";
+  const bundle = opts.bundle;
+  const hasTuition = !!bundle?.tuition;
+  const hasHomeschool = !!bundle?.homeschool;
+  const received = ["Annual Supply Fee"];
+  if (hasTuition) received.push("August Tuition");
+  if (hasHomeschool) received.push("Homeschool Drop-In");
+  const subject = `${received.join(" + ")} Received — You're All Set!`;
 
-  const breakdownRows = hasBundle
-    ? opts
-        .studentBreakdown!.map((s) => {
-          const total = ((s.supplyFee + s.bundleAmount) / 100).toFixed(2);
-          const supplyFmtd = (s.supplyFee / 100).toFixed(2);
-          const bundleFmtd = (s.bundleAmount / 100).toFixed(2);
-          return `
+  const homeschoolName = `Homeschool Drop-In${bundle?.homeschoolMonths ? ` (${bundle.homeschoolMonths})` : ""}`;
+  const paidFor =
+    hasTuition && hasHomeschool
+      ? `Annual Supply Fee, August 2026 Tuition and ${homeschoolName}`
+      : `Annual Supply Fee and ${hasHomeschool ? homeschoolName : "August 2026 Tuition"}`;
+  const recorded =
+    hasTuition && hasHomeschool
+      ? "August tuition and homeschool drop-in have"
+      : `${hasHomeschool ? "homeschool drop-in" : "August tuition"} has`;
+
+  const cell = (value: string, bold = false) =>
+    `<td style="padding: 8px 12px; border-bottom: 1px solid #e8e4e0;${bold ? " font-weight: bold;" : ""}">${value}</td>`;
+  const heading = (value: string) =>
+    `<th style="padding: 8px 12px; text-align: left; border-bottom: 2px solid #d4cfc9;">${value}</th>`;
+  const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+  const headings = [
+    "Student",
+    "Supply Fee",
+    ...(hasTuition ? ["Aug Tuition"] : []),
+    ...(hasHomeschool ? ["Homeschool Drop-In"] : []),
+    "Total",
+  ]
+    .map(heading)
+    .join("\n        ");
+  const breakdownRows = (bundle?.students ?? [])
+    .map(
+      (s) => `
     <tr>
-      <td style="padding: 8px 12px; border-bottom: 1px solid #e8e4e0;">${s.name}</td>
-      <td style="padding: 8px 12px; border-bottom: 1px solid #e8e4e0;">$${supplyFmtd}</td>
-      <td style="padding: 8px 12px; border-bottom: 1px solid #e8e4e0;">$${bundleFmtd}</td>
-      <td style="padding: 8px 12px; border-bottom: 1px solid #e8e4e0; font-weight: bold;">$${total}</td>
-    </tr>`;
-        })
-        .join("")
-    : "";
+      ${[
+        cell(s.name),
+        cell(dollars(s.supplyFee)),
+        ...(hasTuition ? [cell(dollars(s.tuition))] : []),
+        ...(hasHomeschool ? [cell(dollars(s.homeschool))] : []),
+        cell(dollars(s.supplyFee + s.tuition + s.homeschool), true),
+      ].join("\n      ")}
+    </tr>`,
+    )
+    .join("");
 
-  const content = hasBundle
+  const content = bundle
     ? `
 <!DOCTYPE html>
 <html>
@@ -2883,22 +2901,19 @@ export async function buildSupplyFeeConfirmationEmail(opts: {
 <body style="font-family: Georgia, serif; color: #2c2c2c; max-width: 600px; margin: 0 auto; padding: 32px 24px; line-height: 1.7;">
   <p style="margin-bottom: 24px;">Dear ${opts.g1FullName},</p>
 
-  <p>We are pleased to confirm that your payment of <strong>$${opts.amountDollars}</strong> for the <strong>Annual Supply Fee and August 2026 Tuition</strong> for <strong>${opts.childName}</strong> has been received. You are all set for the 2026–27 school year!</p>
+  <p>We are pleased to confirm that your payment of <strong>$${opts.amountDollars}</strong> for the <strong>${paidFor}</strong> for <strong>${opts.childName}</strong> has been received. You are all set for the 2026–27 school year!</p>
 
   <table style="width: 100%; border-collapse: collapse; margin: 24px 0; font-size: 14px;">
     <thead>
       <tr style="background-color: #f7f4f0;">
-        <th style="padding: 8px 12px; text-align: left; border-bottom: 2px solid #d4cfc9;">Student</th>
-        <th style="padding: 8px 12px; text-align: left; border-bottom: 2px solid #d4cfc9;">Supply Fee</th>
-        <th style="padding: 8px 12px; text-align: left; border-bottom: 2px solid #d4cfc9;">Aug Tuition</th>
-        <th style="padding: 8px 12px; text-align: left; border-bottom: 2px solid #d4cfc9;">Total</th>
+        ${headings}
       </tr>
     </thead>
     <tbody>${breakdownRows}
     </tbody>
   </table>
 
-  <p>Your August tuition has been recorded and your supply fee covers all materials for the year. You can view your payment history anytime in your billing portal:</p>
+  <p>Your ${recorded} been recorded and your supply fee covers all materials for the year. You can view your payment history anytime in your billing portal:</p>
 
   <p style="margin: 24px 0;">
     <a href="https://sagefield.co/parent/billing" style="display: inline-block; background-color: #4a7c59; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-size: 15px; font-weight: bold;">Go to Billing Portal</a>

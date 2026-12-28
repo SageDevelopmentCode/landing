@@ -23,6 +23,7 @@ import {
   sendZohoEmail,
 } from "@/app/lib/zoho";
 import { notifySchoolYearTuitionPayment } from "@/app/lib/stripe-school-year-tuition-notify";
+import { loadSupplyFeeSummary } from "@/app/lib/supply-fee-notification";
 import type Stripe from "stripe";
 
 type SupabaseAdmin = ReturnType<typeof createAdminClient>;
@@ -482,54 +483,11 @@ export async function sendMobilePaymentNotifications(
       payerEmail,
     });
 
-    let allChildNames = childName;
-    if (metadata.sibling_supply_student_ids) {
-      const sibIds = metadata.sibling_supply_student_ids
-        .split(",")
-        .filter(Boolean);
-      if (sibIds.length > 0) {
-        const { data: sibStudents } = await supabase
-          .schema("admin")
-          .from("students")
-          .select("child_legal_name")
-          .in("id", sibIds);
-        const sibNames =
-          sibStudents?.map((s) => s.child_legal_name ?? "N/A") ?? [];
-        allChildNames = [childName, ...sibNames].join(", ");
-      }
-    }
-
-    const bundleType = metadata.bundle_type;
-    const bundleAmountCents = parseInt(metadata.bundle_amount_cents ?? "0");
-    const sibBundleAmounts =
-      metadata.sibling_bundle_amounts?.split(",").map(Number) ?? [];
-    let studentBreakdown:
-      | Array<{ name: string; supplyFee: number; bundleAmount: number }>
-      | undefined;
-
-    if (bundleType) {
-      const sibIds =
-        metadata.sibling_supply_student_ids?.split(",").filter(Boolean) ?? [];
-      const sibNames: string[] = [];
-      if (sibIds.length > 0) {
-        const { data: sibStudents } = await supabase
-          .schema("admin")
-          .from("students")
-          .select("child_legal_name")
-          .in("id", sibIds);
-        sibNames.push(
-          ...(sibStudents?.map((s) => s.child_legal_name ?? "N/A") ?? []),
-        );
-      }
-      studentBreakdown = [
-        { name: childName, supplyFee: 30000, bundleAmount: bundleAmountCents },
-        ...sibIds.map((_, i) => ({
-          name: sibNames[i] ?? "N/A",
-          supplyFee: 30000,
-          bundleAmount: sibBundleAmounts[i] ?? 0,
-        })),
-      ];
-    }
+    const { childNames: allChildNames, bundle } = await loadSupplyFeeSummary(
+      supabase,
+      metadata,
+      { id: studentId, name: childName },
+    );
 
     await sendDiscordNotification(
       createSupplyFeeEmbed({
@@ -537,8 +495,7 @@ export async function sendMobilePaymentNotifications(
         parentEmail: parentEmailAddr,
         childName: allChildNames,
         amountCents,
-        bundleType,
-        studentBreakdown,
+        bundle,
       }),
     );
 
@@ -555,8 +512,7 @@ export async function sendMobilePaymentNotifications(
           g1FullName: parentName !== "N/A" ? parentName : "Parent",
           childName: allChildNames,
           amountDollars,
-          bundleType,
-          studentBreakdown,
+          bundle,
         });
       },
     });

@@ -45,6 +45,15 @@ function parseWeekSelectionsJson(
   }
 }
 
+function hasWeekSelections(json: string | undefined): boolean {
+  try {
+    const selections: unknown = JSON.parse(json || "[]");
+    return Array.isArray(selections) && selections.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 function mergeHomeschoolDays(
   entry: StudentMonthEnrollment,
   days: string[],
@@ -90,11 +99,11 @@ function parseSupplyFeeHomeschoolBundleDays(
   const meta = txn.metadata ?? {};
   if (metaString(meta, "bundle_type") !== "homeschool") return [];
 
-  const fromJson = parseWeekSelectionsJson(
-    metaString(meta, "bundle_homeschool_week_selections_json"),
-    monthIndex,
-  );
+  const selections = metaString(meta, "bundle_homeschool_week_selections_json");
+  const fromJson = parseWeekSelectionsJson(selections, monthIndex);
   if (fromJson.length > 0) return fromJson;
+  // Checkout sends August as the bundle month even when other months were picked.
+  if (hasWeekSelections(selections)) return [];
 
   const bundleMonthIndex = Number(metaString(meta, "bundle_month_index"));
   if (bundleMonthIndex !== monthIndex) return [];

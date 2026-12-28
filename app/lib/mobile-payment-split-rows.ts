@@ -8,6 +8,8 @@
  * every child shows "Paid for <month>" only if a row exists with its student_id.
  */
 
+import { bundleSelectedMonths } from "./supply-fee-breakdown";
+
 export type SplitRow = {
   stripe_session_id: string;
   stripe_payment_intent_id: string;
@@ -83,9 +85,7 @@ export function buildMobilePaymentSplitRows(intent: {
   if (paymentType === "supply_fee" && meta.bundle_type) {
     const bundleType = meta.bundle_type;
     const bundleAmountCents = parseInt(meta.bundle_amount_cents ?? "0");
-    const bundleMonthIndex = meta.bundle_month_index
-      ? parseInt(meta.bundle_month_index)
-      : null;
+    const selectedMonths = bundleSelectedMonths(meta);
 
     if (bundleAmountCents > 0) {
       rows.push(
@@ -96,9 +96,7 @@ export function buildMobilePaymentSplitRows(intent: {
           student_id: meta.student_id || null,
           metadata: {
             payment_type: bundleType,
-            ...(bundleMonthIndex != null && Number.isFinite(bundleMonthIndex)
-              ? { selected_months: String(bundleMonthIndex) }
-              : {}),
+            ...(selectedMonths ? { selected_months: selectedMonths } : {}),
             bundled_with_supply_fee: "true",
             primary_session_id: piId,
           },

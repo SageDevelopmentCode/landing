@@ -54,6 +54,38 @@ test('a supply fee stays in the month paid while its bundled tuition moves to Au
   assert.deepEqual(covers(rows), { '2026-07': 600, '2026-08': 2290 })
 })
 
+test('homeschool bundled with a supply fee counts in the months picked, not August', () => {
+  const bundle = (dollars, metadata) => covers([pay('supply_fee', dollars, '2026-10-20T15:00:00Z', metadata)])
+  const homeschool = { bundle_type: 'homeschool', bundle_amount_cents: '56000' }
+  const picked = (...months) => JSON.stringify(months.map((week) => ({ week, days: ['mon'] })))
+  // The web checkout always saves month 1, and the app saves none
+  for (const bundle_month_index of ['1', '']) {
+    assert.deepEqual(
+      bundle(860, { ...homeschool, bundle_month_index, bundle_homeschool_week_selections_json: picked(4) }),
+      { '2026-10': 300, '2026-11': 560 },
+    )
+  }
+  const sibling = {
+    sibling_supply_student_ids: 'sib', sibling_homeschool_bundle_student_ids: 'sib', sibling_homeschool_bundle_amounts: '40000',
+  }
+  assert.deepEqual(
+    bundle(1560, { ...homeschool, ...sibling, bundle_month_index: '1', bundle_homeschool_week_selections_json: picked(4, 5) }),
+    { '2026-10': 600, '2026-11': 480, '2026-12': 480 },
+  )
+  // A school-year child's bundled tuition stays in August when only the sibling is in homeschool
+  assert.deepEqual(
+    bundle(2195, {
+      ...sibling, bundle_type: 'school_year_tuition', bundle_amount_cents: '119500', bundle_month_index: '1',
+      bundle_homeschool_week_selections_json: picked(4),
+    }),
+    { '2026-08': 1195, '2026-10': 600, '2026-11': 400 },
+  )
+  // No readable months on record
+  for (const bundle_homeschool_week_selections_json of [undefined, '', 'not json']) {
+    assert.deepEqual(bundle(860, { ...homeschool, bundle_homeschool_week_selections_json }), { '2026-08': 560, '2026-10': 300 })
+  }
+})
+
 test('homeschool "weeks" are months for the school year but not for summer', () => {
   assert.deepEqual(covers([
     pay('homeschool_dropin', 560, '2026-11-30T15:00:00Z', { program: 'school_year_26_27', selected_weeks: '5' }),

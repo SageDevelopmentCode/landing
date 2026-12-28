@@ -4,6 +4,7 @@
  */
 
 import { schoolYearMonthLabel } from "@/shared/billing/school-year";
+import type { SupplyFeeBundle } from "@/app/lib/supply-fee-breakdown";
 
 interface DiscordEmbedField {
   name: string;
@@ -1817,24 +1818,28 @@ export function createSupplyFeeEmbed(data: {
   parentEmail: string;
   childName: string;
   amountCents: number;
-  bundleType?: string;
-  studentBreakdown?: Array<{ name: string; supplyFee: number; bundleAmount: number }>;
+  bundle?: SupplyFeeBundle | null;
 }): DiscordEmbed {
   const amountDollars = (data.amountCents / 100).toFixed(2);
-  const title = data.bundleType
-    ? "📦 Annual Supply Fee + August 2026 Tuition Paid"
-    : "📦 Annual Supply Fee Paid";
+  const { bundle } = data;
+  const paidFor = ["Annual Supply Fee"];
+  if (bundle?.tuition) paidFor.push("August 2026 Tuition");
+  if (bundle?.homeschool) {
+    paidFor.push(`Homeschool Drop-In${bundle.homeschoolMonths ? ` (${bundle.homeschoolMonths})` : ""}`);
+  }
+  const title = `📦 ${paidFor.join(" + ")} Paid`;
   const fields: DiscordEmbedField[] = [
     { name: "Parent", value: data.parentName || "N/A", inline: true },
     { name: "Email", value: data.parentEmail || "N/A", inline: true },
     { name: "Child(ren)", value: data.childName || "N/A", inline: true },
     { name: "Total Paid", value: `$${amountDollars}`, inline: true },
   ];
-  if (data.bundleType && data.studentBreakdown && data.studentBreakdown.length > 0) {
-    const breakdown = data.studentBreakdown
+  if (bundle && bundle.students.length > 0) {
+    const breakdown = bundle.students
       .map((s) => {
-        const total = (s.supplyFee + s.bundleAmount) / 100;
-        return `• ${s.name}: $${total.toFixed(2)} (Supply + Aug Tuition)`;
+        const total = (s.supplyFee + s.tuition + s.homeschool) / 100;
+        const items = ["Supply", s.tuition > 0 && "Aug Tuition", s.homeschool > 0 && "Homeschool"].filter(Boolean);
+        return `• ${s.name}: $${total.toFixed(2)} (${items.join(" + ")})`;
       })
       .join("\n");
     fields.push({ name: "Breakdown", value: breakdown, inline: false });

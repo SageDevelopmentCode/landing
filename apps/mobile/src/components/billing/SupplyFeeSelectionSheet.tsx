@@ -137,6 +137,17 @@ export function SupplyFeeSelectionSheet({
           selectedMonthIndices.size
         : 0;
 
+  // "November 2026", or "Nov, Dec" for several months
+  const pickedMonths = SCHOOL_YEAR_MONTHS.filter((m) =>
+    selectedMonthIndices.has(m.index),
+  );
+  const homeschoolMonths =
+    programType !== "homeschool" || !selectedTier
+      ? ""
+      : pickedMonths.length === 1
+        ? pickedMonths[0].label
+        : pickedMonths.map((m) => m.short).join(", ");
+
   const siblingSupplyIds = Array.from(selectedSiblingIds);
   const siblingBundleAmounts = siblingSupplyIds.map((id) => {
     if (!selectedBundleIds.has(id)) return 0;
@@ -369,7 +380,9 @@ export function SupplyFeeSelectionSheet({
                     onPress={() => setAddBundle((v) => !v)}
                   >
                     <Text style={s.bundleTitle}>
-                      Add August {programType === "homeschool" ? "homeschool" : "tuition"}?
+                      {programType === "homeschool"
+                        ? "Add Homeschool Drop-In?"
+                        : "Add August tuition?"}
                     </Text>
                     <Ionicons
                       name={addBundle ? "checkbox" : "square-outline"}
@@ -382,6 +395,11 @@ export function SupplyFeeSelectionSheet({
                       {formatCents(primaryTuitionCents)} for August 2026
                     </Text>
                   )}
+                  {addBundle && homeschoolMonths ? (
+                    <Text style={s.bundleNote}>
+                      {formatCents(primaryBundleCents)} for {homeschoolMonths}
+                    </Text>
+                  ) : null}
                   {addBundle && programType === "homeschool" && (
                     <Pressable
                       style={s.secondaryBtn}
@@ -399,7 +417,7 @@ export function SupplyFeeSelectionSheet({
 
               {siblingSupplyIds.length > 0 && addBundle && (
                 <>
-                  <Text style={s.sectionLabel}>Sibling August bundles</Text>
+                  <Text style={s.sectionLabel}>Sibling bundles</Text>
                   {siblingSupplyIds.map((id, i) => {
                     const sib = siblingCandidates.find(
                       (c) => c.studentId === id,
@@ -432,7 +450,7 @@ export function SupplyFeeSelectionSheet({
                         }}
                       >
                         <Text style={s.rowText}>
-                          {sib.name.split(" ")[0]} — August bundle
+                          {sib.name.split(" ")[0]} — {isHs ? "Homeschool Drop-In" : "August tuition"}
                         </Text>
                         <Ionicons
                           name={selected ? "checkbox" : "square-outline"}

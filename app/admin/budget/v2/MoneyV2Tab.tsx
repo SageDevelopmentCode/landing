@@ -162,7 +162,7 @@ export function MoneyV2Tab({
           <details className="rounded-[22px] bg-white/70 px-4 py-1.5 text-sm font-semibold text-[var(--sf-soft)]">
             <summary className="cursor-pointer py-3 font-extrabold text-[var(--sf-ink)]">How these numbers work</summary>
             <ul className="mb-3 mt-1 flex list-disc flex-col gap-1.5 pl-5">
-              <li>Payments count on the day they arrive in Austin. The Revenue tab uses UTC, so a payment made late on the last evening of a month can land in a different month there.</li>
+              <li>Payments count on the day they arrive in Austin, the same as the Revenue tab.</li>
               <li>When a family covers the card fee, only the amount the school asked for counts. Fees the school absorbs aren’t recorded, so real costs are slightly higher.</li>
               <li>Excluded payments are left out, the same as in the Revenue tab.</li>
               <li>Equipment, property, deposits and owner pay sit below the operating result, so one big purchase doesn’t hide what a normal month costs.</li>

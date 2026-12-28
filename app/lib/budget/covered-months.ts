@@ -109,15 +109,20 @@ function supplyFeeShares(p: CoveredPayment): Share[] {
   const first = p.student_id ? [p.student_id] : [];
   const bundleMonths = schoolMonths(meta.bundle_month_index);
   const firstMonth = bundleMonths.length > 0 ? bundleMonths : [FIRST_SCHOOL_MONTH];
+  const selected = selectionMonths(meta.bundle_homeschool_week_selections_json);
+  const homeschoolMonths = selected.length > 0 ? selected : firstMonth;
   const bundled: Share[] = [];
   const add = (ids: string | undefined, amounts: string | undefined, months: string[]) => {
     const cents = list(amounts).map(Number);
     list(ids).filter(Boolean).forEach((id, i) => bundled.push({ studentIds: [id], cents: cents[i] || 0, months }));
   };
-  if (meta.bundle_type) bundled.push({ studentIds: first, cents: Number(meta.bundle_amount_cents) || 0, months: firstMonth });
+  if (meta.bundle_type) {
+    // Checkout saves August as the bundle month for homeschool too, so use the months picked.
+    const months = meta.bundle_type === "homeschool" ? homeschoolMonths : firstMonth;
+    bundled.push({ studentIds: first, cents: Number(meta.bundle_amount_cents) || 0, months });
+  }
   add(meta.sibling_bundle_student_ids, meta.sibling_bundle_amounts, [FIRST_SCHOOL_MONTH]);
-  const homeschool = selectionMonths(meta.bundle_homeschool_week_selections_json);
-  add(meta.sibling_homeschool_bundle_student_ids, meta.sibling_homeschool_bundle_amounts, homeschool.length > 0 ? homeschool : firstMonth);
+  add(meta.sibling_homeschool_bundle_student_ids, meta.sibling_homeschool_bundle_amounts, homeschoolMonths);
   return [{ studentIds: first, cents: netCents(p) - sum(bundled.map((b) => b.cents)), months: [] }, ...bundled];
 }
 

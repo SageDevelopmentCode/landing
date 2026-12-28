@@ -4,7 +4,7 @@ import { useState } from "react";
 import GardenSheet from "@/app/parent/_garden/sheet";
 import { EmptyState } from "@/app/parent/_garden/states";
 import { Arrow, SectionHeader } from "@/app/parent/_garden/ui";
-import { buildSupplyFeeStudentLines } from "@/app/lib/supply-fee-breakdown";
+import { buildSupplyFeeStudentLines, homeschoolBundleLabel, supplyFeeBundleKinds } from "@/app/lib/supply-fee-breakdown";
 import { formatCents, formatHomeschoolSubline, formatSchoolYearMonthsFromMetadata } from "@/shared/billing/school-year";
 import type { StripeTransaction, StudentInfo } from "../page";
 import { formatDate, formatPaymentType } from "./data";
@@ -15,13 +15,20 @@ const metaOf = (tx: StripeTransaction) => (tx.metadata ?? {}) as Meta;
 function txTitle(tx: StripeTransaction): string {
   if (tx.description) return tx.description;
   if (tx.payment_type === "supply_fee") {
-    return metaOf(tx).bundle_type ? "Annual Supply Fee + August 2026 Tuition" : "Annual Supply Fee";
+    const meta = metaOf(tx);
+    const { tuition, homeschool } = supplyFeeBundleKinds(meta);
+    return ["Annual Supply Fee", tuition && "August 2026 Tuition", homeschool && homeschoolBundleLabel(meta)].filter(Boolean).join(" + ");
   }
   return "—";
 }
 
 function txType(tx: StripeTransaction): string {
-  if (tx.payment_type === "supply_fee" && metaOf(tx).bundle_type) return "Supply Fee + School Year Tuition";
+  if (tx.payment_type === "supply_fee") {
+    const { tuition, homeschool } = supplyFeeBundleKinds(metaOf(tx));
+    if (tuition || homeschool) {
+      return ["Supply Fee", tuition && "School Year Tuition", homeschool && "Homeschool Drop-In"].filter(Boolean).join(" + ");
+    }
+  }
   return formatPaymentType(tx.payment_type);
 }
 
@@ -185,7 +192,6 @@ function ReceiptSheet({ tx, studentMap, onClose }: { tx: StripeTransaction | nul
 function ReceiptBody({ tx, studentMap }: { tx: StripeTransaction; studentMap: Record<string, StudentInfo> }) {
   const meta = metaOf(tx);
   const isSupplyFeeCheckout = tx.payment_type === "supply_fee";
-  const isSupplyFeeBundle = isSupplyFeeCheckout && !!meta.bundle_type;
   const sibIds = isSupplyFeeCheckout
     ? (meta.sibling_supply_student_ids?.split(",").filter(Boolean) ?? [])
     : (meta.sibling_student_ids?.split(",").filter(Boolean) ?? []);
@@ -235,7 +241,7 @@ function ReceiptBody({ tx, studentMap }: { tx: StripeTransaction; studentMap: Re
           <TxStatus status={tx.status} />
           <span className="text-xs font-bold text-[var(--sf-soft)]">{formatDate(tx.created_at)}</span>
         </div>
-        <p className="mt-3 text-base font-extrabold">{isSupplyFeeBundle ? "Supply Fee + School Year Tuition" : formatPaymentType(tx.payment_type)}</p>
+        <p className="mt-3 text-base font-extrabold">{txType(tx)}</p>
         {tx.description ? <p className="text-sm font-semibold text-[var(--sf-soft)]">{tx.description}</p> : null}
       </div>
 

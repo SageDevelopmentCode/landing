@@ -91,7 +91,7 @@ Maps to `budget.expenses` columns:
 | `expense_name` | Readable payee (`Zelinda Pay`, `Rent`, `Walmart`, `Independence Title`) |
 | `amount` | Absolute value of the Mercury debit |
 | `expense_date` | Pacific date from `postedAt` |
-| `payment_method` | `Mercury` |
+| `payment_method` | `Mercury` for bank debits; `Mercury CC` for Mercury IO card purchases (`creditCardTransaction`) |
 | `category` | Rule engine on expense name + notes |
 | `notes` | `Mercury tracking: {trackingNumber or id}` + memo / bank description |
 
@@ -120,7 +120,7 @@ Also run `duplicateCheckSql`:
 SELECT COUNT(*) AS count, COALESCE(SUM(amount), 0) AS total
 FROM budget.expenses
 WHERE is_deleted = false
-  AND payment_method = 'Mercury'
+  AND payment_method IN ('Mercury', 'Mercury CC')
   AND notes LIKE 'Mercury tracking: %'
   AND expense_date >= '{monthStart}'
   AND expense_date < '{monthEndExclusive}';
