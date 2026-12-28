@@ -11,7 +11,7 @@ import { test, expect, request as pwRequest, type APIRequestContext } from '@pla
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import fs from 'fs'
 import path from 'path'
-import { TEST_USERS } from './helpers/constants'
+import { E2E_STUDENT_IDS, TEST_USERS } from './helpers/constants'
 
 const ROOT = path.join(__dirname, '..')
 const AUTH_DIR = path.join(__dirname, '.auth')
@@ -42,6 +42,7 @@ type ActionName =
   | 'deleteSessionByUserId'
   | 'clockOutByUserId'
   | 'getClockSessionsForDate'
+  | 'saveEnrollmentSignature'
 
 const ACTION_FILES: Record<ActionName, string> = {
   getConversations: 'app/parent/messages/actions.ts',
@@ -68,6 +69,7 @@ const ACTION_FILES: Record<ActionName, string> = {
   deleteSessionByUserId: 'app/actions/timeclock.ts',
   clockOutByUserId: 'app/actions/timeclock.ts',
   getClockSessionsForDate: 'app/actions/timeclock.ts',
+  saveEnrollmentSignature: 'app/actions/saveEnrollmentSignature.ts',
 }
 
 /**
@@ -480,6 +482,50 @@ test.describe.serial('server actions check the caller', () => {
         { applicationId: openAppId, childGrade, program: 'school_year_26_27', childLegalName: 'E2E Tuition Child' },
       ])
       expect(await readApp(openAppId, 'child_grade, status')).toEqual({ child_grade: childGrade, status: 'in_progress' })
+    }
+  })
+
+  test('enrollment signatures: replaced forms cannot be signed, and earlier signatures stay', async () => {
+    const studentId = E2E_STUDENT_IDS.parentEnrolled
+    const table = () => db.schema('parent_app').from('enrollment_signatures')
+    const rows = async () => {
+      const { data, error } = await table().select('*').eq('student_id', studentId).order('id')
+      if (error) throw error
+      return data
+    }
+    const sign = (contractId: unknown, sectionId: unknown) =>
+      callAction(contexts.owner, actions, 'saveEnrollmentSignature', [
+        { studentId, contractId, sectionId, printedName: 'E2E Changed', signature: 'E2E Changed' },
+      ]).then(valueOf)
+
+    const existing = new Set((await rows()).map((r) => r.id))
+    try {
+      // One section of the original agreement, signed before it was replaced.
+      const { error } = await table().insert({
+        parent_id: ids.owner,
+        student_id: studentId,
+        contract_id: 2,
+        section_id: 1,
+        printed_name: 'E2E Original',
+        signature: 'E2E Original',
+        signed_at: '2026-01-05T12:00:00Z',
+      })
+      if (error) throw error
+      const before = await rows()
+
+      const retired = { error: expect.stringContaining('has been updated') }
+      for (const section of [1, 2, 3, 4]) expect(await sign(2, section), `2-${section}`).toEqual(retired)
+      expect(await sign(3, 2)).toEqual(retired)
+      // The database would read "2" as 2, so text IDs are refused too.
+      for (const [contract, section] of [['2', 2], [3, '2'], [2.5, 1]]) {
+        expect(await sign(contract, section), `${contract}-${section}`).toEqual({ error: 'Invalid form section' })
+      }
+      expect(await rows()).toEqual(before)
+
+      expect(await sign(9, 1)).toMatchObject({ data: { contract_id: 9, section_id: 1, printed_name: 'E2E Changed' } })
+    } finally {
+      const added = (await rows()).map((r) => r.id).filter((id) => !existing.has(id))
+      if (added.length) await table().delete().in('id', added)
     }
   })
 })

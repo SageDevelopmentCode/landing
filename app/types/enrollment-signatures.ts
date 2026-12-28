@@ -112,6 +112,14 @@ export function contractVersionFor(map: SignedLookup, contractId: number, totalS
   return contractId === CONTRACT_9_ID ? communityAgreementFor(map) : { contractId, totalSections };
 }
 
+/**
+ * Wording that was replaced for 2026-2027. Signatures saved before then still count, but
+ * nobody can sign these any more: a new one would pass for an earlier family's.
+ */
+export function isRetiredSection(contractId: number, sectionId: number): boolean {
+  return contractId === CONTRACT_2_ID || (contractId === CONTRACT_3_ID && sectionId === TOPICAL_ORIGINAL_SECTION_ID);
+}
+
 /** Which topical-products section a child's Health Form shows. */
 export function topicalSectionFor(map: SignedLookup): number {
   const original = !!map[`${CONTRACT_3_ID}-${TOPICAL_ORIGINAL_SECTION_ID}`];

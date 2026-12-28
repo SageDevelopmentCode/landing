@@ -60,6 +60,18 @@ test('a partly signed original agreement does not count as existing', () => {
   assert.ok(sigs.newPoliciesRequired({}))
 })
 
+test('replaced wording cannot be signed again, and current forms can', () => {
+  for (const section of [1, 2, 3, 4, 5]) assert.ok(sigs.isRetiredSection(2, section), `2-${section}`)
+  assert.ok(sigs.isRetiredSection(3, 2))
+
+  const current = { ...without(NEW, '3-2'), '3-6': {}, ...POLICIES, '11-2': {}, '4-1': {}, '7-1': {} }
+  assert.ok(parent.requiredComplete(state(current)))
+  for (const key of Object.keys(current)) {
+    const [contractId, sectionId] = key.split('-').map(Number)
+    assert.ok(!sigs.isRetiredSection(contractId, sectionId), key)
+  }
+})
+
 test("the child's name is never required", () => {
   const all = { ...NEW, ...POLICIES }
   assert.ok(!('11-2' in all) && parent.requiredComplete(state(all)))
