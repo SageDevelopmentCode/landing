@@ -31,18 +31,12 @@ import {
   fetchEmployees,
   updateClockSession,
 } from "@/lib/admin-actions";
-import { fmt12, formatDurationMs, toDateKey } from "@/lib/clock-utils";
+import { centralDateKey, centralISO, centralTime, centralTimeInput } from "@/lib/central-date";
+import { formatDurationMs, toDateKey } from "@/lib/clock-utils";
 
-function isoToTimeInput(iso: string): string {
-  const d = new Date(iso);
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-}
-
+/** `timeInput` on the Central day the session started. */
 function buildISO(originalIso: string, timeInput: string): string {
-  const d = new Date(originalIso);
-  const [h, m] = timeInput.split(":").map(Number);
-  d.setHours(h, m, 0, 0);
-  return d.toISOString();
+  return centralISO(centralDateKey(originalIso), timeInput);
 }
 
 function shiftDate(dateStr: string, days: number): string {
@@ -55,7 +49,7 @@ function shiftDate(dateStr: string, days: number): string {
 function formatDateNavLabel(dateStr: string): string {
   const [y, m, d] = dateStr.split("-").map(Number);
   const date = new Date(y, m - 1, d);
-  const today = toDateKey(new Date());
+  const today = centralDateKey(new Date());
   if (dateStr === today) return "Today";
   return date.toLocaleDateString("en-US", {
     weekday: "short",
@@ -121,7 +115,7 @@ export default function AdminEmployeeHoursScreen() {
   const router = useRouter();
   const { userRole } = useAuth();
 
-  const [selectedDate, setSelectedDate] = useState(() => toDateKey(new Date()));
+  const [selectedDate, setSelectedDate] = useState(() => centralDateKey(new Date()));
   const [sessions, setSessions] = useState<ClockSessionWithTeacher[]>([]);
   const [employees, setEmployees] = useState<EmployeeOption[]>([]);
   const [employeesLoaded, setEmployeesLoaded] = useState(false);
@@ -198,8 +192,8 @@ export default function AdminEmployeeHoursScreen() {
 
   function openEdit(session: ClockSessionWithTeacher) {
     setEditSession(session);
-    setEditClockIn(isoToTimeInput(session.clock_in_at));
-    setEditClockOut(session.clock_out_at ? isoToTimeInput(session.clock_out_at) : "");
+    setEditClockIn(centralTimeInput(session.clock_in_at));
+    setEditClockOut(session.clock_out_at ? centralTimeInput(session.clock_out_at) : "");
     editRef.current?.present();
   }
 
@@ -238,9 +232,9 @@ export default function AdminEmployeeHoursScreen() {
     }
     setAddSaving(true);
     try {
-      const clockInISO = new Date(`${selectedDate}T${addClockIn}:00`).toISOString();
+      const clockInISO = centralISO(selectedDate, addClockIn);
       const clockOutISO = addClockOut
-        ? new Date(`${selectedDate}T${addClockOut}:00`).toISOString()
+        ? centralISO(selectedDate, addClockOut)
         : null;
       await createClockSessionForTeacher(
         addTeacherId,
@@ -294,7 +288,7 @@ export default function AdminEmployeeHoursScreen() {
         </Pressable>
         <Pressable
           style={styles.dateNavCenter}
-          onPress={() => setSelectedDate(toDateKey(new Date()))}
+          onPress={() => setSelectedDate(centralDateKey(new Date()))}
         >
           <Text style={styles.dateNavLabel}>{formatDateNavLabel(selectedDate)}</Text>
           <Text style={styles.dateNavSub}>{selectedDate}</Text>
@@ -345,7 +339,7 @@ export default function AdminEmployeeHoursScreen() {
                       {s.full_name ?? "Unknown"}
                     </Text>
                     <Text style={styles.activeSince}>
-                      since {fmt12(s.clock_in_at)}
+                      since {centralTime(s.clock_in_at)}
                     </Text>
                   </View>
                   <View style={styles.activeBadge}>
@@ -387,8 +381,8 @@ export default function AdminEmployeeHoursScreen() {
                     >
                       <View style={{ flex: 1 }}>
                         <Text style={styles.sessionTimes}>
-                          {fmt12(s.clock_in_at)} →{" "}
-                          {s.clock_out_at ? fmt12(s.clock_out_at) : "Active"}
+                          {centralTime(s.clock_in_at)} →{" "}
+                          {s.clock_out_at ? centralTime(s.clock_out_at) : "Active"}
                         </Text>
                         {s.note ? (
                           <Text style={styles.sessionNote}>{s.note}</Text>

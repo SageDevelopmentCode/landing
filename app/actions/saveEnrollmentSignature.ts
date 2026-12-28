@@ -2,6 +2,7 @@
 
 import { createServerSupabaseClient, createAdminClient } from '@/app/lib/supabase-server'
 import { sendDiscordNotification, createErrorEmbed } from '@/app/lib/discord'
+import { CONTRACT_12_ID, isRetiredSection } from '@/app/types/enrollment-signatures'
 import { assertStudentBelongsToParent, resolveActingParentId } from '@/app/lib/parent-access'
 
 export async function saveEnrollmentSignature({
@@ -10,20 +11,33 @@ export async function saveEnrollmentSignature({
   sectionId,
   printedName,
   signature,
+  response,
 }: {
   studentId: string
   contractId: number
   sectionId: number
   printedName: string
   signature: string
+  /** Answer to the form's question, saved with the signature. */
+  response?: string
 }) {
   const supabase = await createServerSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'Not authenticated' }
 
   if (!studentId?.trim()) return { error: 'Missing student ID' }
+  // Callers can send any type, and the database would turn "2" into 2, so check before comparing IDs.
+  if (!Number.isInteger(contractId) || !Number.isInteger(sectionId)) return { error: 'Invalid form section' }
+  if (isRetiredSection(contractId, sectionId)) {
+    return { error: 'This form has been updated. Please refresh the page and sign the current version.' }
+  }
   if (!printedName?.trim()) return { error: 'Printed name is required' }
   if (!signature?.trim()) return { error: 'Signature is required' }
+  const answer = response?.trim().slice(0, 2000)
+  // The Risky Play form can't be signed without the health answer ("None" counts).
+  if (contractId === CONTRACT_12_ID && sectionId === 1 && !answer) {
+    return { error: 'Please list any health conditions or physical limits, or write “None”.' }
+  }
 
   const actingParentId = await resolveActingParentId(user.id)
   const ownershipError = await assertStudentBelongsToParent(studentId, actingParentId)
@@ -41,6 +55,7 @@ export async function saveEnrollmentSignature({
         section_id: sectionId,
         printed_name: printedName.trim(),
         signature: signature.trim(),
+        ...(answer ? { response: answer } : {}),
         signed_at: new Date().toISOString(),
       },
       { onConflict: 'parent_id,student_id,contract_id,section_id' }

@@ -3,6 +3,7 @@ import { AdminPage, AdminPageHeader } from '../_garden/AdminPage'
 import { PayrollClient } from './PayrollClient'
 import { getAllPaystubs } from '@/app/actions/paystubs'
 import { getClockSessionsForDate } from '@/app/actions/timeclock'
+import { centralDateKey } from '@/app/lib/central-date'
 
 async function getTeachersWithRates() {
   const adminClient = createAdminClient()
@@ -23,7 +24,7 @@ async function getTeachersWithRates() {
 }
 
 export default async function AdminPayrollPage() {
-  const today = new Date().toISOString().slice(0, 10)
+  const today = centralDateKey(new Date())
   const [paystubs, teachers, clockSessions] = await Promise.all([
     getAllPaystubs(),
     getTeachersWithRates(),

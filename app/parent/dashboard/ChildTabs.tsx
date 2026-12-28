@@ -16,10 +16,15 @@ import {
   CONTRACT_6_ID,
   CONTRACT_7_ID,
   CONTRACT_8_ID,
+  CONTRACT_10_ID,
+  CONTRACT_11_ID,
+  CONTRACT_12_ID,
+  contractVersionFor,
 } from "@/app/types/enrollment-signatures";
 import { enrollApplication } from "@/app/actions/enrollApplication";
 import { PROGRAM_LABELS, getBillingProgramLabel, getShortProgramLabel } from "@/app/lib/application-programs";
 import ContractModal from "./ContractModal";
+import PolicyModal from "./PolicyModal";
 import HealthFormModal from "./HealthFormModal";
 import MedicationPlanModal from "./MedicationPlanModal";
 import ImmunizationUploadModal from "./ImmunizationUploadModal";
@@ -30,7 +35,7 @@ import ApplicationViewSlideOver from "./ApplicationViewSlideOver";
 import HealthStatementModal from "./HealthStatementModal";
 import FeeSheet from "./garden/FeeSheet";
 import EnrollmentCodeDialog from "./garden/EnrollmentCodeDialog";
-import { AnotherKidNote, ChecklistRows, ConfirmedCard, EnrollmentHero, NextUpCard, PendingPanel } from "./garden/ChecklistParts";
+import { AnotherKidNote, ChecklistRows, ConfirmedCard, EnrollmentHero, NewPolicies, NextUpCard, PendingPanel } from "./garden/ChecklistParts";
 import {
   childNameOf,
   continueStepFor,
@@ -70,7 +75,7 @@ interface ChildTabsProps {
 
 /** Which sheet is showing, for which student. `nonce` remounts it fresh on every open. */
 type Sheet =
-  | { kind: "contract"; contractId: number; studentId: string; nonce: number }
+  | { kind: "contract" | "policy"; contractId: number; studentId: string; nonce: number }
   | {
       kind: "health" | "medication" | "photo" | "risk" | "pickup" | "statement" | "immunization";
       studentId: string;
@@ -80,7 +85,7 @@ type Sheet =
   | { kind: "application"; appId: string; nonce: number };
 
 type SheetSpec =
-  | { kind: "contract"; contractId: number; studentId: string }
+  | { kind: "contract" | "policy"; contractId: number; studentId: string }
   | {
       kind: "health" | "medication" | "photo" | "risk" | "pickup" | "statement" | "immunization";
       studentId: string;
@@ -230,8 +235,15 @@ function EnrollmentPage({
         return openSheet({ kind: "pickup", studentId: sid });
       case CONTRACT_8_ID:
         return openSheet({ kind: "statement", studentId: sid });
+      case CONTRACT_10_ID:
+      case CONTRACT_11_ID:
+      case CONTRACT_12_ID:
+        return openSheet({ kind: "policy", contractId: item.contractId, studentId: sid });
       default:
-        if (item.contractId) openSheet({ kind: "contract", contractId: item.contractId, studentId: sid });
+        if (item.contractId && item.contractSections) {
+          const { contractId } = contractVersionFor(activeState.signatures, item.contractId, item.contractSections);
+          openSheet({ kind: "contract", contractId, studentId: sid });
+        }
     }
   };
 
@@ -362,6 +374,7 @@ function EnrollmentPage({
                     <ChecklistRows state={activeState} onOpen={openItem} />
                     <AnotherKidNote />
                   </section>
+                  <NewPolicies state={activeState} onOpen={openItem} />
                 </>
               ) : null}
             </motion.div>
@@ -381,6 +394,21 @@ function EnrollmentPage({
           parentName={parentName}
           existingSignatures={sigs[sheet.studentId] ?? {}}
           onSignaturesSaved={(m) => putSigMap(sheet.studentId, m)}
+          readOnlyPreview={readOnlyPreview}
+        />
+      ) : null}
+
+      {sheet?.kind === "policy" && sheetApp(sheet.studentId) ? (
+        <PolicyModal
+          key={sheet.nonce}
+          isOpen={sheetOpen}
+          onClose={closeSheet}
+          contractId={sheet.contractId}
+          studentId={sheet.studentId}
+          childName={sheetApp(sheet.studentId)!.child_legal_name ?? "Student"}
+          parentName={parentName}
+          existingSignatures={sigs[sheet.studentId] ?? {}}
+          onSectionSaved={(sig) => putSig(sheet.studentId, sig)}
           readOnlyPreview={readOnlyPreview}
         />
       ) : null}

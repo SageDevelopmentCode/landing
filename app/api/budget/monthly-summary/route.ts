@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/app/lib/supabase-server";
+import { addDaysToKey, centralDateKey, centralDayRange, dateFromKey } from "@/app/lib/central-date";
+import { addDays, austinMonth, shiftMonth } from "@/app/lib/budget/money-v2/period";
 import { maybeSendUnpickedPickupReminder } from "@/app/lib/pickup-reminder";
 import { maybeSendActivityPreferenceReminders } from "@/app/lib/activity-preference-reminder";
 import { maybeSendCommunityChannelUnreadDigests } from "@/app/lib/community-channel-unread-digest";
@@ -26,6 +28,9 @@ const CATEGORIES = [
   "Professional Services",
   "Administrative",
   "Fuel & Transportation",
+  "Owner Pay",
+  "Property Purchase",
+  "Security Deposit",
   "Savings",
   "Other",
 ];
@@ -57,13 +62,12 @@ export async function GET(request: NextRequest) {
     }
 
     const now = new Date();
-    const year = now.getFullYear();
-    const month = now.getMonth(); // 0-indexed
-    const firstOfMonth = new Date(year, month, 1).toISOString().split("T")[0];
-    const firstOfNextMonth = new Date(year, month + 1, 1).toISOString().split("T")[0];
-
-    const firstOfMonthTs = new Date(year, month, 1).toISOString();
-    const firstOfNextMonthTs = new Date(year, month + 1, 1).toISOString();
+    // The school's month, not the server's (UTC): an evening payment on the 30th is this month's.
+    const currentMonth = austinMonth(now);
+    const year = Number(currentMonth.slice(0, 4));
+    const monthName = now.toLocaleString("en-US", { month: "long", timeZone: "America/Chicago" });
+    const firstOfMonth = `${currentMonth}-01`;
+    const firstOfNextMonth = `${shiftMonth(currentMonth, 1)}-01`;
 
     const [liRes, expRes, txRes] = await Promise.all([
       db.schema("budget").from("line_items").select("category, planned_amount"),
@@ -77,10 +81,11 @@ export async function GET(request: NextRequest) {
       db
         .schema("billing")
         .from("stripe_transactions")
-        .select("payment_type, amount_cents, intended_amount_cents, cover_fees, exclude_from_revenue, metadata")
+        .select("payment_type, amount_cents, intended_amount_cents, cover_fees, exclude_from_revenue, metadata, created_at")
         .eq("is_deleted", false)
-        .gte("created_at", firstOfMonthTs)
-        .lt("created_at", firstOfNextMonthTs),
+        // UTC runs ahead of Austin, so read a day past month end and trim by Austin month below.
+        .gte("created_at", `${firstOfMonth}T00:00:00Z`)
+        .lt("created_at", `${addDays(firstOfNextMonth, 1)}T00:00:00Z`),
     ]);
 
     if (liRes.error) throw new Error(liRes.error.message);
@@ -118,13 +123,15 @@ export async function GET(request: NextRequest) {
     const totalRemaining = totalPlanned - totalActual;
 
     const summary = {
-      month: now.toLocaleString("en-US", { month: "long" }),
+      month: monthName,
       year,
       categories,
       totals: { totalPlanned, totalActual, totalRemaining },
     };
 
-    const stripeTransactions = txRes.data ?? [];
+    const stripeTransactions = (txRes.data ?? []).filter(
+      (tx) => austinMonth(tx.created_at) === currentMonth,
+    );
     const visibleTx = stripeTransactions.filter(
       (tx) =>
         !tx.exclude_from_revenue &&
@@ -163,8 +170,8 @@ export async function GET(request: NextRequest) {
       ReturnType<typeof maybeSendCommunityChannelUnreadDigests>
     > | null = null;
     if (notify) {
-      const todayStr = now.toISOString().split("T")[0];
-      const sevenDaysStr = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
+      const todayStr = centralDateKey(now);
+      const sevenDaysStr = addDaysToKey(todayStr, 7);
 
       const tourRes = await db
         .schema("marketing")
@@ -181,16 +188,14 @@ export async function GET(request: NextRequest) {
       const todaysTours = tourRows.filter((t) => t.tour_date === todayStr);
       const upcomingTours = tourRows.filter((t) => t.tour_date > todayStr);
 
-      const nextDayUtcStr = new Date(todayStr + "T00:00:00.000Z");
-      nextDayUtcStr.setUTCDate(nextDayUtcStr.getUTCDate() + 1);
-      const nextDayStr = nextDayUtcStr.toISOString().slice(0, 10);
+      const { from, before } = centralDayRange(todayStr, todayStr);
 
       const clockRes = await db
         .schema("teachers")
         .from("clock_sessions")
         .select("teacher_id, clock_in_at, clock_out_at")
-        .gte("clock_in_at", `${todayStr}T00:00:00+00`)
-        .lt("clock_in_at", `${nextDayStr}T00:00:00+00`);
+        .gte("clock_in_at", from)
+        .lt("clock_in_at", before);
 
       const clockRows = (clockRes.data ?? []) as Array<{
         teacher_id: string;
@@ -232,13 +237,13 @@ export async function GET(request: NextRequest) {
       const embed = createBudgetSummaryEmbed(summary);
       const { embed: rentEmbed, content: rentContent } = createRentReminderEmbed();
       const revenueEmbed = createRevenueReportEmbed({
-        month: now.toLocaleString("en-US", { month: "long" }),
+        month: monthName,
         year,
         totalRevenue,
         netProfit,
         byType,
       });
-      const todayLabel = now.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+      const todayLabel = dateFromKey(todayStr).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
       const tourEmbed = createDailyToursEmbed({
         today: todayLabel,
         todays: todaysTours,

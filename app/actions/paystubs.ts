@@ -1,5 +1,6 @@
 'use server'
 
+import { centralDayRange } from '@/app/lib/central-date'
 import { createServerSupabaseClient, createAdminClient } from '@/app/lib/supabase-server'
 import { sendDiscordNotification, createPaystubSubmittedEmbed } from '@/app/lib/discord'
 
@@ -81,16 +82,16 @@ export async function submitPaystub(
 
   if (existing) return { error: 'A paystub for this period has already been submitted.' }
 
-  const periodStartISO = `${periodStart}T00:00:00`
-  const periodEndISO   = `${periodEnd}T23:59:59`
+  // Central days, so the hours match what the teacher sees on the payroll page.
+  const { from, before } = centralDayRange(periodStart, periodEnd)
 
   const { data: sessions, error: sessionsError } = await adminClient
     .schema('teachers')
     .from('clock_sessions')
     .select('clock_in_at, clock_out_at')
     .eq('teacher_id', user.id)
-    .gte('clock_in_at', periodStartISO)
-    .lte('clock_in_at', periodEndISO)
+    .gte('clock_in_at', from)
+    .lt('clock_in_at', before)
     .not('clock_out_at', 'is', null)
 
   if (sessionsError) return { error: sessionsError.message }

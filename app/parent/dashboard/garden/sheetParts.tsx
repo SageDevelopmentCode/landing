@@ -2,6 +2,7 @@
 
 import { useCallback, type ReactNode, type RefObject } from "react";
 import { InfoRow } from "@/app/parent/_garden/fields";
+import type { AgreementBlock } from "../communityAgreement2026";
 import { Arrow, CheckIcon, StepLabel, btnGhostSm, btnSheetPrimary, cardBase, Spinner } from "@/app/parent/_garden/ui";
 
 /** Numbered block inside an enrollment sheet. `id` lets the footer / jump list scroll to it. */
@@ -43,6 +44,68 @@ export function Bullets({ items }: { items: ReactNode[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+function NumberedList({ items }: { items: string[] }) {
+  return (
+    <ol className="flex list-decimal flex-col gap-2 pl-5 marker:font-extrabold marker:text-[var(--sf-sage-deep)]">
+      {items.map((t, i) => (
+        <li key={i} className="pl-1">
+          {t}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function RowsTable({ rows }: { rows: { label: string; value: string }[] }) {
+  return (
+    <dl className="divide-y divide-dashed divide-[var(--sf-ink)]/10 rounded-[18px] bg-white px-4 ring-1 ring-[var(--sf-ink)]/[0.07]">
+      {rows.map((r) => (
+        <div key={r.label} className="grid grid-cols-1 gap-x-4 gap-y-0.5 py-3 sm:grid-cols-2">
+          <dt className="font-extrabold text-[var(--sf-ink)]">{r.label}</dt>
+          <dd>{r.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Everything in a contract section below its title, including nested headings. */
+export function AgreementBody({ block, headingLevel = 4 }: { block: AgreementBlock; headingLevel?: 4 | 5 }) {
+  const Heading = headingLevel === 4 ? "h4" : "h5";
+  return (
+    <LegalText>
+      {block.paragraphs.map((p, i) => (
+        <p key={i}>{p}</p>
+      ))}
+      {block.bullets?.length ? <Bullets items={block.bullets} /> : null}
+      {block.numbered?.length ? <NumberedList items={block.numbered} /> : null}
+      {block.rows?.length ? <RowsTable rows={block.rows} /> : null}
+      {block.afterBullets?.map((p, i) => (
+        <p key={`a-${i}`}>{p}</p>
+      ))}
+      {block.subsections?.map((sub) => (
+        <div key={sub.title} className="mt-2 flex flex-col gap-2">
+          <Heading className="text-[15px] font-extrabold leading-snug text-[var(--sf-ink)]">{sub.title}</Heading>
+          <AgreementBody block={sub} headingLevel={5} />
+        </div>
+      ))}
+    </LegalText>
+  );
+}
+
+/** A titled part of an agreement that isn't signed on its own. `note` says why. */
+export function UnsignedBlock({ block, note, plain }: { block: AgreementBlock; note?: string; plain?: boolean }) {
+  return (
+    <section aria-label={block.title} className={plain ? "" : `${cardBase} px-5 py-5`}>
+      <h3 className="text-base font-extrabold leading-tight text-[var(--sf-ink)]">{block.title}</h3>
+      {note ? <p className="mt-1 text-sm font-bold text-[var(--sf-sage-deep)]">{note}</p> : null}
+      <div className="mt-3">
+        <AgreementBody block={block} />
+      </div>
+    </section>
   );
 }
 

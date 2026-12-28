@@ -12,6 +12,7 @@ import { ChevronDown } from "lucide-react";
 import { TransactionDetailSidebar, formatPaymentType, formatCents } from "../../components/TransactionDetailSidebar";
 import { fetchBudgetStudents } from "@/app/actions/fetchBudgetStudents";
 import { fetchBudgetParents } from "@/app/actions/fetchBudgetParents";
+import { austinMonth } from "@/app/lib/budget/money-v2/period";
 import {
   CIRC,
   RADIUS,
@@ -23,6 +24,7 @@ import {
   filterRevenueTransactions,
   fmt,
 } from "../parts";
+import { CoveredMonthView } from "./CoveredMonthView";
 
 
 export function RevenueTab({
@@ -53,7 +55,7 @@ export function RevenueTab({
     fun_friday: 0,
     summer: 0,
   });
-  const [view, setView] = useState<"monthly" | "type">("monthly");
+  const [view, setView] = useState<"monthly" | "covered" | "type">("monthly");
   const [collapsedMonths, setCollapsedMonths] = useState<Set<string>>(
     new Set(),
   );
@@ -96,7 +98,7 @@ export function RevenueTab({
 
   const byMonth = visibleTx.reduce<Record<string, StripeTransaction[]>>(
     (acc, tx) => {
-      const key = tx.created_at.slice(0, 7);
+      const key = austinMonth(tx.created_at);
       (acc[key] ??= []).push(tx);
       return acc;
     },
@@ -126,6 +128,7 @@ export function RevenueTab({
 
   const dateOf = (tx: StripeTransaction) =>
     new Date(tx.created_at).toLocaleDateString("en-US", {
+      timeZone: "America/Chicago",
       month: "short",
       day: "numeric",
       year: "numeric",
@@ -195,7 +198,8 @@ export function RevenueTab({
           <Segmented
             label="Revenue view"
             options={[
-              { value: "monthly", label: "Monthly" },
+              { value: "monthly", label: "Month paid" },
+              { value: "covered", label: "Month covered" },
               { value: "type", label: "By Type" },
             ]}
             value={view}
@@ -223,7 +227,7 @@ export function RevenueTab({
           const displayByMonth = displayTx.reduce<
             Record<string, StripeTransaction[]>
           >((acc, tx) => {
-            const key = tx.created_at.slice(0, 7);
+            const key = austinMonth(tx.created_at);
             (acc[key] ??= []).push(tx);
             return acc;
           }, {});
@@ -303,6 +307,18 @@ export function RevenueTab({
             </div>
           );
         })()}
+
+      {/* Month covered view */}
+      {view === "covered" && (
+        <CoveredMonthView
+          transactions={transactions}
+          parents={parents}
+          studentName={(id) => students.find((s) => s.id === id)?.child_legal_name ?? null}
+          payerOf={payerOf}
+          onOpen={setSelectedTransaction}
+          activeId={selectedTransaction?.id ?? null}
+        />
+      )}
 
       {/* By Type view */}
       {view === "type" && (

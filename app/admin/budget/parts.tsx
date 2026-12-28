@@ -4,9 +4,9 @@ import React, { useState } from "react";
 import { createBrowserClient } from "@supabase/ssr";
 import { motion } from "framer-motion";
 import { gardenColors as colors, gardenRadius as radius, gardenShadows as shadows } from "../_garden/tokens";
+import { austinMonth, shiftMonth } from "@/app/lib/budget/money-v2/period";
 import type { Tables } from "../../types/database.types";
 
-export type BudgetIncome = Tables<{ schema: "budget" }, "income">;
 export type BudgetExpense = Tables<{ schema: "budget" }, "expenses">;
 export type BudgetLineItem = Tables<{ schema: "budget" }, "line_items">;
 export type StripeTransaction = {
@@ -50,6 +50,17 @@ export function filterRevenueTransactions(
   );
 }
 
+/** Net revenue in dollars per Austin month, "YYYY-MM". */
+function revenueByMonth(transactions: StripeTransaction[]): Record<string, number> {
+  const totals: Record<string, number> = {};
+  for (const tx of filterRevenueTransactions(transactions)) {
+    const month = austinMonth(tx.created_at);
+    const cents = tx.cover_fees ? (tx.intended_amount_cents ?? tx.amount_cents) : tx.amount_cents;
+    totals[month] = (totals[month] ?? 0) + cents / 100;
+  }
+  return totals;
+}
+
 export function supabase() {
   return createBrowserClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -88,6 +99,10 @@ export const CATEGORIES = [
   "Professional Services",
   "Administrative",
   "Fuel & Transportation",
+  // Owners & property
+  "Owner Pay",
+  "Property Purchase",
+  "Security Deposit",
   // Other
   "Savings",
   "Other",
@@ -114,6 +129,9 @@ export const CATEGORY_EMOJI: Record<string, string> = {
   "Professional Services": "💼",
   Administrative: "📁",
   "Fuel & Transportation": "⛽",
+  "Owner Pay": "🌻",
+  "Property Purchase": "🏡",
+  "Security Deposit": "🔑",
   Savings: "🏦",
   Other: "📎",
 };
@@ -436,22 +454,16 @@ export function RevenueExpensesLineChart({
 
   // Collect all months from both data sources
   const monthSet = new Set<string>();
-  stripeTransactions.forEach((tx) => monthSet.add(tx.created_at.slice(0, 7)));
+  stripeTransactions.forEach((tx) => monthSet.add(austinMonth(tx.created_at)));
   expenses.forEach((e) => monthSet.add(e.expense_date.slice(0, 7)));
   const allMonths = Array.from(monthSet).sort();
 
   // Need at least 2 points to draw lines
   if (allMonths.length < 2) return null;
 
+  const revenueTotals = revenueByMonth(stripeTransactions);
   const data = allMonths.map((m) => {
-    const revenue = filterRevenueTransactions(stripeTransactions)
-      .filter((tx) => tx.created_at.slice(0, 7) === m)
-      .reduce((s, tx) => {
-        const net = tx.cover_fees
-          ? (tx.intended_amount_cents ?? tx.amount_cents)
-          : tx.amount_cents;
-        return s + net / 100;
-      }, 0);
+    const revenue = revenueTotals[m] ?? 0;
     const expenseTotal = expenses
       .filter((e) => e.expense_date.startsWith(m) && e.category !== "Savings")
       .reduce((s, e) => s + Number(e.amount), 0);
@@ -641,24 +653,11 @@ export function RevenueTrend({
 }: {
   stripeTransactions: StripeTransaction[];
 }) {
-  const now = new Date();
-  const months: string[] = [];
-  for (let i = 5; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    months.push(d.toISOString().slice(0, 7));
-  }
+  const currentMonth = austinMonth(new Date());
+  const months = [5, 4, 3, 2, 1, 0].map((back) => shiftMonth(currentMonth, -back));
 
-  const data = months.map((m) => {
-    const total = filterRevenueTransactions(stripeTransactions)
-      .filter((tx) => tx.created_at.slice(0, 7) === m)
-      .reduce((s, tx) => {
-        const net = tx.cover_fees
-          ? (tx.intended_amount_cents ?? tx.amount_cents)
-          : tx.amount_cents;
-        return s + net / 100;
-      }, 0);
-    return { month: m, total };
-  });
+  const revenueTotals = revenueByMonth(stripeTransactions);
+  const data = months.map((m) => ({ month: m, total: revenueTotals[m] ?? 0 }));
 
   const maxVal = Math.max(...data.map((d) => d.total), 1);
 
@@ -1531,7 +1530,7 @@ export function BudgetVsActual({
   expenses: BudgetExpense[];
 }) {
   const [filterMonth, setFilterMonth] = useState(() =>
-    new Date().toISOString().slice(0, 7),
+    austinMonth(new Date()),
   );
 
   const monthExpenses = expenses.filter((e) =>
@@ -1790,467 +1789,6 @@ export const TUITION_RATES = {
   summer_14_wk: 350,
   summer_primary_wk: 375,
 };
-
-// ─── Analysis Tab ─────────────────────────────────────────────────────────────
-
-export function MixSummary({
-  mixTotal,
-  goal,
-  label,
-  budget,
-  targetProfit,
-  onReset,
-  unit = "/mo",
-}: {
-  mixTotal: number;
-  goal: number;
-  label: string;
-  budget: number;
-  targetProfit: number;
-  onReset: () => void;
-  unit?: string;
-}) {
-  const mixProfit = mixTotal - budget;
-  const diff = mixTotal - goal;
-  const surplus = diff >= 0;
-  const barPct = Math.min(mixTotal / (goal * 1.5), 1);
-  const barColor = surplus
-    ? "#5E7C68"
-    : mixTotal / goal >= 0.5
-      ? "#C07A4A"
-      : "#C0524A";
-  const profitColor =
-    mixProfit >= targetProfit
-      ? colors.success
-      : mixProfit >= targetProfit * 0.85
-        ? "#C07A4A"
-        : colors.error;
-  return (
-    <div
-      style={{
-        marginTop: 16,
-        padding: "16px",
-        borderRadius: 10,
-        backgroundColor: colors.softCloud,
-        border: `1px solid ${colors.border}`,
-      }}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <span
-          className="text-xs font-semibold uppercase tracking-wide"
-          style={{ color: colors.textSecondary }}
-        >
-          {label} mix summary
-        </span>
-        <button
-          onClick={onReset}
-          style={{
-            background: "none",
-            border: "none",
-            cursor: "pointer",
-            fontSize: 11,
-            color: colors.textTertiary,
-            textDecoration: "underline",
-            padding: 0,
-          }}
-        >
-          Reset to zero
-        </button>
-      </div>
-      <div className="grid grid-cols-3 gap-4 mb-3">
-        <div>
-          <p className="text-xs mb-0.5" style={{ color: colors.textTertiary }}>
-            Revenue
-          </p>
-          <p
-            className="text-sm font-bold"
-            style={{ color: colors.textPrimary }}
-          >
-            {fmt(mixTotal)}
-            {unit}
-          </p>
-        </div>
-        <div>
-          <p className="text-xs mb-0.5" style={{ color: colors.textTertiary }}>
-            Projected profit
-          </p>
-          <p className="text-sm font-bold" style={{ color: profitColor }}>
-            {fmt(mixProfit)}
-            {unit}
-          </p>
-        </div>
-        <div>
-          <p className="text-xs mb-0.5" style={{ color: colors.textTertiary }}>
-            Your goal
-          </p>
-          <p
-            className="text-sm font-bold"
-            style={{ color: colors.textPrimary }}
-          >
-            {fmt(targetProfit)}
-            {unit}
-          </p>
-        </div>
-      </div>
-      <div
-        style={{
-          height: 5,
-          borderRadius: 99,
-          backgroundColor: colors.warmLinen,
-          overflow: "hidden",
-        }}
-      >
-        <motion.div
-          animate={{ width: `${barPct * 100}%` }}
-          transition={{ duration: 0.3, ease: "easeOut" as const }}
-          style={{
-            height: "100%",
-            borderRadius: 99,
-            backgroundColor: barColor,
-          }}
-        />
-      </div>
-      <p
-        className="text-xs mt-2 font-medium"
-        style={{ color: surplus ? colors.success : colors.error }}
-      >
-        {surplus ? `+${fmt(diff)} above goal` : `${fmt(diff)} below goal`}
-      </p>
-    </div>
-  );
-}
-
-export function RevenueGoalHeader({
-  revenueGoal,
-  mixTotal,
-  budget,
-  targetProfit,
-  label = "School Year · 10 months · Mon–Thu",
-  fullSeasonMonthlyCredit,
-  unit = "/mo",
-}: {
-  revenueGoal: number;
-  mixTotal: number;
-  budget: number;
-  targetProfit: number;
-  label?: string;
-  fullSeasonMonthlyCredit?: number;
-  unit?: string;
-}) {
-  const netGoal = Math.max(0, revenueGoal - (fullSeasonMonthlyCredit ?? 0));
-  const diff = mixTotal - netGoal;
-  const surplus = diff >= 0;
-  const barPct = netGoal === 0 ? 1 : Math.min(mixTotal / netGoal, 1);
-  const barColor =
-    barPct >= 1 ? "#5E7C68" : barPct >= 0.75 ? "#C07A4A" : "#C0524A";
-  return (
-    <div>
-      <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
-        <div>
-          <p
-            className="text-xs font-semibold uppercase tracking-wide mb-0.5"
-            style={{ color: colors.textSecondary }}
-          >
-            {label}
-          </p>
-          <p className="text-xs" style={{ color: colors.textTertiary }}>
-            Adjust enrollments below to track toward your revenue target.
-          </p>
-        </div>
-        <div style={{ textAlign: "right" }}>
-          <p className="text-xs mb-0.5" style={{ color: colors.textTertiary }}>
-            Revenue needed
-          </p>
-          <p
-            className="text-xl font-bold"
-            style={{ color: colors.mistyForest }}
-          >
-            {fmt(netGoal)}
-            {unit}
-          </p>
-          <p className="text-xs mt-0.5" style={{ color: colors.textTertiary }}>
-            {fullSeasonMonthlyCredit
-              ? `${fmt(budget)} budget + ${fmt(targetProfit)} profit − ${fmt(fullSeasonMonthlyCredit)} full season`
-              : `${fmt(budget)} budget + ${fmt(targetProfit)} profit`}
-          </p>
-        </div>
-      </div>
-      <div
-        style={{
-          position: "relative",
-          height: 8,
-          borderRadius: 99,
-          backgroundColor: colors.warmLinen,
-        }}
-      >
-        <motion.div
-          animate={{ width: `${barPct * 100}%` }}
-          transition={{ duration: 0.3, ease: "easeOut" as const }}
-          style={{
-            height: "100%",
-            borderRadius: 99,
-            backgroundColor: barColor,
-            maxWidth: "100%",
-          }}
-        />
-        {/* Goal line at 100% */}
-        <div
-          style={{
-            position: "absolute",
-            right: 0,
-            top: -4,
-            bottom: -4,
-            width: 2,
-            borderRadius: 1,
-            backgroundColor: colors.mistyForest,
-          }}
-        />
-      </div>
-      <div className="flex justify-between items-baseline mt-1.5">
-        <span className="text-xs" style={{ color: colors.textTertiary }}>
-          Current mix:{" "}
-          <strong style={{ color: colors.textPrimary }}>
-            {fmt(mixTotal)}
-            {unit}
-          </strong>
-        </span>
-        <span
-          className="text-xs font-semibold"
-          style={{ color: surplus ? colors.success : colors.error }}
-        >
-          {surplus
-            ? `+${fmt(diff)} above goal`
-            : `${fmt(Math.abs(diff))} to go`}
-        </span>
-      </div>
-    </div>
-  );
-}
-
-export function SupplementalStepper({
-  label,
-  rateLabel,
-  rate,
-  count,
-  onChange,
-  maxCount = 20,
-}: {
-  label: string;
-  rateLabel: string;
-  rate: number;
-  count: number;
-  onChange: (n: number) => void;
-  maxCount?: number;
-}) {
-  const contribution = count * rate;
-  const stepBtn: React.CSSProperties = {
-    width: 30,
-    height: 30,
-    borderRadius: 6,
-    border: `1px solid ${colors.border}`,
-    backgroundColor: "white",
-    cursor: "pointer",
-    fontSize: 16,
-    fontWeight: 600,
-    color: colors.textPrimary,
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-  };
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <span
-          className="text-sm font-medium"
-          style={{ color: colors.textSecondary }}
-        >
-          {label}
-        </span>
-        <span className="ml-2 text-xs" style={{ color: colors.textTertiary }}>
-          {rateLabel}
-        </span>
-      </div>
-      <div className="flex items-center gap-3">
-        <div className="flex items-center gap-2">
-          <button
-            style={stepBtn}
-            onClick={() => onChange(Math.max(0, count - 1))}
-          >
-            −
-          </button>
-          <span
-            style={{
-              minWidth: 28,
-              textAlign: "center",
-              fontSize: 15,
-              fontWeight: 700,
-              color: colors.textPrimary,
-            }}
-          >
-            {count}
-          </span>
-          <button
-            style={stepBtn}
-            onClick={() => onChange(Math.min(maxCount, count + 1))}
-          >
-            +
-          </button>
-        </div>
-        <span
-          className="text-sm font-semibold whitespace-nowrap"
-          style={{
-            color: count > 0 ? colors.mistyForest : colors.textTertiary,
-            minWidth: 100,
-          }}
-        >
-          {count > 0 ? `+${fmt(contribution)}/mo` : "not enrolled"}
-        </span>
-      </div>
-    </div>
-  );
-}
-
-export function CoreSliderRow({
-  label,
-  rateLabel,
-  contributionLabel,
-  neededAlone,
-  targetCount,
-  onChange,
-}: {
-  label: string;
-  rateLabel: string;
-  contributionLabel: string;
-  neededAlone: number;
-  targetCount: number;
-  onChange: (n: number) => void;
-}) {
-  const barPct = neededAlone > 0 ? Math.min(targetCount / neededAlone, 1) : 0;
-  const barColor =
-    barPct >= 1 ? "#5E7C68" : barPct >= 0.5 ? "#C07A4A" : "#C0524A";
-  const covered = targetCount >= neededAlone;
-  return (
-    <div>
-      <div className="flex flex-wrap items-baseline justify-between gap-1 mb-1.5">
-        <span
-          className="font-medium"
-          style={{ fontSize: 14, color: colors.textPrimary }}
-        >
-          {label}
-          <span
-            className="ml-2 font-normal"
-            style={{ fontSize: 11, color: colors.textTertiary }}
-          >
-            {rateLabel}
-          </span>
-        </span>
-        <span className="text-xs" style={{ color: colors.textTertiary }}>
-          To cover budget alone: {neededAlone}
-        </span>
-      </div>
-      <div className="flex items-center gap-3 mb-1.5">
-        <input
-          type="range"
-          min={0}
-          max={neededAlone + 10}
-          step={1}
-          value={targetCount}
-          onChange={(e) => onChange(Number(e.target.value))}
-          style={{ flex: 1, accentColor: colors.mistyForest }}
-        />
-        <div style={{ textAlign: "right" }}>
-          <div
-            className="text-xs font-semibold whitespace-nowrap"
-            style={{ color: colors.textPrimary }}
-          >
-            {targetCount} students
-          </div>
-          <div
-            className="text-xs font-medium whitespace-nowrap"
-            style={{ color: colors.textSecondary }}
-          >
-            {contributionLabel}
-          </div>
-        </div>
-      </div>
-      <div
-        style={{
-          height: 6,
-          borderRadius: 99,
-          backgroundColor: colors.warmLinen,
-          overflow: "hidden",
-        }}
-      >
-        <motion.div
-          animate={{ width: `${barPct * 100}%` }}
-          transition={{ duration: 0.3, ease: "easeOut" as const }}
-          style={{
-            height: "100%",
-            borderRadius: 99,
-            backgroundColor: barColor,
-          }}
-        />
-      </div>
-      {covered && (
-        <p className="text-xs mt-1" style={{ color: colors.success }}>
-          ✓ Budget covered by this program alone
-        </p>
-      )}
-    </div>
-  );
-}
-
-export const FULL_SUMMER_14 = 3780;
-export const FULL_SUMMER_PRIMARY = 4050;
-
-export const SCHOOL_YEAR_RATES = [
-  {
-    key: "full_14",
-    label: "Full Enrollment (2nd–4th)",
-    rate: TUITION_RATES.full_14,
-  },
-  {
-    key: "full_primary",
-    label: "Full Enrollment (Primary, Pre-K–1st Grade)",
-    rate: TUITION_RATES.full_primary,
-  },
-  {
-    key: "aftercare_enrolled",
-    label: "After Care – enrolled student",
-    rate: TUITION_RATES.aftercare_enrolled,
-  },
-  {
-    key: "fun_friday",
-    label: "Field Day Friday (pkg of 4)",
-    rate: TUITION_RATES.fun_friday,
-  },
-];
-
-export const SUMMER_WEEKLY_RATES = [
-  {
-    key: "summer_14_wk",
-    label: "Weekly (1st–4th)",
-    rate: TUITION_RATES.summer_14_wk,
-  },
-  {
-    key: "summer_primary_wk",
-    label: "Weekly Primary",
-    rate: TUITION_RATES.summer_primary_wk,
-  },
-];
-
-export const SUMMER_SEASON_RATES = [
-  {
-    key: "full_season_14",
-    label: "Full Season (1st–4th)",
-    totalPrice: FULL_SUMMER_14,
-  },
-  {
-    key: "full_season_primary",
-    label: "Full Season Primary",
-    totalPrice: FULL_SUMMER_PRIMARY,
-  },
-];
 
 // ─── Write results ──────────────────────────────────────────────────────────
 

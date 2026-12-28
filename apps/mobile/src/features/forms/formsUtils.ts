@@ -8,6 +8,8 @@ export interface SignatureRow {
   section_id: number;
   printed_name: string;
   signed_at: string;
+  /** Answer typed on the form. Only loaded for forms that ask a question. */
+  response?: string | null;
 }
 
 /** Thrown by loaders when a detail link is missing its params. */
@@ -32,16 +34,17 @@ export async function fetchSignatures(
   studentId: string,
   parentId: string,
   contractId: number,
+  { withResponse = false }: { withResponse?: boolean } = {},
 ): Promise<SignatureRow[]> {
   const res = await supabase
     .schema("parent_app")
     .from("enrollment_signatures")
-    .select("id, section_id, printed_name, signed_at")
+    .select(withResponse ? "id, section_id, printed_name, signed_at, response" : "id, section_id, printed_name, signed_at")
     .eq("student_id", studentId)
     .eq("parent_id", parentId)
     .eq("contract_id", contractId)
     .order("section_id", { ascending: true });
-  return (unwrap(res) ?? []) as SignatureRow[];
+  return (unwrap(res) ?? []) as unknown as SignatureRow[];
 }
 
 /** Map of section_id → signature (later rows win, matching the old behaviour). */

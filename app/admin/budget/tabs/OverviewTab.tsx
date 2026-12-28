@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { gardenColors as colors } from "../../_garden/tokens";
+import { austinMonth } from "@/app/lib/budget/money-v2/period";
 import {
   BudgetExpense,
   BudgetLineItem,
@@ -31,7 +32,7 @@ export function OverviewTab({
   stripeTransactions: StripeTransaction[];
 }) {
   const [selectedMonth, setSelectedMonth] = useState(() =>
-    new Date().toISOString().slice(0, 7),
+    austinMonth(new Date()),
   );
 
   const totalBudget = lineItems.reduce(
@@ -49,7 +50,7 @@ export function OverviewTab({
   const totalExpenses = monthExpenses.reduce((s, e) => s + Number(e.amount), 0);
 
   const monthTransactions = filterRevenueTransactions(stripeTransactions).filter(
-    (tx) => tx.created_at.slice(0, 7) === selectedMonth,
+    (tx) => austinMonth(tx.created_at) === selectedMonth,
   );
   const totalRevenue = monthTransactions.reduce((s, tx) => {
       const net = tx.cover_fees

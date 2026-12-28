@@ -6,15 +6,7 @@ import { PROGRAM_TINT, StatusPill, tintFor, type Tint } from '../_garden/status'
 import { EmptyState, Skeleton } from '@/app/parent/_garden/states'
 import { getAdminEnrollmentDataBulk } from '../../actions/getAdminEnrollmentDataBulk'
 import type { AdminEnrollmentData } from '../../actions/getAdminEnrollmentData'
-import {
-  isContractComplete,
-  CONTRACT_1_ID, CONTRACT_1_TOTAL_SECTIONS,
-  CONTRACT_2_ID, CONTRACT_2_TOTAL_SECTIONS,
-  CONTRACT_3_ID, CONTRACT_3_TOTAL_SECTIONS,
-  CONTRACT_5_ID, CONTRACT_5_TOTAL_SECTIONS,
-  CONTRACT_6_ID, CONTRACT_6_TOTAL_SECTIONS,
-  CONTRACT_8_ID, CONTRACT_8_TOTAL_SECTIONS,
-} from '@/app/types/enrollment-signatures'
+import { isChecklistItemComplete, requiredItemsFor } from '@/app/lib/enrollment-checklist'
 import type { SignatureMap } from '@/app/types/enrollment-signatures'
 
 type PipelineApplication = {
@@ -37,48 +29,20 @@ interface EnrollmentPipelineViewProps {
   onToggleSelection?: (id: string) => void
 }
 
-// The 8 required items and how to compute their completion
-const REQUIRED_ITEMS: Array<{
-  id: number
-  label: string
-  contractId: number | null
-  contractSections: number | null
-}> = [
-  { id: 1,  label: 'Program Contract',       contractId: CONTRACT_1_ID, contractSections: CONTRACT_1_TOTAL_SECTIONS },
-  { id: 2,  label: 'Community Agreement',     contractId: CONTRACT_2_ID, contractSections: CONTRACT_2_TOTAL_SECTIONS },
-  { id: 3,  label: 'Health & Emergency Form', contractId: CONTRACT_3_ID, contractSections: CONTRACT_3_TOTAL_SECTIONS },
-  { id: 5,  label: 'Immunization Records',    contractId: null,          contractSections: null },
-  { id: 10, label: 'Health Info Form',        contractId: CONTRACT_8_ID, contractSections: CONTRACT_8_TOTAL_SECTIONS },
-  { id: 6,  label: 'Photo Release',           contractId: CONTRACT_5_ID, contractSections: CONTRACT_5_TOTAL_SECTIONS },
-  { id: 7,  label: 'Liability Release',       contractId: CONTRACT_6_ID, contractSections: CONTRACT_6_TOTAL_SECTIONS },
-  { id: 9,  label: 'Registration Fee',        contractId: null,          contractSections: null },
-]
-
-function computeRequiredCompletion(
-  signatureMap: SignatureMap,
-  immunizationFileCount: number,
-  registrationFeePaid: boolean
-): { completedCount: number; completionMap: Record<number, boolean> } {
-  const completionMap: Record<number, boolean> = {}
-  for (const item of REQUIRED_ITEMS) {
-    if (item.id === 5) {
-      completionMap[5] = immunizationFileCount > 0
-    } else if (item.id === 9) {
-      completionMap[9] = registrationFeePaid
-    } else if (item.contractId != null && item.contractSections != null) {
-      completionMap[item.id] = isContractComplete(signatureMap, item.contractId, item.contractSections)
-    } else {
-      completionMap[item.id] = false
-    }
-  }
-  const completedCount = Object.values(completionMap).filter(Boolean).length
-  return { completedCount, completionMap }
+/** A child's required steps (they depend on what the family signed) and which are done. */
+function requiredProgress(signatureMap: SignatureMap, immunizationFileCount: number, registrationFeePaid: boolean) {
+  const steps = requiredItemsFor(signatureMap).map((item) => ({
+    id: item.id,
+    title: item.title,
+    done: isChecklistItemComplete(item, signatureMap, immunizationFileCount, registrationFeePaid),
+  }))
+  return { steps, done: steps.filter((s) => s.done).length, total: steps.length }
 }
 
-const PIPELINE_STAGES: { label: string; tint: Tint; test: (n: number) => boolean }[] = [
-  { label: 'Not Started', tint: 'peach', test: (n: number) => n === 0 },
-  { label: 'In Progress', tint: 'butter', test: (n: number) => n >= 1 && n <= 6 },
-  { label: 'Almost Done', tint: 'sky', test: (n: number) => n === 7 },
+const PIPELINE_STAGES: { label: string; tint: Tint; test: (done: number, total: number) => boolean }[] = [
+  { label: 'Not Started', tint: 'peach', test: (done) => done === 0 },
+  { label: 'In Progress', tint: 'butter', test: (done, total) => done >= 1 && done < total - 1 },
+  { label: 'Almost Done', tint: 'sky', test: (done, total) => done > 0 && done >= total - 1 },
 ]
 
 const PROGRAM_BADGES: Record<string, string> = {
@@ -105,9 +69,7 @@ function PipelineCard({
   const registrationFeePaid = (app.registration_fee_paid as boolean | null) ?? false
   const isLoaded = enrollmentData !== null
 
-  const { completedCount, completionMap } = isLoaded
-    ? computeRequiredCompletion(signatureMap, immunizationCount, registrationFeePaid)
-    : { completedCount: 0, completionMap: {} as Record<number, boolean> }
+  const progress = requiredProgress(signatureMap, immunizationCount, registrationFeePaid)
 
   const programBadge = app.program ? PROGRAM_BADGES[app.program] : null
 
@@ -153,12 +115,12 @@ function PipelineCard({
 
       <div className="mt-3 flex items-center gap-1">
         {isLoaded ? (
-          REQUIRED_ITEMS.map((item) => (
+          progress.steps.map((item) => (
             <span
               key={item.id}
-              title={item.label}
+              title={item.title}
               className={`h-2.5 w-2.5 shrink-0 rounded-full ${
-                completionMap[item.id] ? 'bg-[var(--sf-sage)]' : 'bg-[var(--sf-ink)]/[0.12]'
+                item.done ? 'bg-[var(--sf-sage)]' : 'bg-[var(--sf-ink)]/[0.12]'
               }`}
             />
           ))
@@ -168,7 +130,7 @@ function PipelineCard({
           ))
         )}
         <span className="ml-1 shrink-0 text-xs font-bold tabular-nums text-[var(--sf-soft)]">
-          {isLoaded ? `${completedCount} / 8` : '— / 8'}
+          {isLoaded ? `${progress.done} / ${progress.total}` : '—'}
           <span className="sr-only"> items complete</span>
         </span>
       </div>
@@ -232,12 +194,13 @@ export function EnrollmentPipelineView({
     return <EmptyState emoji="🌱" title="No applications currently enrolling" />
   }
 
-  const getCompletedCount = (app: PipelineApplication): number => {
-    if (!enrollmentData || !app.student_id) return 0
+  const isInStage = (app: PipelineApplication, stage: (typeof PIPELINE_STAGES)[number]): boolean => {
+    if (!enrollmentData || !app.student_id) return stage.test(0, 1)
     const signatureMap = enrollmentData.signaturesByStudent[app.student_id] ?? {}
     const immunizationCount = enrollmentData.immunizationFileCountByStudent[app.student_id] ?? 0
     const registrationFeePaid = (app.registration_fee_paid as boolean | null) ?? false
-    return computeRequiredCompletion(signatureMap, immunizationCount, registrationFeePaid).completedCount
+    const { done, total } = requiredProgress(signatureMap, immunizationCount, registrationFeePaid)
+    return stage.test(done, total)
   }
 
   return (
@@ -252,7 +215,7 @@ export function EnrollmentPipelineView({
           ? stage.label === 'In Progress'
             ? enrollingApps.slice(0, 3)
             : []
-          : enrollingApps.filter((app) => stage.test(getCompletedCount(app))),
+          : enrollingApps.filter((app) => isInStage(app, stage)),
       }))}
       itemKey={(app) => app.id}
       itemLabel={(app) => `Open ${app.child_legal_name ?? 'application'}`}

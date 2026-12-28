@@ -28,9 +28,9 @@ import {
   getDayTotalHours,
   getWeekTotalHours,
   formatDuration,
-  fmt12,
   ElapsedTimer,
 } from "@/app/lib/clock-utils";
+import { centralDateKey, centralTime, centralToday, dateFromKey } from "@/app/lib/central-date";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -50,6 +50,68 @@ function getMonthDays(year: number, month: number): (Date | null)[] {
   }
   while (cells.length % 7 !== 0) cells.push(null);
   return cells;
+}
+
+// ─── Forgotten Clock-Out ──────────────────────────────────────────────────────
+
+/** For an open session the Day view has no controls for: one from an earlier day, or on a weekend. */
+function OpenSessionBanner({
+  session,
+  busy,
+  onClockOut,
+}: {
+  session: ClockSession;
+  busy: boolean;
+  onClockOut: () => void;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const day = dateFromKey(centralDateKey(session.clockInAt)).toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  });
+
+  return (
+    <section
+      aria-labelledby="open-session-title"
+      className="mb-5 flex flex-wrap items-center justify-between gap-4 px-6 py-5 rounded-2xl border border-amber-200 bg-amber-50"
+    >
+      <div className="min-w-0 flex-1 basis-72">
+        <h2 id="open-session-title" className="text-base font-semibold font-heading text-gray-800">
+          {confirming ? "Clock out now?" : "You're still clocked in"}
+        </h2>
+        <p className="text-sm text-gray-600 font-body mt-1">
+          {confirming ? (
+            <>
+              This logs <ElapsedTimer clockInAt={session.clockInAt} />, from {day} at {centralTime(session.clockInAt)} until
+              now. If that isn&apos;t right, clock out anyway and ask an admin to correct the time.
+            </>
+          ) : (
+            <>Since {day} at {centralTime(session.clockInAt)}. Clock out to finish that session.</>
+          )}
+        </p>
+      </div>
+      <div className="flex items-center gap-2 shrink-0">
+        {confirming && (
+          <button
+            onClick={() => setConfirming(false)}
+            disabled={busy}
+            className="px-4 py-3 text-gray-600 font-semibold font-body text-sm rounded-xl hover:bg-amber-100 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            Cancel
+          </button>
+        )}
+        <button
+          onClick={confirming ? onClockOut : () => setConfirming(true)}
+          disabled={busy}
+          className="flex items-center gap-2 px-5 py-3 bg-white border border-gray-200 text-gray-700 font-semibold font-body text-sm rounded-xl hover:border-red-200 hover:text-red-500 hover:bg-red-50 transition-all shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <LogOut className="w-4 h-4" />
+          {busy ? "Clocking out…" : confirming ? "Yes, clock out" : "Clock Out"}
+        </button>
+      </div>
+    </section>
+  );
 }
 
 // ─── Session Row ──────────────────────────────────────────────────────────────
@@ -80,9 +142,9 @@ function SessionRow({
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-3 mb-1">
           <span className="text-sm font-semibold text-gray-700 font-body tabular-nums">
-            {fmt12(session.clockInAt)}
+            {centralTime(session.clockInAt)}
             {session.clockOutAt && (
-              <> &ndash; {fmt12(session.clockOutAt)}</>
+              <> &ndash; {centralTime(session.clockOutAt)}</>
             )}
           </span>
           {session.clockOutAt && (
@@ -130,6 +192,7 @@ function DayView({
   onDateChange,
   sessionsByDay,
   activeSession,
+  busy,
   onClockIn,
   onClockOut,
   onDeleteSession,
@@ -139,12 +202,13 @@ function DayView({
   onDateChange: (d: Date) => void;
   sessionsByDay: SessionsByDay;
   activeSession: ClockSession | null;
+  busy: boolean;
   onClockIn: () => void;
   onClockOut: () => void;
   onDeleteSession: (id: string) => void;
   onNoteChange: (id: string, note: string) => void;
 }) {
-  const todayKey = toISOKey(new Date());
+  const todayKey = centralDateKey(new Date());
   const selectedKey = toISOKey(selectedDate);
   const isToday = selectedKey === todayKey;
   const isFuture = selectedKey > todayKey;
@@ -153,7 +217,7 @@ function DayView({
   const completedSessions = daySessions.filter((s) => !!s.clockOutAt);
   const dayTotalHours = getDayTotalHours(daySessions);
 
-  const isActiveDay = activeSession !== null && toISOKey(new Date(activeSession.clockInAt)) === selectedKey;
+  const isActiveDay = activeSession !== null && centralDateKey(activeSession.clockInAt) === selectedKey;
 
   const dayFull = selectedDate.toLocaleDateString("en-US", {
     weekday: "long",
@@ -214,7 +278,7 @@ function DayView({
                     <ElapsedTimer clockInAt={activeSession!.clockInAt} />
                   </p>
                   <p className="text-xs text-gray-400 font-body mt-1">
-                    Since {fmt12(activeSession!.clockInAt)}
+                    Since {centralTime(activeSession!.clockInAt)}
                   </p>
                 </>
               ) : (
@@ -223,7 +287,9 @@ function DayView({
                     Not clocked in
                   </p>
                   <p className="text-sm text-gray-400 font-body">
-                    {completedSessions.length > 0
+                    {activeSession
+                      ? "Clock out of your earlier session first"
+                      : completedSessions.length > 0
                       ? "Clock in again to log more time"
                       : "Tap Clock In to start tracking"}
                   </p>
@@ -234,7 +300,8 @@ function DayView({
             {isActiveDay ? (
               <button
                 onClick={onClockOut}
-                className="flex items-center gap-2 px-5 py-3 bg-white border border-gray-200 text-gray-700 font-semibold font-body text-sm rounded-xl hover:border-red-200 hover:text-red-500 hover:bg-red-50 transition-all shadow-sm cursor-pointer"
+                disabled={busy}
+                className="flex items-center gap-2 px-5 py-3 bg-white border border-gray-200 text-gray-700 font-semibold font-body text-sm rounded-xl hover:border-red-200 hover:text-red-500 hover:bg-red-50 transition-all shadow-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <LogOut className="w-4 h-4" />
                 Clock Out
@@ -242,7 +309,7 @@ function DayView({
             ) : (
               <button
                 onClick={onClockIn}
-                disabled={isFuture}
+                disabled={busy || activeSession !== null}
                 className="flex items-center gap-2 px-5 py-3 bg-[#4a7c59] text-white font-semibold font-body text-sm rounded-xl hover:bg-[#3d6b4a] transition-colors shadow-sm cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <LogIn className="w-4 h-4" />
@@ -291,10 +358,10 @@ function WeekView({
   activeSession: ClockSession | null;
   onDayClick: (date: Date, switchView: boolean) => void;
 }) {
-  const todayKey = toISOKey(new Date());
+  const todayKey = centralDateKey(new Date());
   const [weekOffset, setWeekOffset] = useState(0);
 
-  const monday = getMondayOfWeek(new Date());
+  const monday = getMondayOfWeek(centralToday());
   monday.setDate(monday.getDate() + weekOffset * 7);
   const weekDays = getWeekDays(monday);
   const totalHours = getWeekTotalHours(monday, sessionsByDay);
@@ -347,7 +414,7 @@ function WeekView({
           {weekDays.map((d, i) => {
             const key = toISOKey(d);
             const daySessions = sessionsByDay[key] ?? [];
-            const isActiveDay = activeSession !== null && toISOKey(new Date(activeSession.clockInAt)) === key;
+            const isActiveDay = activeSession !== null && centralDateKey(activeSession.clockInAt) === key;
             const isLogged = daySessions.some((s) => !!s.clockOutAt);
             const isToday = key === todayKey;
             const hours = getDayTotalHours(daySessions);
@@ -409,7 +476,7 @@ function WeekView({
                   )}
                   {isActiveDay && activeSession && (
                     <span className="text-xs text-gray-400 font-body ml-2">
-                      Clocked in {fmt12(activeSession.clockInAt)}
+                      Clocked in {centralTime(activeSession.clockInAt)}
                     </span>
                   )}
                 </div>
@@ -443,7 +510,7 @@ function MonthView({
   sessionsByDay: SessionsByDay;
   onDayClick: (date: Date, switchView: boolean) => void;
 }) {
-  const today = new Date();
+  const today = centralToday();
   const [year, setYear] = useState(today.getFullYear());
   const [month, setMonth] = useState(today.getMonth());
   const todayKey = toISOKey(today);
@@ -580,7 +647,7 @@ function SummaryPanel({
   sessionsByDay: SessionsByDay;
   activeSession: ClockSession | null;
 }) {
-  const today = new Date();
+  const today = centralToday();
   const todayKey = toISOKey(today);
 
   const monday = getMondayOfWeek(today);
@@ -641,7 +708,7 @@ function SummaryPanel({
       <div className="grid grid-cols-2 border-b border-gray-100">
         <div className="px-6 py-5 border-r border-gray-100">
           <p className="text-xs font-semibold uppercase tracking-widest text-gray-400 font-body mb-2">Today</p>
-          {activeSession ? (
+          {activeSession && centralDateKey(activeSession.clockInAt) === todayKey ? (
             <>
               <p className="text-[11px] font-semibold text-[#4a7c59] font-body mb-1 flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#4a7c59] animate-pulse inline-block" />
@@ -729,8 +796,10 @@ export default function HoursPageClient({
 }) {
   const [view, setView] = useState<ViewMode>("day");
   const [sessionsByDay, setSessionsByDay] = useState<SessionsByDay>(initialSessions);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [selectedDate, setSelectedDate] = useState<Date>(() => {
-    const today = new Date();
+    const today = centralToday();
     const day = today.getDay();
     if (day === 6) { const fri = new Date(today); fri.setDate(today.getDate() - 1); return fri; }
     if (day === 0) { const fri = new Date(today); fri.setDate(today.getDate() - 2); return fri; }
@@ -742,10 +811,22 @@ export default function HoursPageClient({
     .flat()
     .find((s) => !s.clockOutAt) ?? null;
 
+  // The Day view only has controls for today, and never shows weekends.
+  const today = centralToday();
+  const needsBanner =
+    activeSession !== null &&
+    (centralDateKey(activeSession.clockInAt) !== toISOKey(today) || today.getDay() === 0 || today.getDay() === 6);
+
   async function handleClockIn() {
-    const session = await clockIn();
-    if (!session) return;
-    const dateKey = toISOKey(new Date(session.clockInAt));
+    setBusy(true);
+    setError(null);
+    const session = await clockIn().catch(() => null);
+    setBusy(false);
+    if (!session) {
+      setError("Couldn't clock you in. Refresh the page and try again.");
+      return;
+    }
+    const dateKey = centralDateKey(session.clockInAt);
     setSessionsByDay((prev) => ({
       ...prev,
       [dateKey]: [...(prev[dateKey] ?? []), session],
@@ -754,9 +835,15 @@ export default function HoursPageClient({
 
   async function handleClockOut() {
     if (!activeSession) return;
-    const clockOutAt = await clockOut(activeSession.id);
-    if (!clockOutAt) return;
-    const dateKey = toISOKey(new Date(activeSession.clockInAt));
+    setBusy(true);
+    setError(null);
+    const clockOutAt = await clockOut(activeSession.id).catch(() => null);
+    setBusy(false);
+    if (!clockOutAt) {
+      setError("Couldn't clock you out. Refresh the page and try again.");
+      return;
+    }
+    const dateKey = centralDateKey(activeSession.clockInAt);
     setSessionsByDay((prev) => ({
       ...prev,
       [dateKey]: (prev[dateKey] ?? []).map((s) =>
@@ -865,6 +952,16 @@ export default function HoursPageClient({
           </div>
         </motion.div>
 
+        {error && (
+          <p role="alert" className="mb-5 px-5 py-3 rounded-xl border border-red-200 bg-red-50 text-sm text-red-600 font-body">
+            {error}
+          </p>
+        )}
+
+        {needsBanner && activeSession && (
+          <OpenSessionBanner key={activeSession.id} session={activeSession} busy={busy} onClockOut={handleClockOut} />
+        )}
+
         <AnimatePresence mode="wait">
           {view === "day" && (
             <motion.div key="day" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
@@ -873,6 +970,7 @@ export default function HoursPageClient({
                 onDateChange={setSelectedDate}
                 sessionsByDay={sessionsByDay}
                 activeSession={activeSession}
+                busy={busy}
                 onClockIn={handleClockIn}
                 onClockOut={handleClockOut}
                 onDeleteSession={handleDeleteSession}

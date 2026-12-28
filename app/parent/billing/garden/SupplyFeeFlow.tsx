@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { BUNDLE_MONTH_INDEX, SUPPLY_FEE_CENTS, formatCents, type HomeschoolTier } from "@/shared/billing/school-year";
+import { withHomeschoolMonths } from "@/app/lib/supply-fee-breakdown";
 import { StepLabel } from "@/app/parent/_garden/ui";
 import type { PaidHomeschoolByStudent } from "../page";
 import { CheckoutFooter, CheckoutSheet, ContinueButton, PayButton, PaymentMethodStep, usePayCheckout } from "./checkout";
@@ -394,7 +395,7 @@ export default function SupplyFeeFlow(p: Props) {
                 {p.programType === "school_year"
                   ? `Add August 2026 tuition · ${formatCents(q.primaryBundleTuitionCents)}`
                   : s.addBundle && s.selectedTier
-                    ? `Drop-In · August 2026 · ${formatCents(q.homeschoolBundleCents)}`
+                    ? `${withHomeschoolMonths("Drop-In", [...s.selectedMonthIndices].sort((a, b) => a - b), " · ")} · ${formatCents(q.homeschoolBundleCents)}`
                     : "Set up first month of Drop-In"}
               </CheckRow>
               {s.addBundle && s.selectedTier && p.programType === "homeschool" ? (

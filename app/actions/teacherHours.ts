@@ -1,5 +1,6 @@
 'use server'
 
+import { centralDateKey } from '@/app/lib/central-date'
 import { createServerSupabaseClient, createAdminClient } from '@/app/lib/supabase-server'
 import { sendDiscordNotification, createTeacherClockInEmbed, createTeacherClockOutEmbed } from '@/app/lib/discord'
 
@@ -10,18 +11,9 @@ export type ClockSession = {
   note: string
 }
 
-// Keyed by local date "YYYY-MM-DD"
+// Keyed by Central calendar day "YYYY-MM-DD"
 export type SessionsByDay = {
   [isoDate: string]: ClockSession[]
-}
-
-function toLocalDateKey(isoTimestamp: string): string {
-  // Parse as local date to avoid UTC offset shifting the day
-  const d = new Date(isoTimestamp)
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
 }
 
 export async function getTeacherSessions(): Promise<SessionsByDay> {
@@ -41,7 +33,7 @@ export async function getTeacherSessions(): Promise<SessionsByDay> {
 
   const grouped: SessionsByDay = {}
   for (const row of data) {
-    const dateKey = toLocalDateKey(row.clock_in_at)
+    const dateKey = centralDateKey(row.clock_in_at)
     if (!grouped[dateKey]) grouped[dateKey] = []
     grouped[dateKey].push({
       id: row.id,
@@ -90,6 +82,7 @@ export async function clockIn(): Promise<ClockSession | null> {
   return session
 }
 
+/** Closes the caller's open session. Returns its clock-out time, or null if nothing was saved. */
 export async function clockOut(sessionId: string): Promise<string | null> {
   const supabase = await createServerSupabaseClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -98,28 +91,41 @@ export async function clockOut(sessionId: string): Promise<string | null> {
   const now = new Date().toISOString()
   const adminClient = createAdminClient()
 
-  const [{ data: adminUser }, { data: session }] = await Promise.all([
+  const [{ data: adminUser }, { data: closed, error }] = await Promise.all([
     adminClient.schema('admin').from('users').select('full_name').eq('id', user.id).single(),
-    adminClient.schema('teachers').from('clock_sessions').select('clock_in_at').eq('id', sessionId).single(),
+    adminClient
+      .schema('teachers')
+      .from('clock_sessions')
+      .update({ clock_out_at: now })
+      .eq('id', sessionId)
+      .eq('teacher_id', user.id)
+      .is('clock_out_at', null)
+      .select('clock_in_at')
+      .maybeSingle(),
   ])
 
-  await adminClient
-    .schema('teachers')
-    .from('clock_sessions')
-    .update({ clock_out_at: now })
-    .eq('id', sessionId)
-    .eq('teacher_id', user.id)
+  if (error) return null
 
-  if (session) {
-    sendDiscordNotification(
-      createTeacherClockOutEmbed({
-        teacherName: adminUser?.full_name ?? user.email ?? 'Unknown',
-        clockInAt: session.clock_in_at,
-        clockOutAt: now,
-      }),
-      process.env.DISCORD_EMPLOYEE_WEBHOOK_URL,
-    )
+  if (!closed) {
+    // Already closed, on the kiosk or in another tab: keep that time.
+    const { data: existing } = await adminClient
+      .schema('teachers')
+      .from('clock_sessions')
+      .select('clock_out_at')
+      .eq('id', sessionId)
+      .eq('teacher_id', user.id)
+      .maybeSingle()
+    return existing?.clock_out_at ?? null
   }
+
+  sendDiscordNotification(
+    createTeacherClockOutEmbed({
+      teacherName: adminUser?.full_name ?? user.email ?? 'Unknown',
+      clockInAt: closed.clock_in_at,
+      clockOutAt: now,
+    }),
+    process.env.DISCORD_EMPLOYEE_WEBHOOK_URL,
+  )
 
   return now
 }

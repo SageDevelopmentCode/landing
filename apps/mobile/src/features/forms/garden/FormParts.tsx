@@ -309,37 +309,73 @@ export function LinkedText({
 }
 
 // ─── Legal section ───────────────────────────────────────────────────────────
+type SectionBody = Omit<SectionContent, "heading">;
+
+/** Everything in a section below its heading, including nested headings. */
+function LegalBody({ section, onEmail }: { section: SectionBody; onEmail?: (email: string) => void }) {
+  return (
+    <View style={{ gap: 8 }}>
+      {section.paragraphs.map((p, i) => (
+        <LinkedText key={`p${i}`} text={p} onEmail={onEmail} style={s.para} />
+      ))}
+      {section.bullets?.length ? (
+        <View style={{ gap: 6 }}>
+          {section.bullets.map((b, i) => (
+            <View key={`b${i}`} style={s.bulletRow}>
+              <View style={s.bulletDot} />
+              <LinkedText text={b} onEmail={onEmail} style={[s.para, { flex: 1 }]} />
+            </View>
+          ))}
+        </View>
+      ) : null}
+      {section.numbered?.length ? (
+        <View style={{ gap: 6 }}>
+          {section.numbered.map((b, i) => (
+            <View key={`n${i}`} style={s.bulletRow}>
+              <Text style={[s.para, s.listNumber]} maxFontSizeMultiplier={1.4}>
+                {i + 1}.
+              </Text>
+              <LinkedText text={b} onEmail={onEmail} style={[s.para, { flex: 1 }]} />
+            </View>
+          ))}
+        </View>
+      ) : null}
+      {section.rows?.length ? (
+        <View>
+          {section.rows.map((r) => (
+            <InfoRow key={r.label} label={r.label} value={r.value} />
+          ))}
+        </View>
+      ) : null}
+      {section.afterBullets?.map((a, i) => (
+        <LinkedText key={`a${i}`} text={a} onEmail={onEmail} style={s.para} />
+      ))}
+      {section.subsections?.map((sub) => (
+        <View key={sub.heading} style={{ gap: 6, marginTop: 8 }}>
+          <Text style={s.subheading} accessibilityRole="header" maxFontSizeMultiplier={1.4}>
+            {sub.heading}
+          </Text>
+          <LegalBody section={sub} onEmail={onEmail} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export function LegalSection({
   title,
   section,
   onEmail,
   children,
 }: {
-  title: string;
-  section: Pick<SectionContent, "paragraphs" | "bullets" | "afterBullets">;
+  title?: string;
+  section: SectionBody;
   onEmail?: (email: string) => void;
   children?: ReactNode;
 }) {
   return (
     <FormCard title={title}>
-      <View style={{ gap: 8 }}>
-        {section.paragraphs.map((p, i) => (
-          <LinkedText key={`p${i}`} text={p} onEmail={onEmail} style={s.para} />
-        ))}
-        {section.bullets?.length ? (
-          <View style={{ gap: 6 }}>
-            {section.bullets.map((b, i) => (
-              <View key={`b${i}`} style={s.bulletRow}>
-                <View style={s.bulletDot} />
-                <LinkedText text={b} onEmail={onEmail} style={[s.para, { flex: 1 }]} />
-              </View>
-            ))}
-          </View>
-        ) : null}
-        {section.afterBullets?.map((a, i) => (
-          <LinkedText key={`a${i}`} text={a} onEmail={onEmail} style={s.para} />
-        ))}
-      </View>
+      <LegalBody section={section} onEmail={onEmail} />
       {children}
     </FormCard>
   );
@@ -459,6 +495,8 @@ const s = StyleSheet.create({
   rowLabel: { fontFamily: GardenFonts.bodyBold, fontSize: 13, color: Garden.muted },
   rowValue: { fontFamily: GardenFonts.bodySemi, fontSize: 15, color: Garden.ink },
   para: { fontFamily: GardenFonts.body, fontSize: 15, color: Garden.soft },
+  subheading: { fontFamily: GardenFonts.bodyHeavy, fontSize: 15, color: Garden.ink },
+  listNumber: { fontFamily: GardenFonts.bodyBold, color: Garden.sageDeep, minWidth: 18 },
   link: {
     fontFamily: GardenFonts.bodyBold,
     color: Garden.sageDeep,

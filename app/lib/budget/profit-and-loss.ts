@@ -1,3 +1,5 @@
+import { austinMonth } from "./money-v2/period";
+
 function formatPaymentTypeFallback(type: string): string {
   const labels: Record<string, string> = {
     registration_fee: "Registration Fee",
@@ -103,6 +105,10 @@ export const EXPENSE_SECTIONS: { title: string; categories: string[] }[] = [
       "Administrative",
       "Fuel & Transportation",
     ],
+  },
+  {
+    title: "Owners & Property",
+    categories: ["Owner Pay", "Property Purchase", "Security Deposit"],
   },
   {
     title: "Other",
@@ -214,7 +220,7 @@ function buildIncomeSection(
   range: PnlDateRange,
 ): PnlSection {
   const monthTx = filterRevenueTransactions(transactions).filter((tx) =>
-    isMonthInRange(tx.created_at.slice(0, 7), range),
+    isMonthInRange(austinMonth(tx.created_at), range),
   );
 
   const byType = monthTx.reduce<Record<string, number>>((acc, tx) => {

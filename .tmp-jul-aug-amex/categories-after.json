@@ -1,0 +1,37 @@
+{
+  "from": "2026-07-01",
+  "to": "2026-09-01",
+  "changeCount": 0,
+  "changes": [],
+  "summary": {
+    "Food & Meals": {
+      "count": 42,
+      "total": 1222.54
+    },
+    "Supplies & Materials": {
+      "count": 80,
+      "total": 6065.94
+    },
+    "Marketing": {
+      "count": 7,
+      "total": 1469.95
+    },
+    "Fuel & Transportation": {
+      "count": 8,
+      "total": 547.22
+    },
+    "Utilities": {
+      "count": 2,
+      "total": 413.87
+    },
+    "Technology & Software": {
+      "count": 5,
+      "total": 113.3
+    },
+    "Other": {
+      "count": 3,
+      "total": 531.37
+    }
+  },
+  "updateSql": "-- No category updates needed"
+}

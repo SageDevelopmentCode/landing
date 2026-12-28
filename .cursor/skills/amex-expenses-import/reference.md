@@ -16,15 +16,17 @@ First matching regex wins. Unmatched merchants default to **Supplies & Materials
 | Teacher Pay | `Zelinda Pay`, `Joy Pay`, `Edith Pay` (rare on Amex) |
 | Rent | word `rent` |
 | Utilities | Green Mountain, ENERG |
-| Technology & Software | Supabase, Spotify |
+| Technology & Software | Supabase, Spotify, Ring AI, Greptile, Anthropic/Claude, Disney Plus, Zoho |
 | Marketing | Facebk, Indeed |
-| Professional Services | Checkr |
-| Fuel & Transportation | Chevron, parking, Lime, gas/car wash, transportation-fuel |
-| Food & Meals | DoorDash, Chipotle, Starbucks, TST*, restaurants, fast food, many named chains |
-| Other | Amex adj redist, VanillaGift, mobile payment, organic nails |
-| Supplies & Materials | Amazon, Target, H-E-B, Walmart, Home Depot, Dollar Tree, Sprouts, PetSmart |
+| Professional Services | Checkr, Settlement One Appraisal |
+| Fuel & Transportation | Chevron, parking, Lime, gas/car wash, car wash, Expedia, Tesla, Shell, transportation-fuel |
+| Food & Meals | DoorDash, Chipotle, Starbucks, TST*, Dunkin, Chick-fil-A, El Pollo Rico, Central Donut, Round Rock South, BJ's, restaurants, fast food, many named chains |
+| Other | Amex adj redist, VanillaGift, mobile payment, organic nails, SBR Fun Events, membership fee |
+| Supplies & Materials | Amazon, Target, H-E-B, Walmart, Home Depot, Dollar Tree, Sprouts, PetSmart, Walgreens, Trader Joe's, Sam's Club, Tractor Supply, Goodwill |
 
 H-E-B and grocery runs are intentionally **Supplies & Materials** (school supplies / operations), not Food & Meals.
+
+On every import, scan Supplies & Materials rows that did not match an explicit supplies merchant rule. Propose recategorization before insert when those unmatched merchants clearly belong elsewhere.
 
 ## `categorySummary` format
 
@@ -44,7 +46,7 @@ From `node scripts/amex-csv-to-expenses-sql.mjs ... --json`:
 - **`total`**: sum of `amount` (USD, two decimal places)
 - Totals across categories should equal top-level `total` in the JSON payload
 
-When presenting to the user, format as a short table sorted by `total` descending. Call out anything still sitting in Supplies & Materials that looks like food, fuel, or software.
+When presenting to the user, format as a short table sorted by `total` descending. Always call out unmatched Supplies & Materials merchants that look like food, fuel, software, travel, or professional services.
 
 ## After import validation
 

@@ -125,6 +125,7 @@ const OUTREACH_EMAIL_SENDERS: Record<string, OutreachEmailSender> = {
   "enrollment-reminder": (app) =>
     withEmail(app, (email) =>
       sendEnrollmentReminderEmail({
+        applicationId: app.id,
         g1FullName: app.g1_full_name ?? "",
         childLegalName: app.child_legal_name ?? "",
         program: app.program,
@@ -152,6 +153,7 @@ const OUTREACH_EMAIL_SENDERS: Record<string, OutreachEmailSender> = {
   "enrollment-checklist-reminder": (app) =>
     withEmail(app, (email) =>
       sendEnrollmentChecklistDeadlineReminderEmail({
+        applicationId: app.id,
         g1FullName: app.g1_full_name ?? "",
         childLegalName: app.child_legal_name ?? "",
         email,

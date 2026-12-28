@@ -30,9 +30,9 @@ import {
   getDayTotalHours,
   getWeekTotalHours,
   formatDuration,
-  fmt12,
   ElapsedTimer,
 } from "@/app/lib/clock-utils";
+import { centralDateKey, centralTime, centralToday } from "@/app/lib/central-date";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -63,7 +63,7 @@ function ClockWidget({
 }) {
   const [loading, setLoading] = useState(false);
 
-  const today = new Date();
+  const today = centralToday();
   const todayKey = toISOKey(today);
   const monday = getMondayOfWeek(today);
   const todaySessions = sessionsByDay[todayKey] ?? [];
@@ -126,7 +126,7 @@ function ClockWidget({
               <ElapsedTimer clockInAt={activeSession.clockInAt} />
             </p>
             <p className="text-xs text-gray-400 font-body">
-              Since {fmt12(activeSession.clockInAt)}
+              Since {centralTime(activeSession.clockInAt)}
             </p>
           </div>
         ) : todayHours > 0 ? (
@@ -346,7 +346,7 @@ function WeeklyHoursChart({
 }: {
   sessionsByDay: SessionsByDay;
 }) {
-  const today = new Date();
+  const today = centralToday();
   const todayKey = toISOKey(today);
   const monday = getMondayOfWeek(today);
   const weekDays = getWeekDays(monday);
@@ -506,7 +506,7 @@ export default function DashboardHomeClient({
   async function handleClockIn() {
     const session = await clockIn();
     if (!session) return;
-    const dateKey = toISOKey(new Date(session.clockInAt));
+    const dateKey = centralDateKey(session.clockInAt);
     setSessionsByDay((prev) => ({
       ...prev,
       [dateKey]: [...(prev[dateKey] ?? []), session],
@@ -521,7 +521,7 @@ export default function DashboardHomeClient({
     if (!activeSession) return;
     const clockOutAt = await clockOut(activeSession.id);
     if (!clockOutAt) return;
-    const dateKey = toISOKey(new Date(activeSession.clockInAt));
+    const dateKey = centralDateKey(activeSession.clockInAt);
     setSessionsByDay((prev) => ({
       ...prev,
       [dateKey]: (prev[dateKey] ?? []).map((s) =>
@@ -583,7 +583,7 @@ export default function DashboardHomeClient({
             transition={{ duration: 0.3, delay: 0.15 }}
             className="text-white/70 text-sm font-body mb-1"
           >
-            {new Date().toLocaleDateString("en-US", {
+            {centralToday().toLocaleDateString("en-US", {
               weekday: "long",
               month: "long",
               day: "numeric",

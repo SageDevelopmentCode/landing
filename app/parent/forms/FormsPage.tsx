@@ -7,15 +7,18 @@ import {
   isContractComplete,
   CONTRACT_1_ID,
   CONTRACT_1_TOTAL_SECTIONS,
-  CONTRACT_2_ID,
-  CONTRACT_2_TOTAL_SECTIONS,
   CONTRACT_6_ID,
+  CONTRACT_10_ID,
+  CONTRACT_11_ID,
+  CONTRACT_12_ID,
+  communityAgreementFor,
 } from "@/app/types/enrollment-signatures";
 import PortalShell from "@/app/parent/_garden/PortalShell";
 import ChildSwitcher from "@/app/parent/_garden/ChildSwitcher";
 import { EmptyState } from "@/app/parent/_garden/states";
 import { Arrow, CheckIcon, TINT_BG, type HomeTint } from "@/app/parent/_garden/ui";
 import ContractModal from "@/app/parent/dashboard/ContractModal";
+import PolicyModal from "@/app/parent/dashboard/PolicyModal";
 import HealthFormModal from "@/app/parent/dashboard/HealthFormModal";
 import HealthStatementModal from "@/app/parent/dashboard/HealthStatementModal";
 import PhotoReleaseModal from "@/app/parent/dashboard/PhotoReleaseModal";
@@ -53,6 +56,9 @@ interface Props {
 type DocId =
   | "contract1"
   | "contract2"
+  | "antiBullying"
+  | "zeroTolerance"
+  | "riskyPlay"
   | "healthForm"
   | "medicationPlan"
   | "photoRelease"
@@ -62,6 +68,13 @@ type DocId =
   | "immunization";
 
 type DocEntry = { id: DocId; label: string; emoji: string; tint: HomeTint };
+
+/** Documents that open in PolicyModal. */
+const POLICY_IDS: Partial<Record<DocId, number>> = {
+  antiBullying: CONTRACT_10_ID,
+  zeroTolerance: CONTRACT_11_ID,
+  riskyPlay: CONTRACT_12_ID,
+};
 
 const noOp = () => {};
 
@@ -131,16 +144,20 @@ function FormsContent({
   const authorizedPickup = authorizedPickupByStudent[studentId] ?? { plan: null, persons: [] };
   const healthStatement = healthStatementByStudent[studentId] ?? null;
   const religiousExemptionCount = religiousExemptionCountByStudent[studentId] ?? 0;
+  const agreement = communityAgreementFor(sigs);
   const hasHealthFormSig = Object.keys(sigs).some((k) => k.startsWith("3-"));
 
   // Same documents, labels and order as before. The health form only counts when it
   // has real health details (Emergency Contacts saves can create a bare row on their own).
   const visibleDocs: DocEntry[] = [
     { id: "contract1" as const, label: "Program Description, Parent Responsibilities & Key Policies", emoji: "📜", tint: "sky" as const, show: isContractComplete(sigs, CONTRACT_1_ID, CONTRACT_1_TOTAL_SECTIONS) },
-    { id: "contract2" as const, label: "Community Agreement for Families and Staff", emoji: "🤝", tint: "lav" as const, show: isContractComplete(sigs, CONTRACT_2_ID, CONTRACT_2_TOTAL_SECTIONS) },
+    { id: "contract2" as const, label: "Community Agreement for Families and Staff", emoji: "🤝", tint: "lav" as const, show: isContractComplete(sigs, agreement.contractId, agreement.totalSections) },
+    { id: "antiBullying" as const, label: "Anti-Bullying and Behavior Escalation Policy", emoji: "🕊️", tint: "mint" as const, show: !!sigs[`${CONTRACT_10_ID}-1`] },
+    { id: "zeroTolerance" as const, label: "Zero Tolerance Behavior Acknowledgment", emoji: "✋", tint: "coral" as const, show: !!sigs[`${CONTRACT_11_ID}-1`] },
     { id: "healthForm" as const, label: "Emergency Contact, Health, and Immunization Form", emoji: "❤️", tint: "coral" as const, show: hasHealthFormDetails(healthInfo) || hasHealthFormSig },
     { id: "medicationPlan" as const, label: "Emergency Medication Plan", emoji: "💊", tint: "peach" as const, show: !!medicationPlan.plan },
     { id: "photoRelease" as const, label: "Photo, Video, and Media Release", emoji: "📸", tint: "butter" as const, show: !!consent },
+    { id: "riskyPlay" as const, label: "Risky Play Acknowledgment", emoji: "🌳", tint: "mint" as const, show: !!sigs[`${CONTRACT_12_ID}-1`] },
     { id: "assumptionOfRisk" as const, label: "Assumption of Risk and Liability Release", emoji: "⚠️", tint: "peach" as const, show: !!sigs[`${CONTRACT_6_ID}-1`] },
     { id: "authorizedPickup" as const, label: "Additional Authorized Pickup Person", emoji: "🚗", tint: "lav" as const, show: !!authorizedPickup.plan },
     { id: "healthStatement" as const, label: "Health Information Form", emoji: "📋", tint: "sky" as const, show: !!healthStatement },
@@ -150,6 +167,7 @@ function FormsContent({
     .map(({ id, label, emoji, tint }) => ({ id, label, emoji, tint }));
 
   const childName = childNameOf(activeApp);
+  const openPolicyId = open ? POLICY_IDS[open.id] : undefined;
   const panelId = "forms-panel";
 
   return (
@@ -214,11 +232,26 @@ function FormsContent({
           key={open.nonce}
           isOpen={sheetOpen}
           onClose={closeDoc}
-          contractId={open.id === "contract1" ? CONTRACT_1_ID : CONTRACT_2_ID}
+          contractId={open.id === "contract1" ? CONTRACT_1_ID : agreement.contractId}
           studentId={studentId}
           parentName={parentName}
           existingSignatures={sigs}
           onSignaturesSaved={noOp}
+          readOnly
+          readOnlyPreview={readOnlyPreview}
+        />
+      ) : null}
+      {open && openPolicyId ? (
+        <PolicyModal
+          key={open.nonce}
+          isOpen={sheetOpen}
+          onClose={closeDoc}
+          contractId={openPolicyId}
+          studentId={studentId}
+          childName={activeApp.child_legal_name ?? "Student"}
+          parentName={parentName}
+          existingSignatures={sigs}
+          onSectionSaved={noOp}
           readOnly
           readOnlyPreview={readOnlyPreview}
         />

@@ -1,3 +1,4 @@
+import { centralDayRange } from "@/lib/central-date";
 import { supabase } from "@/lib/supabase";
 
 const API_BASE = "https://sagefield.co";
@@ -79,12 +80,6 @@ Please let me know if you have any questions.`;
 function todayDateKey(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
-function nextUtcDayStr(date: string): string {
-  const next = new Date(date + "T00:00:00.000Z");
-  next.setUTCDate(next.getUTCDate() + 1);
-  return next.toISOString().slice(0, 10);
 }
 
 async function getAccessToken(): Promise<string> {
@@ -183,17 +178,18 @@ export async function sendTourThankYouEmail(opts: {
   return { success: true };
 }
 
+/** Sessions that started on a Central calendar day ("YYYY-MM-DD"), newest first. */
 export async function fetchClockSessionsForDate(
   date: string,
 ): Promise<ClockSessionWithTeacher[]> {
-  const nextDayStr = nextUtcDayStr(date);
+  const { from, before } = centralDayRange(date, date);
 
   const { data: sessions, error } = await supabase
     .schema("teachers")
     .from("clock_sessions")
     .select("id, teacher_id, clock_in_at, clock_out_at, note, created_at")
-    .gte("clock_in_at", `${date}T00:00:00+00`)
-    .lt("clock_in_at", `${nextDayStr}T00:00:00+00`)
+    .gte("clock_in_at", from)
+    .lt("clock_in_at", before)
     .order("clock_in_at", { ascending: false });
 
   if (error) throw error;

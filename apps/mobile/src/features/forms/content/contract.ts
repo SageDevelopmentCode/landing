@@ -1,10 +1,63 @@
 // Legal copy moved verbatim from app/(tabs)/forms/contract.tsx. Do not edit the
 // wording here without sign-off: typos are flagged, not fixed.
+import {
+  COMMUNITY_AGREEMENT_2026_INTRO,
+  COMMUNITY_AGREEMENT_2026_SECTIONS,
+  COMMUNITY_AGREEMENT_2026_STAFF,
+  COMMUNITY_AGREEMENT_2026_TERM,
+  type AgreementBlock,
+} from "./communityAgreement2026";
+import { enrollmentPolicyFor } from "./enrollmentPolicies2026";
 import type { SectionContent } from "./types";
+
+/** Community Agreement: the original (4 sections) and the 2026-2027 version (8 signed sections). */
+export const ORIGINAL_AGREEMENT_ID = 2;
+export const ORIGINAL_AGREEMENT_SECTIONS = 4;
+export const CURRENT_AGREEMENT_ID = 9;
+export const CURRENT_AGREEMENT_SECTIONS = 8;
+
+function toSection({ title, subsections, ...rest }: AgreementBlock): SectionContent {
+  return {
+    ...rest,
+    // Titles carry their own "3. " prefix; the screen adds "Section 3 — ".
+    heading: title.replace(/^\d+\.\s*/, ""),
+    subsections: subsections?.map(toSection),
+  };
+}
+
+/** Parts of the 2026-2027 agreement that aren't signed on their own. */
+export const CURRENT_AGREEMENT_INTRO = COMMUNITY_AGREEMENT_2026_INTRO.map(toSection);
+/** Shown just before the acknowledgment. */
+export const CURRENT_AGREEMENT_REFERENCE = [COMMUNITY_AGREEMENT_2026_STAFF, COMMUNITY_AGREEMENT_2026_TERM].map(toSection);
+
+/** Anti-Bullying (10), Zero Tolerance (11) and Risky Play (12): read in full, signed once at the end. */
+export const ANTI_BULLYING_ID = 10;
+export const ZERO_TOLERANCE_ID = 11;
+export const RISKY_PLAY_ID = 12;
+
+/** Titles keep their numbers here, because the text refers to "Section 6" and "Level 2". */
+function keepTitle({ title, subsections, ...rest }: AgreementBlock): SectionContent {
+  return { ...rest, heading: title, subsections: subsections?.map(keepTitle) };
+}
+
+export function policyContentFor(contractId: number) {
+  const policy = enrollmentPolicyFor(contractId);
+  if (!policy) return null;
+  return {
+    title: policy.title,
+    intro: policy.intro,
+    sections: policy.sections.map(keepTitle),
+    childPromise: policy.childPromise ? keepTitle(policy.childPromise) : null,
+    acknowledgment: keepTitle(policy.acknowledgment),
+    question: policy.question?.label ?? null,
+    sources: policy.sources ?? null,
+  };
+}
 
 export const CONTRACT_TITLES: Record<number, string> = {
   1: "Program Description, Parent Responsibilities & Key Policies",
   2: "Community Agreement for Families and Staff",
+  9: "Community Agreement for Families and Staff",
 };
 
 export const CONTRACT_CONTENT: Record<number, SectionContent[]> = {
@@ -209,6 +262,7 @@ export const CONTRACT_CONTENT: Record<number, SectionContent[]> = {
       ],
     },
   ],
+  9: COMMUNITY_AGREEMENT_2026_SECTIONS.map(toSection),
 };
 
 // Info-box copy (was inline JSX in contract.tsx).

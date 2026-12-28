@@ -11,7 +11,7 @@ import { test, expect, request as pwRequest, type APIRequestContext } from '@pla
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import fs from 'fs'
 import path from 'path'
-import { TEST_USERS } from './helpers/constants'
+import { E2E_STUDENT_IDS, TEST_USERS } from './helpers/constants'
 
 const ROOT = path.join(__dirname, '..')
 const AUTH_DIR = path.join(__dirname, '.auth')
@@ -38,6 +38,11 @@ type ActionName =
   | 'updateApplication'
   | 'saveApplicationStep1'
   | 'saveQuickApplyStep1'
+  | 'getTeacherSessionsByUserId'
+  | 'deleteSessionByUserId'
+  | 'clockOutByUserId'
+  | 'getClockSessionsForDate'
+  | 'saveEnrollmentSignature'
 
 const ACTION_FILES: Record<ActionName, string> = {
   getConversations: 'app/parent/messages/actions.ts',
@@ -60,6 +65,11 @@ const ACTION_FILES: Record<ActionName, string> = {
   updateApplication: 'app/actions/updateApplication.ts',
   saveApplicationStep1: 'app/actions/saveApplicationStep1.ts',
   saveQuickApplyStep1: 'app/actions/saveQuickApplyStep1.ts',
+  getTeacherSessionsByUserId: 'app/actions/timeclock.ts',
+  deleteSessionByUserId: 'app/actions/timeclock.ts',
+  clockOutByUserId: 'app/actions/timeclock.ts',
+  getClockSessionsForDate: 'app/actions/timeclock.ts',
+  saveEnrollmentSignature: 'app/actions/saveEnrollmentSignature.ts',
 }
 
 /**
@@ -239,6 +249,76 @@ test.describe.serial('server actions check the caller', () => {
     if (conversationId) await db.schema('messaging').from('conversations').delete().eq('id', conversationId)
   })
 
+  test.describe('timeclock kiosk', () => {
+    // A throwaway code and sessions for the teacher account, dated 2020 so nothing else sees them.
+    const code = String(10000 + (Date.now() % 90000))
+    const wrongCode = code === '99999' ? '10000' : String(Number(code) + 1)
+    let closedId = ''
+    let openId = ''
+
+    const session = async (id: string) => {
+      const { data, error } = await db.schema('teachers').from('clock_sessions').select('clock_out_at').eq('id', id).maybeSingle()
+      if (error) throw error
+      return data as { clock_out_at: string | null } | null
+    }
+
+    test.beforeAll(async () => {
+      const { error } = await db.schema('admin').from('users').update({ employee_code: code }).eq('id', ids.teacher)
+      if (error) throw error
+      const { data, error: sErr } = await db
+        .schema('teachers')
+        .from('clock_sessions')
+        .insert([
+          // 6:30 PM Central on Jan 1 is already Jan 2 in UTC.
+          { teacher_id: ids.teacher, clock_in_at: '2020-01-02T00:30:00Z', clock_out_at: '2020-01-02T01:30:00Z' },
+          { teacher_id: ids.teacher, clock_in_at: '2020-01-03T15:00:00Z', clock_out_at: null },
+        ])
+        .select('id, clock_out_at')
+      if (sErr) throw sErr
+      closedId = data.find((s) => s.clock_out_at)!.id
+      openId = data.find((s) => !s.clock_out_at)!.id
+    })
+
+    test.afterAll(async () => {
+      await db.schema('admin').from('users').update({ employee_code: null }).eq('id', ids.teacher)
+      await db.schema('teachers').from('clock_sessions').delete().in('id', [closedId, openId].filter(Boolean))
+    })
+
+    test('a teacher id is not enough without the code', async () => {
+      const call = (n: ActionName, a: unknown[]) => callAction(contexts.anon, actions, n, a).then(valueOf)
+      expect(await call('getTeacherSessionsByUserId', [ids.teacher, wrongCode])).toEqual({})
+      expect(await call('clockOutByUserId', [openId, ids.teacher, 'E2E', wrongCode])).toBeNull()
+      expect((await session(openId))?.clock_out_at).toBeNull()
+      expect(await call('deleteSessionByUserId', [closedId, ids.teacher, wrongCode])).toBe(false)
+      expect(await session(closedId)).not.toBeNull()
+    })
+
+    test('with the code: Central days, one clock-out per session, delete', async () => {
+      const call = (n: ActionName, a: unknown[]) => callAction(contexts.anon, actions, n, a).then(valueOf)
+      const days = (await call('getTeacherSessionsByUserId', [ids.teacher, code])) as Record<string, { id: string }[]>
+      expect(days['2020-01-01']?.map((s) => s.id)).toEqual([closedId])
+
+      const onDay = async (date: string) => JSON.stringify(await callAction(contexts.admin, actions, 'getClockSessionsForDate', [date]).then(valueOf))
+      expect(await onDay('2020-01-01')).toContain(closedId)
+      expect(await onDay('2020-01-02')).not.toContain(closedId)
+
+      const first = await call('clockOutByUserId', [openId, ids.teacher, 'E2E', code])
+      const second = await call('clockOutByUserId', [openId, ids.teacher, 'E2E', code])
+      expect(new Date(second as string).getTime()).toBe(new Date(first as string).getTime())
+
+      expect(await call('deleteSessionByUserId', [closedId, ids.teacher, code])).toBe(true)
+      expect(await session(closedId)).toBeNull()
+    })
+
+    test('staff hours by date are for super admins only', async () => {
+      const hours = (who: string) => callAction(contexts[who], actions, 'getClockSessionsForDate', ['2020-01-03']).then(valueOf)
+      // Only admin pages use this action, so a signed-out visitor is redirected before it runs.
+      expect(JSON.stringify(await hours('anon'))).not.toContain(openId)
+      for (const who of ['outsider', 'teacher']) expect(await hours(who), who).toEqual([])
+      expect(JSON.stringify(await hours('admin'))).toContain(openId)
+    })
+  })
+
   for (const who of ['anon', 'outsider'] as const) {
     test(`${who}: gets nothing from other people's messages`, async () => {
       const c = contexts[who]
@@ -402,6 +482,50 @@ test.describe.serial('server actions check the caller', () => {
         { applicationId: openAppId, childGrade, program: 'school_year_26_27', childLegalName: 'E2E Tuition Child' },
       ])
       expect(await readApp(openAppId, 'child_grade, status')).toEqual({ child_grade: childGrade, status: 'in_progress' })
+    }
+  })
+
+  test('enrollment signatures: replaced forms cannot be signed, and earlier signatures stay', async () => {
+    const studentId = E2E_STUDENT_IDS.parentEnrolled
+    const table = () => db.schema('parent_app').from('enrollment_signatures')
+    const rows = async () => {
+      const { data, error } = await table().select('*').eq('student_id', studentId).order('id')
+      if (error) throw error
+      return data
+    }
+    const sign = (contractId: unknown, sectionId: unknown) =>
+      callAction(contexts.owner, actions, 'saveEnrollmentSignature', [
+        { studentId, contractId, sectionId, printedName: 'E2E Changed', signature: 'E2E Changed' },
+      ]).then(valueOf)
+
+    const existing = new Set((await rows()).map((r) => r.id))
+    try {
+      // One section of the original agreement, signed before it was replaced.
+      const { error } = await table().insert({
+        parent_id: ids.owner,
+        student_id: studentId,
+        contract_id: 2,
+        section_id: 1,
+        printed_name: 'E2E Original',
+        signature: 'E2E Original',
+        signed_at: '2026-01-05T12:00:00Z',
+      })
+      if (error) throw error
+      const before = await rows()
+
+      const retired = { error: expect.stringContaining('has been updated') }
+      for (const section of [1, 2, 3, 4]) expect(await sign(2, section), `2-${section}`).toEqual(retired)
+      expect(await sign(3, 2)).toEqual(retired)
+      // The database would read "2" as 2, so text IDs are refused too.
+      for (const [contract, section] of [['2', 2], [3, '2'], [2.5, 1]]) {
+        expect(await sign(contract, section), `${contract}-${section}`).toEqual({ error: 'Invalid form section' })
+      }
+      expect(await rows()).toEqual(before)
+
+      expect(await sign(9, 1)).toMatchObject({ data: { contract_id: 9, section_id: 1, printed_name: 'E2E Changed' } })
+    } finally {
+      const added = (await rows()).map((r) => r.id).filter((id) => !existing.has(id))
+      if (added.length) await table().delete().in('id', added)
     }
   })
 })

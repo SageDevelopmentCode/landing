@@ -23,6 +23,8 @@ import {
 } from "@/app/lib/discord";
 import { recordMobilePaymentIntent } from "@/app/lib/record-mobile-payment-intent";
 import { isMobilePaymentIntent } from "@/app/lib/is-mobile-payment-intent";
+import { bundleSelectedMonths } from "@/app/lib/supply-fee-breakdown";
+import { loadSupplyFeeSummary } from "@/app/lib/supply-fee-notification";
 import { notifySchoolYearTuitionPayment } from "@/app/lib/stripe-school-year-tuition-notify";
 import { SUMMER_27_SY_27_28 } from "@/app/lib/application-programs";
 import { resolveFridayEmailEvent } from "@/shared/marketing/friday-page-event";
@@ -1236,47 +1238,12 @@ export async function POST(request: NextRequest) {
       }
 
       console.log("[supply_fee] Names resolved | parentName:", parentName, "childName:", childName);
-      let allChildNames = childName;
-      if (session.metadata?.sibling_supply_student_ids) {
-        const sibIds = session.metadata.sibling_supply_student_ids.split(",").filter(Boolean);
-        if (sibIds.length > 0) {
-          const { data: sibStudents } = await supabase
-            .schema("admin")
-            .from("students")
-            .select("child_legal_name")
-            .in("id", sibIds);
-          const sibNames = sibStudents?.map((s) => s.child_legal_name ?? "N/A") ?? [];
-          allChildNames = [childName, ...sibNames].join(", ");
-        }
-      }
-
+      const { childNames: allChildNames, bundle } = await loadSupplyFeeSummary(
+        supabase,
+        session.metadata,
+        { id: studentId, name: childName },
+      );
       console.log("[supply_fee] allChildNames:", allChildNames);
-
-      // Build bundle breakdown if this supply fee includes school year tuition
-      const bundleType = session.metadata?.bundle_type;
-      const bundleAmountCents = parseInt(session.metadata?.bundle_amount_cents ?? "0");
-      const sibBundleAmounts = session.metadata?.sibling_bundle_amounts?.split(",").map(Number) ?? [];
-      let studentBreakdown: Array<{ name: string; supplyFee: number; bundleAmount: number }> | undefined;
-      if (bundleType) {
-        const sibIds = session.metadata?.sibling_supply_student_ids?.split(",").filter(Boolean) ?? [];
-        const sibNames: string[] = [];
-        if (sibIds.length > 0) {
-          const { data: sibStudents } = await supabase
-            .schema("admin")
-            .from("students")
-            .select("child_legal_name")
-            .in("id", sibIds);
-          sibNames.push(...(sibStudents?.map((s) => s.child_legal_name ?? "N/A") ?? []));
-        }
-        studentBreakdown = [
-          { name: childName, supplyFee: 30000, bundleAmount: bundleAmountCents },
-          ...sibIds.map((_, i) => ({
-            name: sibNames[i] ?? "N/A",
-            supplyFee: 30000,
-            bundleAmount: sibBundleAmounts[i] ?? 0,
-          })),
-        ];
-      }
 
       console.log("[supply_fee] Sending Discord notification...");
       sendDiscordNotification(
@@ -1285,8 +1252,7 @@ export async function POST(request: NextRequest) {
           parentEmail: parentEmailAddr,
           childName: allChildNames,
           amountCents,
-          bundleType,
-          studentBreakdown,
+          bundle,
         }),
       ).catch((err) => console.error("Supply fee Discord notification failed:", err));
 
@@ -1301,8 +1267,7 @@ export async function POST(request: NextRequest) {
             g1FullName: parentName !== "N/A" ? parentName : "Parent",
             childName: allChildNames,
             amountDollars,
-            bundleType,
-            studentBreakdown,
+            bundle,
           });
           subject = built.subject;
           const emailResult = await sendZohoEmail({ toAddress, subject: built.subject, content: built.content });
@@ -1602,14 +1567,14 @@ export async function POST(request: NextRequest) {
     if (session.metadata?.payment_type === "supply_fee" && session.metadata?.bundle_type) {
       const bundleType = session.metadata.bundle_type; // "school_year_tuition" | "homeschool"
       const bundleAmountCents = parseInt(session.metadata.bundle_amount_cents ?? "0");
-      const bundleMonthIndex = session.metadata.bundle_month_index ? parseInt(session.metadata.bundle_month_index) : null;
+      const selectedMonths = bundleSelectedMonths(session.metadata);
       const paymentIntentId =
         typeof session.payment_intent === "string"
           ? session.payment_intent
           : (session.payment_intent?.id ?? null);
 
       if (bundleAmountCents > 0) {
-        console.log("[billing] Writing bundle row | bundleType:", bundleType, "bundleAmountCents:", bundleAmountCents, "bundleMonthIndex:", bundleMonthIndex);
+        console.log("[billing] Writing bundle row | bundleType:", bundleType, "bundleAmountCents:", bundleAmountCents, "selectedMonths:", selectedMonths);
         const { error: bundleError } = await supabase
           .schema("billing")
           .from("stripe_transactions")
@@ -1627,7 +1592,7 @@ export async function POST(request: NextRequest) {
               parent_id: session.metadata?.parent_id || null,
               metadata: {
                 payment_type: bundleType,
-                ...(bundleMonthIndex != null ? { selected_months: String(bundleMonthIndex) } : {}),
+                ...(selectedMonths ? { selected_months: selectedMonths } : {}),
                 bundled_with_supply_fee: "true",
                 primary_session_id: session.id,
               },

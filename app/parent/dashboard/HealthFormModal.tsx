@@ -3,7 +3,14 @@
 import { useRef, useState, type ReactNode } from "react";
 import type { Database } from "@/app/types/database.types";
 import type { SignatureMap, EnrollmentSignature } from "@/app/types/enrollment-signatures";
-import { CONTRACT_3_ID, CONTRACT_3_TOTAL_SECTIONS } from "@/app/types/enrollment-signatures";
+import {
+  CONTRACT_3_ID,
+  CONTRACT_3_TOTAL_SECTIONS,
+  TOPICAL_ORIGINAL_SECTION_ID,
+  countSignedSections,
+  topicalSectionFor,
+} from "@/app/types/enrollment-signatures";
+import { TOPICAL_POLICY_2026 } from "./communityAgreement2026";
 import { saveHealthInfo } from "@/app/actions/saveHealthInfo";
 import GardenSheet from "./garden/EnrollmentSheet";
 import SignatureBlock from "@/app/parent/_garden/SignatureBlock";
@@ -90,7 +97,11 @@ const REQUIRED: [TextKey, string][] = [
 ];
 
 const fieldDomId = (k: TextKey) => `hf-field-${k}`;
-const SIGN_SECTIONS = [8, 9, 10];
+/** First unsigned signature section, as its step number in the sheet (8, 9 or 10). */
+function nextUnsignedStep(sigs: SignatureMap): number | null {
+  const i = [1, topicalSectionFor(sigs), 3].findIndex((id) => !sigs[`${CONTRACT_3_ID}-${id}`]);
+  return i === -1 ? null : 8 + i;
+}
 
 interface HealthFormModalProps {
   isOpen: boolean;
@@ -186,11 +197,13 @@ export default function HealthFormModal({
     const updated = { ...localSigs, [key]: sig };
     setLocalSigs(updated);
     onSignaturesSaved(updated);
-    const next = [1, 2, 3].find((i) => !updated[`${CONTRACT_3_ID}-${i}`]);
-    if (next) window.setTimeout(() => scrollTo(`hf-sec-${SIGN_SECTIONS[next - 1]}`), 250);
+    const next = nextUnsignedStep(updated);
+    if (next) window.setTimeout(() => scrollTo(`hf-sec-${next}`), 250);
   };
 
-  const signedCount = [1, 2, 3].filter((i) => !!localSigs[`${CONTRACT_3_ID}-${i}`]).length;
+  const signedCount = countSignedSections(localSigs, CONTRACT_3_ID, CONTRACT_3_TOTAL_SECTIONS);
+  const topicalId = topicalSectionFor(localSigs);
+  const originalTopical = topicalId === TOPICAL_ORIGINAL_SECTION_ID;
   const dob = [app.dob_month, app.dob_day, app.dob_year].filter(Boolean).join("/") || null;
 
   const field = (k: TextKey, node: ReactNode) => <div id={fieldDomId(k)}>{node}</div>;
@@ -221,7 +234,8 @@ export default function HealthFormModal({
         parentName={parentName}
         existingSig={localSigs[`${CONTRACT_3_ID}-${sectionId}`]}
         onSectionSaved={handleSectionSaved}
-        readOnly={readOnly}
+        // The original topical policy stays as signed: re-saving would re-date superseded wording.
+        readOnly={readOnly || sectionId === TOPICAL_ORIGINAL_SECTION_ID}
         readOnlyPreview={readOnlyPreview}
         label={title}
       />
@@ -247,8 +261,8 @@ export default function HealthFormModal({
             onClose={close}
             save={needsSave ? { label: healthInfoReady ? "Update Health Form" : "Save Health Form", busy: saving, onClick: () => void handleSaveHealthInfo() } : null}
             onNext={() => {
-              const next = [1, 2, 3].find((i) => !localSigs[`${CONTRACT_3_ID}-${i}`]);
-              if (next) scrollTo(`hf-sec-${SIGN_SECTIONS[next - 1]}`);
+              const next = nextUnsignedStep(localSigs);
+              if (next) scrollTo(`hf-sec-${next}`);
             }}
           />
         }
@@ -465,14 +479,18 @@ export default function HealthFormModal({
             {signature(1, "Over-the-Counter Medications Policy")}
           </SheetStep>
 
-          <SheetStep n={9} title="Sunscreen, Lotion, and Topical Products" done={!!localSigs[`${CONTRACT_3_ID}-2`]} id="hf-sec-9">
+          <SheetStep n={9} title="Sunscreen, Lotion, and Topical Products" done={!!localSigs[`${CONTRACT_3_ID}-${topicalId}`]} id="hf-sec-9">
             <LegalText>
-              <p>
-                Parents may provide sunscreen labeled with the child&apos;s name for individual use only. No shared topical products or other
-                applications will be permitted to ensure allergy safety. By initialing below, you acknowledge this policy.
-              </p>
+              {originalTopical ? (
+                <p>
+                  Parents may provide sunscreen labeled with the child&apos;s name for individual use only. No shared topical products or other
+                  applications will be permitted to ensure allergy safety. By initialing below, you acknowledge this policy.
+                </p>
+              ) : (
+                <p>{TOPICAL_POLICY_2026}</p>
+              )}
             </LegalText>
-            {signature(2, "Sunscreen, Lotion, and Topical Products")}
+            {signature(topicalId, "Sunscreen, Lotion, and Topical Products")}
           </SheetStep>
 
           <SheetStep n={10} title="Consent and Release" done={!!localSigs[`${CONTRACT_3_ID}-3`]} id="hf-sec-10">

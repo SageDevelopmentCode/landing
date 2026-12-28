@@ -49,8 +49,10 @@ export function getWeekTotalHours(
 }
 
 export function formatDuration(hours: number): string {
-  const h = Math.floor(hours);
-  const m = Math.round((hours - h) * 60);
+  // Round to whole minutes first, so 7h 59.7m reads "8h", not "7h 60m".
+  const totalMinutes = Math.round(hours * 60);
+  const h = Math.floor(totalMinutes / 60);
+  const m = totalMinutes % 60;
   if (h === 0 && m === 0) return "0h";
   if (h === 0) return `${m}m`;
   if (m === 0) return `${h}h`;
@@ -66,7 +68,9 @@ export function fmt12(isoTimestamp: string): string {
   return `${h12}:${String(m).padStart(2, "0")} ${ampm}`;
 }
 
-export function formatElapsed(seconds: number): string {
+export function formatElapsed(totalSeconds: number): string {
+  // A device clock slightly behind the server would otherwise count up from "-3s".
+  const seconds = Math.max(0, totalSeconds);
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);
   const s = seconds % 60;

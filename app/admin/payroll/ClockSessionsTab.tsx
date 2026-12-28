@@ -14,6 +14,7 @@ import { IconButton, PencilIcon, SelectField, TextField, TrashIcon, inputCls } f
 import { Spinner, btnGhostSm, btnInkSm, btnSheetPrimary } from '@/app/parent/_garden/ui'
 import { getClockSessionsForDate, getClockSessionsForRange, updateClockSession, createClockSessionForTeacher, deleteClockSession } from '@/app/actions/timeclock'
 import type { ClockSessionWithTeacher } from '@/app/actions/timeclock'
+import { addDaysToKey, centralDateKey, centralISO, centralTimeInput, mondayKeyOf } from '@/app/lib/central-date'
 import {
   buildEmployeeClockSummary,
   fmtDayLabel,
@@ -24,45 +25,22 @@ import {
   type DayClockSummary,
 } from './clockSessionsSummary'
 
-function isoToTimeInput(iso: string): string {
-  const d = new Date(iso)
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-}
-
+/** `timeInput` on the Central day the session started. */
 function buildISO(originalIso: string, timeInput: string): string {
-  const d = new Date(originalIso)
-  const [h, m] = timeInput.split(':').map(Number)
-  d.setHours(h, m, 0, 0)
-  return d.toISOString()
+  return centralISO(centralDateKey(originalIso), timeInput)
 }
 
 function getTodayStr() {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  return centralDateKey(new Date())
 }
 
 function getMondayOfCurrentWeek() {
-  const today = new Date()
-  const day = today.getDay()
-  const diff = day === 0 ? -6 : 1 - day
-  const monday = new Date(today)
-  monday.setDate(today.getDate() + diff)
-  return `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, '0')}-${String(monday.getDate()).padStart(2, '0')}`
+  return mondayKeyOf(getTodayStr())
 }
 
 function getLastWeekRange() {
-  const today = new Date()
-  const day = today.getDay()
-  const diffToMonday = day === 0 ? -6 : 1 - day
-  const thisMonday = new Date(today)
-  thisMonday.setDate(today.getDate() + diffToMonday)
-  const lastMonday = new Date(thisMonday)
-  lastMonday.setDate(thisMonday.getDate() - 7)
-  const lastSunday = new Date(lastMonday)
-  lastSunday.setDate(lastMonday.getDate() + 6)
-  const fmt = (d: Date) =>
-    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-  return { start: fmt(lastMonday), end: fmt(lastSunday) }
+  const monday = getMondayOfCurrentWeek()
+  return { start: addDaysToKey(monday, -7), end: addDaysToKey(monday, -1) }
 }
 
 interface Props {
@@ -234,8 +212,8 @@ export function ClockSessionsTab({ initialSessions, initialDate, teachers }: Pro
 
   function startEdit(s: ClockSessionWithTeacher) {
     setEditingId(s.id)
-    setEditClockIn(isoToTimeInput(s.clock_in_at))
-    setEditClockOut(s.clock_out_at ? isoToTimeInput(s.clock_out_at) : '')
+    setEditClockIn(centralTimeInput(s.clock_in_at))
+    setEditClockOut(s.clock_out_at ? centralTimeInput(s.clock_out_at) : '')
     setEditError(null)
   }
 
@@ -300,8 +278,8 @@ export function ClockSessionsTab({ initialSessions, initialDate, teachers }: Pro
 
   function submitAddSession() {
     if (!addTeacherId) { setAddError('Select an employee'); return }
-    const clockInISO = new Date(`${addDate}T${addClockIn}:00`).toISOString()
-    const clockOutISO = addClockOut ? new Date(`${addDate}T${addClockOut}:00`).toISOString() : null
+    const clockInISO = centralISO(addDate, addClockIn)
+    const clockOutISO = addClockOut ? centralISO(addDate, addClockOut) : null
     startAddTransition(async () => {
       const result = await createClockSessionForTeacher(addTeacherId, clockInISO, clockOutISO, addNote || null)
       const addName = teachers.find((t) => t.id === addTeacherId)?.full_name ?? 'Employee'

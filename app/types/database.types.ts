@@ -1274,6 +1274,7 @@ export type Database = {
           id: string;
           parent_id: string;
           printed_name: string;
+          response: string | null;
           section_id: number;
           signature: string;
           signed_at: string;
@@ -1285,6 +1286,7 @@ export type Database = {
           id?: string;
           parent_id: string;
           printed_name: string;
+          response?: string | null;
           section_id: number;
           signature: string;
           signed_at?: string;
@@ -1296,6 +1298,7 @@ export type Database = {
           id?: string;
           parent_id?: string;
           printed_name?: string;
+          response?: string | null;
           section_id?: number;
           signature?: string;
           signed_at?: string;

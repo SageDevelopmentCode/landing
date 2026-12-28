@@ -18,6 +18,7 @@ import {
 } from '@/app/lib/zoho'
 import { resolveFridayEmailEvent } from '@/shared/marketing/friday-page-event'
 import { createAdminClient } from '@/app/lib/supabase-server'
+import { loadSupplyFeeSummary } from '@/app/lib/supply-fee-notification'
 
 export async function POST(request: NextRequest) {
   try {
@@ -420,11 +421,13 @@ export async function POST(request: NextRequest) {
         if (student) childName = student.child_legal_name ?? childName
       }
 
+      const { childNames, bundle } = await loadSupplyFeeSummary(supabase, meta, { id: studentId, name: childName })
+
       const result = await buildSupplyFeeConfirmationEmail({
         g1FullName,
-        childName,
+        childName: childNames,
         amountDollars,
-        // no bundleType — standalone supply fee payment
+        bundle,
       })
       subject = result.subject
       content = result.content

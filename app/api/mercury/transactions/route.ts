@@ -1,8 +1,16 @@
 import { NextResponse } from 'next/server'
+import { assertSuperAdmin } from '@/app/lib/assertSuperAdmin'
 
 export async function GET() {
+  const auth = await assertSuperAdmin()
+  if (!auth.ok) {
+    return NextResponse.json(
+      { error: auth.error },
+      { status: auth.error === 'Not authenticated' ? 401 : 403 },
+    )
+  }
+
   const token = process.env.MERCURY_API_TOKEN?.trim()
-  console.log('[Mercury] token repr:', JSON.stringify(token))
   if (!token) {
     return NextResponse.json({ error: 'MERCURY_API_TOKEN not configured' }, { status: 500 })
   }
@@ -10,7 +18,6 @@ export async function GET() {
   const headers = new Headers()
   headers.set('Authorization', `Bearer ${token}`)
   headers.set('Content-Type', 'application/json')
-  console.log('[Mercury] auth header:', headers.get('Authorization')?.slice(0, 30))
 
   try {
     const accountsRes = await fetch('https://api.mercury.com/api/v1/accounts', {
@@ -18,9 +25,8 @@ export async function GET() {
       cache: 'no-store',
     })
     if (!accountsRes.ok) {
-      const errBody = await accountsRes.text()
-      console.error('[Mercury] 401 body:', errBody)   // TODO: remove after debugging
-      return NextResponse.json({ error: `Mercury accounts API error: ${accountsRes.status}`, detail: errBody }, { status: accountsRes.status })
+      console.error(`[Mercury] accounts fetch failed: ${accountsRes.status}`)
+      return NextResponse.json({ error: `Mercury accounts API error: ${accountsRes.status}` }, { status: 502 })
     }
     const accountsData = await accountsRes.json()
     const accounts: Array<{ id: string; name: string; accountNumber: string }> =
@@ -35,8 +41,7 @@ export async function GET() {
           { headers: txHeaders, cache: 'no-store' }
         )
         if (!res.ok) {
-          const body = await res.text()
-          console.error(`[Mercury] tx fetch ${account.id} ${res.status}:`, body)
+          console.error(`[Mercury] tx fetch ${account.id} failed: ${res.status}`)
           return []
         }
         const data = await res.json()

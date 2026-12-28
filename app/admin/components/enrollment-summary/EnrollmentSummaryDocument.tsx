@@ -11,7 +11,6 @@ import {
   type ApplicationSummaryFields,
 } from "@/app/lib/application-display";
 import {
-  ENROLLMENT_CHECKLIST_ITEMS,
   getChecklistCompletionStatus,
 } from "@/app/lib/enrollment-checklist";
 import {
@@ -302,7 +301,8 @@ export function EnrollmentSummaryDocument({
         </SectionBlock>
 
         <div className="mt-4 flex flex-col gap-4">
-          {ENROLLMENT_CHECKLIST_ITEMS.map((item) => (
+          {/* Optional policies are printed only once signed. */}
+          {checklist.items.filter((item) => item.counted || item.complete).map((item) => (
             <section
               key={item.id}
               className="summary-section summary-item-detail border-t border-gray-200 pt-3"

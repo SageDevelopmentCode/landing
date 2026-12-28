@@ -10,6 +10,7 @@ import {
 } from "@/shared/billing/school-year";
 import { PROGRAM_LABELS as SHARED_PROGRAM_LABELS } from "./application-programs";
 import { createServerSupabaseClient } from "./supabase-server";
+import type { SupplyFeeBundle } from "./supply-fee-breakdown";
 import { HOLIDAYS } from "./academic-calendar-data";
 import type { FridayEmailEvent } from "@/shared/marketing/friday-page-event";
 
@@ -931,6 +932,31 @@ export async function buildHomeschoolDropInConfirmationEmail(opts: {
   return { subject, content };
 }
 
+/** The "Required steps" list in the approval and reminder emails. */
+function requiredStepsHtml(opts: {
+  /** Include the policies only new families have to sign. */
+  newPolicies: boolean;
+  feeNote?: string;
+}): string {
+  const steps: [title: string, action: string, newPolicy?: true][] = [
+    ["Program Description, Parent Responsibilities, and Key Policies", "review and sign"],
+    ["Community Agreement for Families and Staff", "review and sign"],
+    ["Anti-Bullying and Behavior Escalation Policy", "review and sign", true],
+    ["Zero Tolerance Behavior Acknowledgment", "read with your child and sign", true],
+    ["Emergency Contact, Health, and Immunization Form", "complete and sign"],
+    ["Submit Proof of Immunizations", "upload your child's current immunization records"],
+    ["Photo Release Form", "review and sign"],
+    ["Risky Play Acknowledgment", "review and sign", true],
+    ["Assumption of Risk and Liability Release", "review and sign"],
+    ["Health Information Form", "complete and sign"],
+    ["Pay Registration Fee", opts.feeNote ?? "submit to secure your child's spot"],
+  ];
+  const items = steps
+    .filter(([, , newPolicy]) => !newPolicy || opts.newPolicies)
+    .map(([title, action]) => `    <li style="margin-bottom: 8px;"><strong>${title}</strong> — ${action}</li>`);
+  return `  <ol style="padding-left: 20px;">\n${items.join("\n")}\n  </ol>`;
+}
+
 /**
  * Build HTML approval email for an approved application
  */
@@ -968,16 +994,7 @@ export async function buildApprovalEmail(opts: {
   <p style="margin-bottom: 4px;"><a href="https://www.sagefield.co/parent/dashboard" style="color: #5a7a5a; font-weight: bold;">https://www.sagefield.co/parent/dashboard</a></p>
 
   <p style="margin-top: 24px;"><strong>Required steps:</strong></p>
-  <ol style="padding-left: 20px;">
-    <li style="margin-bottom: 8px;"><strong>Program Description, Parent Responsibilities, and Key Policies</strong> — review and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Community Agreement for Families and Staff</strong> — review and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Emergency Contact, Health, and Immunization Form</strong> — complete and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Submit Proof of Immunizations</strong> — upload your child's current immunization records</li>
-    <li style="margin-bottom: 8px;"><strong>Photo Release Form</strong> — review and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Assumption of Risk and Liability Release</strong> — review and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Health Information Form</strong> — complete and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Pay Registration Fee</strong> — submit to secure your child's spot</li>
-  </ol>
+${requiredStepsHtml({ newPolicies: true })}
 
   <p style="margin-top: 24px;"><strong>Optional steps (if applicable):</strong></p>
   <ul style="padding-left: 20px;">
@@ -1003,6 +1020,8 @@ export async function buildEnrollmentReminderEmail(opts: {
   g1FullName: string;
   childLegalName: string;
   program: string | null;
+  /** List the policies this family still has to sign. */
+  newPolicies: boolean;
 }): Promise<{ subject: string; content: string }> {
   function formatProgram(program: string | null): string | null {
     if (!program) return null;
@@ -1032,16 +1051,7 @@ export async function buildEnrollmentReminderEmail(opts: {
   </p>
 
   <p style="margin-top: 24px;"><strong>Required steps:</strong></p>
-  <ol style="padding-left: 20px;">
-    <li style="margin-bottom: 8px;"><strong>Program Description, Parent Responsibilities, and Key Policies</strong> — review and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Community Agreement for Families and Staff</strong> — review and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Emergency Contact, Health, and Immunization Form</strong> — complete and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Submit Proof of Immunizations</strong> — upload your child's current immunization records</li>
-    <li style="margin-bottom: 8px;"><strong>Photo Release Form</strong> — review and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Assumption of Risk and Liability Release</strong> — review and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Health Information Form</strong> — complete and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Pay Registration Fee</strong> — submit to secure your child's spot</li>
-  </ol>
+${requiredStepsHtml({ newPolicies: opts.newPolicies })}
 
   <p style="margin-top: 24px;"><strong>Optional steps (if applicable):</strong></p>
   <ul style="padding-left: 20px;">
@@ -1066,6 +1076,8 @@ export async function buildEnrollmentReminderEmail(opts: {
 export async function buildEnrollmentChecklistDeadlineReminderEmail(opts: {
   g1FullName: string;
   childLegalName: string;
+  /** List the policies this family still has to sign. */
+  newPolicies: boolean;
 }): Promise<{ subject: string; content: string }> {
   const subject = `Please complete ${opts.childLegalName}'s enrollment checklist before August 17`;
   const content = `
@@ -1091,16 +1103,7 @@ export async function buildEnrollmentChecklistDeadlineReminderEmail(opts: {
   </p>
 
   <p style="margin-top: 24px;"><strong>Required steps:</strong></p>
-  <ol style="padding-left: 20px;">
-    <li style="margin-bottom: 8px;"><strong>Program Description, Parent Responsibilities, and Key Policies</strong> — review and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Community Agreement for Families and Staff</strong> — review and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Emergency Contact, Health, and Immunization Form</strong> — complete and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Submit Proof of Immunizations</strong> — upload your child's current immunization records</li>
-    <li style="margin-bottom: 8px;"><strong>Photo Release Form</strong> — review and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Assumption of Risk and Liability Release</strong> — review and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Health Information Form</strong> — complete and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Pay Registration Fee</strong> — submit if not yet paid</li>
-  </ol>
+${requiredStepsHtml({ newPolicies: opts.newPolicies, feeNote: "submit if not yet paid" })}
 
   <p style="margin-top: 24px;"><strong>Optional steps (if applicable):</strong></p>
   <ul style="padding-left: 20px;">
@@ -2843,39 +2846,56 @@ export async function buildSupplyFeeConfirmationEmail(opts: {
   g1FullName: string;
   childName: string;
   amountDollars: string;
-  bundleType?: string;
-  studentBreakdown?: Array<{
-    name: string;
-    supplyFee: number;
-    bundleAmount: number;
-  }>;
+  bundle?: SupplyFeeBundle | null;
 }): Promise<{ subject: string; content: string }> {
-  const hasBundle =
-    !!opts.bundleType &&
-    !!opts.studentBreakdown &&
-    opts.studentBreakdown.length > 0;
-  const subject = hasBundle
-    ? "Annual Supply Fee + August Tuition Received — You're All Set!"
-    : "Annual Supply Fee Received — You're All Set!";
+  const bundle = opts.bundle;
+  const hasTuition = !!bundle?.tuition;
+  const hasHomeschool = !!bundle?.homeschool;
+  const received = ["Annual Supply Fee"];
+  if (hasTuition) received.push("August Tuition");
+  if (hasHomeschool) received.push("Homeschool Drop-In");
+  const subject = `${received.join(" + ")} Received — You're All Set!`;
 
-  const breakdownRows = hasBundle
-    ? opts
-        .studentBreakdown!.map((s) => {
-          const total = ((s.supplyFee + s.bundleAmount) / 100).toFixed(2);
-          const supplyFmtd = (s.supplyFee / 100).toFixed(2);
-          const bundleFmtd = (s.bundleAmount / 100).toFixed(2);
-          return `
+  const homeschoolName = `Homeschool Drop-In${bundle?.homeschoolMonths ? ` (${bundle.homeschoolMonths})` : ""}`;
+  const paidFor =
+    hasTuition && hasHomeschool
+      ? `Annual Supply Fee, August 2026 Tuition and ${homeschoolName}`
+      : `Annual Supply Fee and ${hasHomeschool ? homeschoolName : "August 2026 Tuition"}`;
+  const recorded =
+    hasTuition && hasHomeschool
+      ? "August tuition and homeschool drop-in have"
+      : `${hasHomeschool ? "homeschool drop-in" : "August tuition"} has`;
+
+  const cell = (value: string, bold = false) =>
+    `<td style="padding: 8px 12px; border-bottom: 1px solid #e8e4e0;${bold ? " font-weight: bold;" : ""}">${value}</td>`;
+  const heading = (value: string) =>
+    `<th style="padding: 8px 12px; text-align: left; border-bottom: 2px solid #d4cfc9;">${value}</th>`;
+  const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+  const headings = [
+    "Student",
+    "Supply Fee",
+    ...(hasTuition ? ["Aug Tuition"] : []),
+    ...(hasHomeschool ? ["Homeschool Drop-In"] : []),
+    "Total",
+  ]
+    .map(heading)
+    .join("\n        ");
+  const breakdownRows = (bundle?.students ?? [])
+    .map(
+      (s) => `
     <tr>
-      <td style="padding: 8px 12px; border-bottom: 1px solid #e8e4e0;">${s.name}</td>
-      <td style="padding: 8px 12px; border-bottom: 1px solid #e8e4e0;">$${supplyFmtd}</td>
-      <td style="padding: 8px 12px; border-bottom: 1px solid #e8e4e0;">$${bundleFmtd}</td>
-      <td style="padding: 8px 12px; border-bottom: 1px solid #e8e4e0; font-weight: bold;">$${total}</td>
-    </tr>`;
-        })
-        .join("")
-    : "";
+      ${[
+        cell(s.name),
+        cell(dollars(s.supplyFee)),
+        ...(hasTuition ? [cell(dollars(s.tuition))] : []),
+        ...(hasHomeschool ? [cell(dollars(s.homeschool))] : []),
+        cell(dollars(s.supplyFee + s.tuition + s.homeschool), true),
+      ].join("\n      ")}
+    </tr>`,
+    )
+    .join("");
 
-  const content = hasBundle
+  const content = bundle
     ? `
 <!DOCTYPE html>
 <html>
@@ -2883,22 +2903,19 @@ export async function buildSupplyFeeConfirmationEmail(opts: {
 <body style="font-family: Georgia, serif; color: #2c2c2c; max-width: 600px; margin: 0 auto; padding: 32px 24px; line-height: 1.7;">
   <p style="margin-bottom: 24px;">Dear ${opts.g1FullName},</p>
 
-  <p>We are pleased to confirm that your payment of <strong>$${opts.amountDollars}</strong> for the <strong>Annual Supply Fee and August 2026 Tuition</strong> for <strong>${opts.childName}</strong> has been received. You are all set for the 2026–27 school year!</p>
+  <p>We are pleased to confirm that your payment of <strong>$${opts.amountDollars}</strong> for the <strong>${paidFor}</strong> for <strong>${opts.childName}</strong> has been received. You are all set for the 2026–27 school year!</p>
 
   <table style="width: 100%; border-collapse: collapse; margin: 24px 0; font-size: 14px;">
     <thead>
       <tr style="background-color: #f7f4f0;">
-        <th style="padding: 8px 12px; text-align: left; border-bottom: 2px solid #d4cfc9;">Student</th>
-        <th style="padding: 8px 12px; text-align: left; border-bottom: 2px solid #d4cfc9;">Supply Fee</th>
-        <th style="padding: 8px 12px; text-align: left; border-bottom: 2px solid #d4cfc9;">Aug Tuition</th>
-        <th style="padding: 8px 12px; text-align: left; border-bottom: 2px solid #d4cfc9;">Total</th>
+        ${headings}
       </tr>
     </thead>
     <tbody>${breakdownRows}
     </tbody>
   </table>
 
-  <p>Your August tuition has been recorded and your supply fee covers all materials for the year. You can view your payment history anytime in your billing portal:</p>
+  <p>Your ${recorded} been recorded and your supply fee covers all materials for the year. You can view your payment history anytime in your billing portal:</p>
 
   <p style="margin: 24px 0;">
     <a href="https://sagefield.co/parent/billing" style="display: inline-block; background-color: #4a7c59; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-size: 15px; font-weight: bold;">Go to Billing Portal</a>
