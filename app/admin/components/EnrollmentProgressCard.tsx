@@ -14,13 +14,15 @@ import {
   Upload,
   PenLine,
   ClipboardList,
+  HeartHandshake,
+  Hand,
+  TreePine,
 } from 'lucide-react'
+import { countSignedSections } from '@/app/types/enrollment-signatures'
 import type { StudentSignatureMap, SignatureMap } from '@/app/types/enrollment-signatures'
 import {
-  ENROLLMENT_CHECKLIST_ITEMS,
-  ENROLLMENT_CHECKLIST_TOTAL_COUNT,
   computeIsEnrollmentComplete,
-  isChecklistItemComplete,
+  getChecklistCompletionStatus,
 } from '@/app/lib/enrollment-checklist'
 import { useState } from 'react'
 import { PillTabs } from '@/app/parent/_garden/tabs'
@@ -55,10 +57,10 @@ const CHECKLIST_ICONS: Record<number, { icon: React.ReactNode; tint: Tint }> = {
   8: { icon: <UserPlus className="h-4 w-4" />, tint: 'lav' },
   9: { icon: <CreditCard className="h-4 w-4" />, tint: 'mint' },
   10: { icon: <ClipboardList className="h-4 w-4" />, tint: 'sky' },
+  11: { icon: <HeartHandshake className="h-4 w-4" />, tint: 'mint' },
+  12: { icon: <Hand className="h-4 w-4" />, tint: 'coral' },
+  13: { icon: <TreePine className="h-4 w-4" />, tint: 'mint' },
 }
-
-const checklistItems = ENROLLMENT_CHECKLIST_ITEMS
-const totalCount = ENROLLMENT_CHECKLIST_TOTAL_COUNT
 
 function Badge({ tint, icon, children }: { tint: Tint | 'none'; icon?: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -86,15 +88,12 @@ function StudentChecklist({
   studentId: string
   onItemClick?: (itemId: number, studentId: string) => void
 }) {
-  const completedCount = checklistItems.filter((item) =>
-    isChecklistItemComplete(item, signatureMap, immunizationFileCount, registrationFeePaid)
-  ).length
-
-  const isEnrollmentComplete = computeIsEnrollmentComplete(
-    signatureMap,
-    immunizationFileCount,
-    registrationFeePaid
-  )
+  const {
+    items: checklistItems,
+    completedCount,
+    totalCount,
+    isEnrollmentComplete,
+  } = getChecklistCompletionStatus(signatureMap, immunizationFileCount, registrationFeePaid)
 
   const progressPercent = Math.round((completedCount / totalCount) * 100)
 
@@ -147,19 +146,12 @@ function StudentChecklist({
         {checklistItems.map((item) => {
           const isImmunization = item.id === 5
           const isRegistrationFee = item.id === 9
-          const isComplete = isChecklistItemComplete(
-            item,
-            signatureMap,
-            immunizationFileCount,
-            registrationFeePaid
-          )
+          const isComplete = item.complete
           const iconMeta = CHECKLIST_ICONS[item.id]
 
           const signedCount =
             item.contractId && item.contractSections
-              ? Object.keys(signatureMap).filter((k) =>
-                  k.startsWith(`${item.contractId}-`)
-                ).length
+              ? countSignedSections(signatureMap, item.contractId, item.contractSections)
               : 0
 
           const isInProgress =

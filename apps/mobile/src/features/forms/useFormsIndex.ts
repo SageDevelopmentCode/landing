@@ -16,6 +16,15 @@ import type { Ionicons } from "@expo/vector-icons";
 import type { GardenTint } from "@/components/garden";
 import { useFocusEffect } from "@react-navigation/native";
 import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ANTI_BULLYING_ID,
+  CURRENT_AGREEMENT_ID,
+  CURRENT_AGREEMENT_SECTIONS,
+  ORIGINAL_AGREEMENT_ID,
+  ORIGINAL_AGREEMENT_SECTIONS,
+  RISKY_PLAY_ID,
+  ZERO_TOLERANCE_ID,
+} from "./content/contract";
 import { isRealStorageFile, type Result } from "./formsUtils";
 
 const TAG = "parent-forms-fetch";
@@ -126,17 +135,38 @@ async function fetchDocRows(userId: string, studentId: string): Promise<DocRow[]
     });
   }
 
-  // Contract 2 — 4 sections required
-  if (isContractComplete(sigMap, 2, 4)) {
+  // Community Agreement — whichever version was fully signed, newest first
+  // (same rule as communityAgreementFor in the web app's enrollment-signatures.ts).
+  const agreementId = isContractComplete(sigMap, CURRENT_AGREEMENT_ID, CURRENT_AGREEMENT_SECTIONS)
+    ? CURRENT_AGREEMENT_ID
+    : isContractComplete(sigMap, ORIGINAL_AGREEMENT_ID, ORIGINAL_AGREEMENT_SECTIONS)
+      ? ORIGINAL_AGREEMENT_ID
+      : null;
+  if (agreementId !== null) {
     rows.push({
-      key: "contract-2",
+      key: "community-agreement",
       label: "Community Agreement for Families and Staff",
       pathname: "/(tabs)/forms/contract",
-      params: { ...base, contractId: "2" },
+      params: { ...base, contractId: String(agreementId) },
       icon: "people-outline",
       tint: "lav",
     });
   }
+
+  // Policies signed once at the end (section 1)
+  const pushPolicy = (contractId: number, label: string, icon: DocRow["icon"], tint: GardenTint) => {
+    if (!sigMap[`${contractId}-1`]) return;
+    rows.push({
+      key: `policy-${contractId}`,
+      label,
+      pathname: "/(tabs)/forms/contract",
+      params: { ...base, contractId: String(contractId) },
+      icon,
+      tint,
+    });
+  };
+  pushPolicy(ANTI_BULLYING_ID, "Anti-Bullying and Behavior Escalation Policy", "heart-circle-outline", "mint");
+  pushPolicy(ZERO_TOLERANCE_ID, "Zero Tolerance Behavior Acknowledgment", "hand-left-outline", "coral");
 
   // Health Form — healthInfo row exists OR any sig with contract 3
   const hasSig3 = Object.keys(sigMap).some((k) => k.startsWith("3-"));
@@ -174,6 +204,8 @@ async function fetchDocRows(userId: string, studentId: string): Promise<DocRow[]
       tint: "butter",
     });
   }
+
+  pushPolicy(RISKY_PLAY_ID, "Risky Play Acknowledgment", "leaf-outline", "mint");
 
   // Assumption of Risk — must have sig "6-1" specifically
   if (sigMap["6-1"]) {

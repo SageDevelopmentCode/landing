@@ -993,6 +993,7 @@ export function ApplicationDetailSidebar({
     setReminderSending(true)
     setReminderError(null)
     const result = await sendEnrollmentReminderEmail({
+      applicationId: application.id,
       g1FullName: application.g1_full_name ?? '',
       childLegalName: application.child_legal_name ?? '',
       program: application.program,
@@ -1056,6 +1057,7 @@ export function ApplicationDetailSidebar({
     setChecklistDeadlineReminderSending(true)
     setChecklistDeadlineReminderError(null)
     const result = await sendEnrollmentChecklistDeadlineReminderEmail({
+      applicationId: application.id,
       g1FullName: application.g1_full_name ?? '',
       childLegalName: application.child_legal_name ?? '',
       email: application.g1_email,

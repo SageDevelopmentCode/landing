@@ -932,6 +932,31 @@ export async function buildHomeschoolDropInConfirmationEmail(opts: {
   return { subject, content };
 }
 
+/** The "Required steps" list in the approval and reminder emails. */
+function requiredStepsHtml(opts: {
+  /** Include the policies only new families have to sign. */
+  newPolicies: boolean;
+  feeNote?: string;
+}): string {
+  const steps: [title: string, action: string, newPolicy?: true][] = [
+    ["Program Description, Parent Responsibilities, and Key Policies", "review and sign"],
+    ["Community Agreement for Families and Staff", "review and sign"],
+    ["Anti-Bullying and Behavior Escalation Policy", "review and sign", true],
+    ["Zero Tolerance Behavior Acknowledgment", "read with your child and sign", true],
+    ["Emergency Contact, Health, and Immunization Form", "complete and sign"],
+    ["Submit Proof of Immunizations", "upload your child's current immunization records"],
+    ["Photo Release Form", "review and sign"],
+    ["Risky Play Acknowledgment", "review and sign", true],
+    ["Assumption of Risk and Liability Release", "review and sign"],
+    ["Health Information Form", "complete and sign"],
+    ["Pay Registration Fee", opts.feeNote ?? "submit to secure your child's spot"],
+  ];
+  const items = steps
+    .filter(([, , newPolicy]) => !newPolicy || opts.newPolicies)
+    .map(([title, action]) => `    <li style="margin-bottom: 8px;"><strong>${title}</strong> — ${action}</li>`);
+  return `  <ol style="padding-left: 20px;">\n${items.join("\n")}\n  </ol>`;
+}
+
 /**
  * Build HTML approval email for an approved application
  */
@@ -969,16 +994,7 @@ export async function buildApprovalEmail(opts: {
   <p style="margin-bottom: 4px;"><a href="https://www.sagefield.co/parent/dashboard" style="color: #5a7a5a; font-weight: bold;">https://www.sagefield.co/parent/dashboard</a></p>
 
   <p style="margin-top: 24px;"><strong>Required steps:</strong></p>
-  <ol style="padding-left: 20px;">
-    <li style="margin-bottom: 8px;"><strong>Program Description, Parent Responsibilities, and Key Policies</strong> — review and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Community Agreement for Families and Staff</strong> — review and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Emergency Contact, Health, and Immunization Form</strong> — complete and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Submit Proof of Immunizations</strong> — upload your child's current immunization records</li>
-    <li style="margin-bottom: 8px;"><strong>Photo Release Form</strong> — review and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Assumption of Risk and Liability Release</strong> — review and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Health Information Form</strong> — complete and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Pay Registration Fee</strong> — submit to secure your child's spot</li>
-  </ol>
+${requiredStepsHtml({ newPolicies: true })}
 
   <p style="margin-top: 24px;"><strong>Optional steps (if applicable):</strong></p>
   <ul style="padding-left: 20px;">
@@ -1004,6 +1020,8 @@ export async function buildEnrollmentReminderEmail(opts: {
   g1FullName: string;
   childLegalName: string;
   program: string | null;
+  /** List the policies this family still has to sign. */
+  newPolicies: boolean;
 }): Promise<{ subject: string; content: string }> {
   function formatProgram(program: string | null): string | null {
     if (!program) return null;
@@ -1033,16 +1051,7 @@ export async function buildEnrollmentReminderEmail(opts: {
   </p>
 
   <p style="margin-top: 24px;"><strong>Required steps:</strong></p>
-  <ol style="padding-left: 20px;">
-    <li style="margin-bottom: 8px;"><strong>Program Description, Parent Responsibilities, and Key Policies</strong> — review and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Community Agreement for Families and Staff</strong> — review and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Emergency Contact, Health, and Immunization Form</strong> — complete and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Submit Proof of Immunizations</strong> — upload your child's current immunization records</li>
-    <li style="margin-bottom: 8px;"><strong>Photo Release Form</strong> — review and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Assumption of Risk and Liability Release</strong> — review and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Health Information Form</strong> — complete and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Pay Registration Fee</strong> — submit to secure your child's spot</li>
-  </ol>
+${requiredStepsHtml({ newPolicies: opts.newPolicies })}
 
   <p style="margin-top: 24px;"><strong>Optional steps (if applicable):</strong></p>
   <ul style="padding-left: 20px;">
@@ -1067,6 +1076,8 @@ export async function buildEnrollmentReminderEmail(opts: {
 export async function buildEnrollmentChecklistDeadlineReminderEmail(opts: {
   g1FullName: string;
   childLegalName: string;
+  /** List the policies this family still has to sign. */
+  newPolicies: boolean;
 }): Promise<{ subject: string; content: string }> {
   const subject = `Please complete ${opts.childLegalName}'s enrollment checklist before August 17`;
   const content = `
@@ -1092,16 +1103,7 @@ export async function buildEnrollmentChecklistDeadlineReminderEmail(opts: {
   </p>
 
   <p style="margin-top: 24px;"><strong>Required steps:</strong></p>
-  <ol style="padding-left: 20px;">
-    <li style="margin-bottom: 8px;"><strong>Program Description, Parent Responsibilities, and Key Policies</strong> — review and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Community Agreement for Families and Staff</strong> — review and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Emergency Contact, Health, and Immunization Form</strong> — complete and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Submit Proof of Immunizations</strong> — upload your child's current immunization records</li>
-    <li style="margin-bottom: 8px;"><strong>Photo Release Form</strong> — review and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Assumption of Risk and Liability Release</strong> — review and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Health Information Form</strong> — complete and sign</li>
-    <li style="margin-bottom: 8px;"><strong>Pay Registration Fee</strong> — submit if not yet paid</li>
-  </ol>
+${requiredStepsHtml({ newPolicies: opts.newPolicies, feeNote: "submit if not yet paid" })}
 
   <p style="margin-top: 24px;"><strong>Optional steps (if applicable):</strong></p>
   <ul style="padding-left: 20px;">

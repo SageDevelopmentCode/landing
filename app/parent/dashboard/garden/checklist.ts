@@ -3,8 +3,6 @@ import type { SignatureMap } from "@/app/types/enrollment-signatures";
 import {
   CONTRACT_1_ID,
   CONTRACT_1_TOTAL_SECTIONS,
-  CONTRACT_2_ID,
-  CONTRACT_2_TOTAL_SECTIONS,
   CONTRACT_3_ID,
   CONTRACT_3_TOTAL_SECTIONS,
   CONTRACT_4_ID,
@@ -17,7 +15,19 @@ import {
   CONTRACT_7_TOTAL_SECTIONS,
   CONTRACT_8_ID,
   CONTRACT_8_TOTAL_SECTIONS,
+  CONTRACT_9_ID,
+  CONTRACT_9_TOTAL_SECTIONS,
+  CONTRACT_10_ID,
+  CONTRACT_10_TOTAL_SECTIONS,
+  CONTRACT_11_ID,
+  CONTRACT_11_TOTAL_SECTIONS,
+  CONTRACT_12_ID,
+  CONTRACT_12_TOTAL_SECTIONS,
+  contractVersionFor,
+  countSignedSections,
   isContractComplete,
+  isOptionalNewPolicy,
+  isStepRequired,
 } from "@/app/types/enrollment-signatures";
 import type { HomeTint } from "@/app/parent/_garden/ui";
 
@@ -42,7 +52,10 @@ export type ChecklistItem = {
   contractSections?: number;
 };
 
-/** The 10 enrollment steps, in the order parents see them. Titles are the real copy. */
+/**
+ * Every enrollment step, in the order parents see them. Titles are the real copy.
+ * Use `stepsFor` / `optionalPoliciesFor` to get the ones that apply to a child.
+ */
 export const CHECKLIST_ITEMS: ChecklistItem[] = [
   {
     id: 1,
@@ -63,8 +76,30 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
     tint: "lav",
     required: true,
     kind: "contract",
-    contractId: CONTRACT_2_ID,
-    contractSections: CONTRACT_2_TOTAL_SECTIONS,
+    contractId: CONTRACT_9_ID,
+    contractSections: CONTRACT_9_TOTAL_SECTIONS,
+  },
+  {
+    id: 11,
+    title: "Anti-Bullying and Behavior Escalation Policy",
+    subtitle: "Review and sign the anti-bullying policy",
+    emoji: "🕊️",
+    tint: "mint",
+    required: true,
+    kind: "contract",
+    contractId: CONTRACT_10_ID,
+    contractSections: CONTRACT_10_TOTAL_SECTIONS,
+  },
+  {
+    id: 12,
+    title: "Zero Tolerance Behavior Acknowledgment",
+    subtitle: "Read with your child, then sign",
+    emoji: "✋",
+    tint: "coral",
+    required: true,
+    kind: "contract",
+    contractId: CONTRACT_11_ID,
+    contractSections: CONTRACT_11_TOTAL_SECTIONS,
   },
   {
     id: 3,
@@ -120,6 +155,17 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
     contractSections: CONTRACT_5_TOTAL_SECTIONS,
   },
   {
+    id: 13,
+    title: "Risky Play Acknowledgment",
+    subtitle: "Review and sign the risky play form",
+    emoji: "🌳",
+    tint: "mint",
+    required: true,
+    kind: "contract",
+    contractId: CONTRACT_12_ID,
+    contractSections: CONTRACT_12_TOTAL_SECTIONS,
+  },
+  {
     id: 7,
     title: "Assumption of Risk and Liability Release",
     subtitle: "Review and sign the liability release",
@@ -152,8 +198,6 @@ export const CHECKLIST_ITEMS: ChecklistItem[] = [
   },
 ];
 
-export const TOTAL_STEPS = CHECKLIST_ITEMS.length;
-
 export type ChecklistState = {
   signatures: SignatureMap;
   immunizationCount: number;
@@ -163,27 +207,46 @@ export type ChecklistState = {
 export function isItemDone(item: ChecklistItem, s: ChecklistState): boolean {
   if (item.kind === "immunization") return s.immunizationCount > 0;
   if (item.kind === "fee") return s.feePaid;
-  if (item.contractId && item.contractSections) return isContractComplete(s.signatures, item.contractId, item.contractSections);
+  if (item.contractId && item.contractSections) {
+    const version = contractVersionFor(s.signatures, item.contractId, item.contractSections);
+    return isContractComplete(s.signatures, version.contractId, version.totalSections);
+  }
   return false;
 }
 
 export function signedSectionCount(item: ChecklistItem, signatures: SignatureMap): number {
-  if (!item.contractId) return 0;
-  return Object.keys(signatures).filter((k) => k.startsWith(`${item.contractId}-`)).length;
+  if (!item.contractId || !item.contractSections) return 0;
+  const version = contractVersionFor(signatures, item.contractId, item.contractSections);
+  return countSignedSections(signatures, version.contractId, version.totalSections);
+}
+
+/** The steps that count toward this child's enrollment. */
+export function stepsFor(s: ChecklistState): ChecklistItem[] {
+  return CHECKLIST_ITEMS.filter((i) => !isOptionalNewPolicy(i.contractId, s.signatures));
+}
+
+/** 2026-2027 policies an existing family can read and sign if they like. Never counted. */
+export function optionalPoliciesFor(s: ChecklistState): ChecklistItem[] {
+  return CHECKLIST_ITEMS.filter((i) => isOptionalNewPolicy(i.contractId, s.signatures));
+}
+
+/** Required steps this child still needs, in list order (same rule the server checks before enrolling). */
+export function remainingRequired(s: ChecklistState): ChecklistItem[] {
+  return CHECKLIST_ITEMS.filter((i) => isStepRequired(i, s.signatures) && !isItemDone(i, s));
 }
 
 export function completedCount(s: ChecklistState): number {
-  return CHECKLIST_ITEMS.filter((i) => isItemDone(i, s)).length;
+  return stepsFor(s).filter((i) => isItemDone(i, s)).length;
 }
 
-/** Every required row done (same rule the server checks before enrolling). */
+/** Every required row done. */
 export function requiredComplete(s: ChecklistState): boolean {
-  return CHECKLIST_ITEMS.filter((i) => i.required).every((i) => isItemDone(i, s));
+  return remainingRequired(s).length === 0;
 }
 
 /** First required row that still needs the parent, in list order. */
 export function nextRequiredItem(s: ChecklistState): ChecklistItem | null {
-  return CHECKLIST_ITEMS.find((i) => i.required && !isItemDone(i, s)) ?? null;
+  return remainingRequired(s)[0] ?? null;
 }
 
 export function childNameOf(app: Pick<Application, "preferred_name" | "child_legal_name">): string {

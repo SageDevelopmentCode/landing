@@ -4,13 +4,14 @@ import Link from "next/link";
 import { motion, useReducedMotion } from "framer-motion";
 import { Arrow, CheckIcon, KidAvatar, TINT_BG, TINT_FG, btnCoralSm, btnGhostSm, btnInkSm, cardBase } from "@/app/parent/_garden/ui";
 import {
-  CHECKLIST_ITEMS,
-  TOTAL_STEPS,
   completedCount,
   isItemDone,
   nextRequiredItem,
+  optionalPoliciesFor,
+  remainingRequired,
   requiredComplete,
   signedSectionCount,
+  stepsFor,
   type Application,
   type ChecklistItem,
   type ChecklistState,
@@ -36,8 +37,9 @@ export function EnrollmentHero({
   const reduce = useReducedMotion();
   const done = completedCount(state);
   const complete = requiredComplete(state);
-  const remaining = TOTAL_STEPS - done;
-  const pct = Math.round((done / TOTAL_STEPS) * 100);
+  const total = stepsFor(state).length;
+  const remaining = total - done;
+  const pct = Math.round((done / total) * 100);
 
   return (
     <div className={`${cardBase} px-5 py-5 sm:px-7 sm:py-6`}>
@@ -60,7 +62,7 @@ export function EnrollmentHero({
       <div className="mt-5">
         <div className="mb-2 flex items-baseline justify-between gap-3">
           <p className="text-sm font-extrabold">
-            {done} of {TOTAL_STEPS} steps completed
+            {done} of {total} steps completed
           </p>
           <p className={`text-xs font-extrabold ${complete ? "text-[var(--sf-sage-deep)]" : "text-[var(--sf-soft)]"}`}>
             {complete ? "All steps complete — enrollment is finalized!" : `${remaining} step${remaining !== 1 ? "s" : ""} remaining`}
@@ -70,9 +72,9 @@ export function EnrollmentHero({
           className="relative h-3 overflow-hidden rounded-full bg-[var(--sf-ink)]/[0.08]"
           role="progressbar"
           aria-valuemin={0}
-          aria-valuemax={TOTAL_STEPS}
+          aria-valuemax={total}
           aria-valuenow={done}
-          aria-valuetext={`${done} of ${TOTAL_STEPS} steps completed`}
+          aria-valuetext={`${done} of ${total} steps completed`}
         >
           <motion.span
             className="absolute inset-y-0 left-0 rounded-full bg-[var(--sf-sage)]"
@@ -91,7 +93,7 @@ export function EnrollmentHero({
 export function NextUpCard({ state, onOpen }: { state: ChecklistState; onOpen: (item: ChecklistItem) => void }) {
   const next = nextRequiredItem(state);
   if (!next) return null;
-  const requiredLeft = CHECKLIST_ITEMS.filter((i) => i.required && !isItemDone(i, state)).length;
+  const requiredLeft = remainingRequired(state).length;
   const cta = next.kind === "fee" ? "Pay now" : next.kind === "immunization" ? "Upload records" : signedSectionCount(next, state.signatures) > 0 ? "Keep signing" : "Start";
   return (
     <div className={`rounded-[28px] p-5 sm:p-6 ${TINT_BG[next.tint]}`}>
@@ -177,11 +179,41 @@ function StatusPill({ item, state }: { item: ChecklistItem; state: ChecklistStat
   return <span className={`${base} bg-[var(--sf-butter)] text-[#5c4400]`}>Sign</span>;
 }
 
-export function ChecklistRows({ state, onOpen }: { state: ChecklistState; onOpen: (item: ChecklistItem) => void }) {
+/** Policies added after an existing family enrolled. Theirs to read and sign, never a to-do. */
+export function NewPolicies({ state, onOpen }: { state: ChecklistState; onOpen: (item: ChecklistItem) => void }) {
+  const items = optionalPoliciesFor(state);
+  if (items.length === 0) return null;
+  return (
+    <section aria-labelledby="new-policies">
+      <h2 id="new-policies" className="sf-display mb-1 text-[1.6rem] leading-none sm:text-[1.9rem]">
+        New policies
+      </h2>
+      <p className="mb-4 mt-2 text-sm font-semibold text-[var(--sf-soft)]">
+        Read and sign if you&apos;d like. There&apos;s nothing you need to do.
+      </p>
+      <ChecklistRows state={state} onOpen={onOpen} items={items} label="New policies" optional />
+    </section>
+  );
+}
+
+export function ChecklistRows({
+  state,
+  onOpen,
+  items = stepsFor(state),
+  label = "Enrollment steps",
+  optional,
+}: {
+  state: ChecklistState;
+  onOpen: (item: ChecklistItem) => void;
+  items?: ChecklistItem[];
+  label?: string;
+  /** Marks every row as optional. */
+  optional?: boolean;
+}) {
   const reduce = useReducedMotion();
   return (
-    <ol className="flex flex-col gap-2.5" aria-label="Enrollment steps">
-      {CHECKLIST_ITEMS.map((item, i) => {
+    <ol className="flex flex-col gap-2.5" aria-label={label}>
+      {items.map((item, i) => {
         const done = isItemDone(item, state);
         return (
           <motion.li
@@ -210,7 +242,7 @@ export function ChecklistRows({ state, onOpen }: { state: ChecklistState; onOpen
                 <span className="block truncate text-[13px] font-semibold text-[var(--sf-soft)]">{item.subtitle}</span>
               </span>
               <span className="flex shrink-0 flex-col items-end gap-1 sm:flex-row sm:items-center sm:gap-2">
-                {!item.required ? (
+                {optional || !item.required ? (
                   <span className="inline-flex min-h-7 items-center rounded-full bg-[var(--sf-ink)]/[0.06] px-2.5 text-xs font-extrabold text-[var(--sf-soft)]">Optional</span>
                 ) : null}
                 <StatusPill item={item} state={state} />

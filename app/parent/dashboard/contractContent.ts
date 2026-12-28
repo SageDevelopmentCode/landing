@@ -1,10 +1,6 @@
-export interface ContractSection {
-  id: number;
-  title: string;
-  paragraphs: string[];
-  bullets?: string[];
-  afterBullets?: string[];
-}
+import type { AgreementSection } from "./communityAgreement2026";
+
+export type ContractSection = AgreementSection;
 
 export const CONTRACT_5_SECTIONS: ContractSection[] = [
   {
@@ -69,6 +65,10 @@ export const CONTRACT_5_SECTIONS: ContractSection[] = [
   },
 ];
 
+/**
+ * Community Agreement, original version. Kept word for word as the record of what earlier
+ * families signed. New families sign communityAgreement2026.ts (contract 9).
+ */
 export const CONTRACT_2_SECTIONS: ContractSection[] = [
   {
     id: 1,

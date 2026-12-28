@@ -5,7 +5,7 @@ import { Dancing_Script } from "next/font/google";
 import { saveEnrollmentSignature } from "@/app/actions/saveEnrollmentSignature";
 import type { EnrollmentSignature } from "@/app/types/enrollment-signatures";
 import { usePortalFeedback } from "./feedback";
-import { FieldError, inputCls } from "./fields";
+import { FieldError, TextArea, inputCls } from "./fields";
 import { CheckIcon, Spinner, btnGhostSm, btnSageSm } from "./ui";
 
 const dancingScript = Dancing_Script({ subsets: ["latin"], variable: "--font-dancing-script" });
@@ -23,6 +23,12 @@ export interface SignatureBlockProps {
   label?: string;
   /** Admin "view as parent": the block renders but writes show the Preview toast. */
   readOnlyPreview?: boolean;
+  /** Heading over the unsigned block. */
+  prompt?: string;
+  nameLabel?: string;
+  namePlaceholder?: string;
+  /** Must be answered before signing. Saved in the signature's `response`. */
+  question?: { label: string; hint?: string };
 }
 
 function formatSignedAt(iso: string | undefined) {
@@ -47,10 +53,16 @@ export default function SignatureBlock({
   readOnly,
   label,
   readOnlyPreview,
+  prompt = "Sign this section",
+  nameLabel = "Full name",
+  namePlaceholder = "Your full legal name",
+  question,
 }: SignatureBlockProps) {
   const { runSave } = usePortalFeedback(readOnlyPreview);
   const [printedName, setPrintedName] = useState(existingSig?.printed_name ?? parentName ?? "");
   const [signature, setSignature] = useState(existingSig?.signature ?? "");
+  const [answer, setAnswer] = useState(existingSig?.response ?? "");
+  const [answerError, setAnswerError] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -68,7 +80,7 @@ export default function SignatureBlock({
   }
 
   if (existingSig && !isEditing) {
-    return (
+    const card = (
       <div className={`${dancingScript.variable} mt-4 flex items-center justify-between gap-4 rounded-[20px] bg-[var(--sf-mint)]/80 px-4 py-3`}>
         <div className="flex min-w-0 items-center gap-3">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--sf-sage)] text-white" aria-hidden="true">
@@ -90,10 +102,25 @@ export default function SignatureBlock({
         ) : null}
       </div>
     );
+    if (!question) return card;
+    return (
+      <>
+        <div className="mt-4 rounded-[20px] bg-[var(--sf-sky)]/40 px-4 py-3">
+          <p className="text-sm font-extrabold text-[var(--sf-ink)]">{question.label}</p>
+          <p className="mt-0.5 whitespace-pre-wrap break-words text-[15px] font-semibold text-[var(--sf-soft)]">{existingSig.response || "—"}</p>
+        </div>
+        {card}
+      </>
+    );
   }
 
   const save = async () => {
     setError(null);
+    setAnswerError(null);
+    if (question && !answer.trim()) {
+      setAnswerError(question.hint ? `Please answer this before signing. ${question.hint}` : "Please answer this before signing.");
+      return;
+    }
     if (!printedName.trim()) {
       setError("Please enter your printed name.");
       return;
@@ -116,6 +143,7 @@ export default function SignatureBlock({
           sectionId,
           printedName: printedName.trim(),
           signature: signature.trim(),
+          ...(question ? { response: answer.trim() } : {}),
         });
         if (result.error || !result.data) {
           out.serverError = result.error ?? "Something went wrong. Please try again.";
@@ -139,13 +167,29 @@ export default function SignatureBlock({
   return (
     <div className={`${dancingScript.variable} mt-4 flex flex-col gap-3 rounded-[22px] bg-white px-4 py-4 ring-1 ring-[var(--sf-ink)]/10 sm:px-5`}>
       <p className="text-sm font-extrabold text-[var(--sf-ink)]">
-        Sign this section
+        {prompt}
         <span className="sf-hand ml-2 text-base font-normal text-[var(--sf-sage-deep)]">{signed ? "ready to save" : "type, then tap to sign"}</span>
       </p>
 
+      {question ? (
+        <TextArea
+          label={question.label}
+          value={answer}
+          onChange={(v) => {
+            setAnswer(v);
+            setAnswerError(null);
+          }}
+          hint={question.hint}
+          error={answerError}
+          required
+          rows={2}
+          maxLength={2000}
+        />
+      ) : null}
+
       <div>
         <label htmlFor={nameId} className="mb-1.5 block text-sm font-extrabold text-[var(--sf-ink)]">
-          Full name <span className="font-bold text-[var(--sf-soft)]/80">(print)</span>
+          {nameLabel} <span className="font-bold text-[var(--sf-soft)]/80">(print)</span>
         </label>
         <input
           id={nameId}
@@ -157,7 +201,7 @@ export default function SignatureBlock({
             // The signature is a copy of the printed name; changing the name un-signs.
             if (signature) setSignature("");
           }}
-          placeholder="Your full legal name"
+          placeholder={namePlaceholder}
           className={inputCls}
           aria-describedby={error ? errId : undefined}
         />
@@ -204,6 +248,8 @@ export default function SignatureBlock({
             onClick={() => {
               setIsEditing(false);
               setError(null);
+              setAnswerError(null);
+              setAnswer(existingSig?.response ?? "");
               setPrintedName(existingSig?.printed_name ?? parentName ?? "");
               setSignature(existingSig?.signature ?? "");
             }}

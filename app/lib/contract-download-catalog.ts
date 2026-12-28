@@ -42,6 +42,22 @@ export const CONTRACT_DOWNLOAD_CATALOG: ContractDownloadEntry[] = [
     enrollmentItemId: 2,
   },
   {
+    slug: "anti-bullying-policy",
+    title: "Anti-Bullying and Behavior Escalation Policy",
+    description: "How bullying is prevented, reported, and handled.",
+    category: "enrollment",
+    kind: "enrollment-item",
+    enrollmentItemId: 11,
+  },
+  {
+    slug: "zero-tolerance-acknowledgment",
+    title: "Zero Tolerance Behavior Acknowledgment",
+    description: "Behaviors that are never allowed and what happens next.",
+    category: "enrollment",
+    kind: "enrollment-item",
+    enrollmentItemId: 12,
+  },
+  {
     slug: "health-emergency-form",
     title: "Emergency Contact, Health, and Immunization Form",
     description: "Health and emergency contact information form.",
@@ -64,6 +80,14 @@ export const CONTRACT_DOWNLOAD_CATALOG: ContractDownloadEntry[] = [
     category: "enrollment",
     kind: "enrollment-item",
     enrollmentItemId: 6,
+  },
+  {
+    slug: "risky-play-acknowledgment",
+    title: "Risky Play Acknowledgment",
+    description: "Outdoor play risks and how they are managed.",
+    category: "enrollment",
+    kind: "enrollment-item",
+    enrollmentItemId: 13,
   },
   {
     slug: "assumption-of-risk",

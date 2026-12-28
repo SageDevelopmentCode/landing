@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import {
   CheckCircle,
   XCircle,
@@ -32,12 +32,29 @@ import {
   CONTRACT_6_ID,
   CONTRACT_7_ID,
   CONTRACT_8_ID,
+  CONTRACT_9_ID,
+  CONTRACT_10_ID,
+  CONTRACT_11_CHILD_SECTION_ID,
+  CONTRACT_11_ID,
+  CONTRACT_12_ID,
+  TOPICAL_ORIGINAL_SECTION_ID,
+  communityAgreementFor,
+  topicalSectionFor,
 } from "@/app/types/enrollment-signatures";
 import {
   CONTRACT_1_SECTIONS,
   CONTRACT_2_SECTIONS,
   CONTRACT_5_SECTIONS,
 } from "@/app/parent/dashboard/contractContent";
+import {
+  COMMUNITY_AGREEMENT_2026_INTRO,
+  COMMUNITY_AGREEMENT_2026_SECTIONS,
+  COMMUNITY_AGREEMENT_2026_STAFF,
+  COMMUNITY_AGREEMENT_2026_TERM,
+  TOPICAL_POLICY_2026,
+  type AgreementBlock,
+} from "@/app/parent/dashboard/communityAgreement2026";
+import { enrollmentPolicyFor } from "@/app/parent/dashboard/enrollmentPolicies2026";
 import { ENROLLMENT_ITEM_TITLES } from "@/app/lib/enrollment-checklist";
 
 const dancingScript = Dancing_Script({
@@ -215,6 +232,73 @@ export function ReadOnlySignatureBlock({
 
 // ─── Item content components ─────────────────────────────────────────────────
 
+function AgreementBody({ block }: { block: AgreementBlock }) {
+  return (
+    <div className="flex flex-col gap-2 text-sm text-gray-600 font-body">
+      {block.paragraphs.map((p, i) => (
+        <p key={i} className="leading-relaxed">
+          {p}
+        </p>
+      ))}
+      {block.bullets && block.bullets.length > 0 && (
+        <ul className="flex flex-col gap-1.5 mt-1">
+          {block.bullets.map((b, i) => (
+            <li key={i} className="flex gap-2">
+              <span className="text-primary mt-0.5 flex-shrink-0">•</span>
+              <span>{b}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {block.numbered && block.numbered.length > 0 && (
+        <ol className="flex list-decimal flex-col gap-1.5 mt-1 pl-5">
+          {block.numbered.map((b, i) => (
+            <li key={i}>{b}</li>
+          ))}
+        </ol>
+      )}
+      {block.rows && block.rows.length > 0 && (
+        <dl className="flex flex-col gap-1.5 mt-1">
+          {block.rows.map((r) => (
+            <div key={r.label} className="grid grid-cols-2 gap-3">
+              <dt className="font-semibold text-gray-800">{r.label}</dt>
+              <dd>{r.value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {block.afterBullets?.map((p, i) => (
+        <p key={i} className="leading-relaxed mt-1">
+          {p}
+        </p>
+      ))}
+      {block.subsections?.map((sub) => (
+        <div key={sub.title} className="mt-2 flex flex-col gap-1.5">
+          <h4 className="font-bold text-gray-800">{sub.title}</h4>
+          <AgreementBody block={sub} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function AgreementHeading({ children }: { children: string }) {
+  return (
+    <h3 className="text-sm font-bold font-body text-gray-800 mb-3 pb-2 border-b border-gray-100">
+      {children}
+    </h3>
+  );
+}
+
+function UnsignedAgreementBlock({ block }: { block: AgreementBlock }) {
+  return (
+    <div className="flex flex-col">
+      <AgreementHeading>{block.title}</AgreementHeading>
+      <AgreementBody block={block} />
+    </div>
+  );
+}
+
 export function ContractContent({
   contractId,
   signatureMap,
@@ -222,46 +306,84 @@ export function ContractContent({
   contractId: number;
   signatureMap: SignatureMap;
 }) {
-  const sections =
-    contractId === CONTRACT_2_ID ? CONTRACT_2_SECTIONS : CONTRACT_1_SECTIONS;
+  const isCurrentAgreement = contractId === CONTRACT_9_ID;
+  const sections = isCurrentAgreement
+    ? COMMUNITY_AGREEMENT_2026_SECTIONS
+    : contractId === CONTRACT_2_ID
+      ? CONTRACT_2_SECTIONS
+      : CONTRACT_1_SECTIONS;
   return (
     <div className="flex flex-col gap-10">
-      {sections.map((section) => {
-        const sig = signatureMap[`${contractId}-${section.id}`];
-        return (
-          <div key={section.id} className="flex flex-col">
-            <h3 className="text-sm font-bold font-body text-gray-800 mb-3 pb-2 border-b border-gray-100">
-              {section.title}
-            </h3>
-            <div className="flex flex-col gap-2 text-sm text-gray-600 font-body">
-              {section.paragraphs.map((p, i) => (
-                <p key={i} className="leading-relaxed">
-                  {p}
-                </p>
-              ))}
-              {section.bullets && section.bullets.length > 0 && (
-                <ul className="flex flex-col gap-1.5 mt-1">
-                  {section.bullets.map((b, i) => (
-                    <li key={i} className="flex gap-2">
-                      <span className="text-primary mt-0.5 flex-shrink-0">
-                        •
-                      </span>
-                      <span>{b}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {section.afterBullets &&
-                section.afterBullets.map((p, i) => (
-                  <p key={i} className="leading-relaxed mt-1">
-                    {p}
-                  </p>
-                ))}
-            </div>
-            <ReadOnlySignatureBlock sig={sig} />
+      {isCurrentAgreement &&
+        COMMUNITY_AGREEMENT_2026_INTRO.map((block) => (
+          <UnsignedAgreementBlock key={block.title} block={block} />
+        ))}
+      {sections.map((section, i) => (
+        <Fragment key={section.id}>
+          {isCurrentAgreement && i === sections.length - 1 && (
+            <>
+              <UnsignedAgreementBlock block={COMMUNITY_AGREEMENT_2026_STAFF} />
+              <UnsignedAgreementBlock block={COMMUNITY_AGREEMENT_2026_TERM} />
+            </>
+          )}
+          <div className="flex flex-col">
+            <AgreementHeading>{section.title}</AgreementHeading>
+            <AgreementBody block={section} />
+            <ReadOnlySignatureBlock
+              sig={signatureMap[`${contractId}-${section.id}`]}
+            />
           </div>
-        );
-      })}
+        </Fragment>
+      ))}
+    </div>
+  );
+}
+
+/** Anti-Bullying, Zero Tolerance and Risky Play: the policy, then what was signed. */
+export function PolicyContent({
+  contractId,
+  childName,
+  signatureMap,
+}: {
+  contractId: number;
+  childName: string | null;
+  signatureMap: SignatureMap;
+}) {
+  const policy = enrollmentPolicyFor(contractId);
+  if (!policy) return null;
+  const signature = signatureMap[`${contractId}-1`];
+  return (
+    <div className="flex flex-col gap-10">
+      <AgreementBody block={{ title: policy.title, paragraphs: policy.intro }} />
+      {policy.sections.map((block) => (
+        <UnsignedAgreementBlock key={block.title} block={block} />
+      ))}
+      {policy.childPromise && (
+        <div className="flex flex-col">
+          <AgreementHeading>{`${policy.childPromise.title} (optional)`}</AgreementHeading>
+          <AgreementBody block={policy.childPromise} />
+          <ReadOnlySignatureBlock
+            sig={signatureMap[`${contractId}-${CONTRACT_11_CHILD_SECTION_ID}`]}
+          />
+        </div>
+      )}
+      <div className="flex flex-col">
+        <AgreementHeading>{policy.acknowledgment.title}</AgreementHeading>
+        <AgreementBody block={policy.acknowledgment} />
+        <div className="mt-3 flex flex-col gap-3">
+          <ReadOnlyField label="Student name" value={childName} />
+          {policy.question && (
+            <ReadOnlyField label={policy.question.label} value={signature?.response} />
+          )}
+        </div>
+        <ReadOnlySignatureBlock sig={signature} />
+      </div>
+      {policy.sources && (
+        <div className="flex flex-col">
+          <AgreementHeading>Sources</AgreementHeading>
+          <AgreementBody block={{ title: "Sources", paragraphs: policy.sources }} />
+        </div>
+      )}
     </div>
   );
 }
@@ -278,6 +400,7 @@ export function HealthFormContent({
   const dobFormatted =
     [app.dob_month, app.dob_day, app.dob_year].filter(Boolean).join("/") ||
     null;
+  const topicalId = topicalSectionFor(signatureMap);
 
   return (
     <div className="flex flex-col gap-10">
@@ -559,12 +682,20 @@ export function HealthFormContent({
           title="Sunscreen, Lotion, and Topical Products"
         />
         <p className="text-sm text-gray-600 font-body leading-relaxed">
-          Parents may provide sunscreen labeled with the child&apos;s name for
-          individual use only. No shared topical products or other applications
-          will be permitted to ensure allergy safety. By initialing below, you
-          acknowledge this policy.
+          {topicalId === TOPICAL_ORIGINAL_SECTION_ID ? (
+            <>
+              Parents may provide sunscreen labeled with the child&apos;s name for
+              individual use only. No shared topical products or other applications
+              will be permitted to ensure allergy safety. By initialing below, you
+              acknowledge this policy.
+            </>
+          ) : (
+            TOPICAL_POLICY_2026
+          )}
         </p>
-        <ReadOnlySignatureBlock sig={signatureMap[`${CONTRACT_3_ID}-2`]} />
+        <ReadOnlySignatureBlock
+          sig={signatureMap[`${CONTRACT_3_ID}-${topicalId}`]}
+        />
       </div>
 
       {/* Section 10: Consent and Release + Signature 3 */}
@@ -1453,7 +1584,10 @@ export function renderEnrollmentItemContent(props: EnrollmentItemRenderProps) {
       );
     case 2:
       return (
-        <ContractContent contractId={CONTRACT_2_ID} signatureMap={signatureMap} />
+        <ContractContent
+          contractId={communityAgreementFor(signatureMap).contractId}
+          signatureMap={signatureMap}
+        />
       );
     case 3:
       return (
@@ -1500,6 +1634,16 @@ export function renderEnrollmentItemContent(props: EnrollmentItemRenderProps) {
           app={app}
           optionType={healthStatementOptionType}
           religiousExemptionCount={religiousExemptionCount}
+          signatureMap={signatureMap}
+        />
+      );
+    case 11:
+    case 12:
+    case 13:
+      return (
+        <PolicyContent
+          contractId={{ 11: CONTRACT_10_ID, 12: CONTRACT_11_ID, 13: CONTRACT_12_ID }[itemId]}
+          childName={app.child_legal_name}
           signatureMap={signatureMap}
         />
       );

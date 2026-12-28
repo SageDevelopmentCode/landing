@@ -1,8 +1,6 @@
 import {
   CONTRACT_1_ID,
   CONTRACT_1_TOTAL_SECTIONS,
-  CONTRACT_2_ID,
-  CONTRACT_2_TOTAL_SECTIONS,
   CONTRACT_3_ID,
   CONTRACT_3_TOTAL_SECTIONS,
   CONTRACT_4_ID,
@@ -15,7 +13,18 @@ import {
   CONTRACT_7_TOTAL_SECTIONS,
   CONTRACT_8_ID,
   CONTRACT_8_TOTAL_SECTIONS,
+  CONTRACT_9_ID,
+  CONTRACT_9_TOTAL_SECTIONS,
+  CONTRACT_10_ID,
+  CONTRACT_10_TOTAL_SECTIONS,
+  CONTRACT_11_ID,
+  CONTRACT_11_TOTAL_SECTIONS,
+  CONTRACT_12_ID,
+  CONTRACT_12_TOTAL_SECTIONS,
+  contractVersionFor,
   isContractComplete,
+  isOptionalNewPolicy,
+  isStepRequired,
 } from '@/app/types/enrollment-signatures'
 import type { SignatureMap } from '@/app/types/enrollment-signatures'
 
@@ -45,8 +54,26 @@ export const ENROLLMENT_CHECKLIST_ITEMS: EnrollmentChecklistItemMeta[] = [
     subtitle: 'Review and sign the community agreement',
     required: true,
     isContract: true,
-    contractId: CONTRACT_2_ID,
-    contractSections: CONTRACT_2_TOTAL_SECTIONS,
+    contractId: CONTRACT_9_ID,
+    contractSections: CONTRACT_9_TOTAL_SECTIONS,
+  },
+  {
+    id: 11,
+    title: 'Anti-Bullying and Behavior Escalation Policy',
+    subtitle: 'Review and sign the anti-bullying policy',
+    required: true,
+    isContract: true,
+    contractId: CONTRACT_10_ID,
+    contractSections: CONTRACT_10_TOTAL_SECTIONS,
+  },
+  {
+    id: 12,
+    title: 'Zero Tolerance Behavior Acknowledgment',
+    subtitle: 'Read with your child, then sign',
+    required: true,
+    isContract: true,
+    contractId: CONTRACT_11_ID,
+    contractSections: CONTRACT_11_TOTAL_SECTIONS,
   },
   {
     id: 3,
@@ -92,6 +119,15 @@ export const ENROLLMENT_CHECKLIST_ITEMS: EnrollmentChecklistItemMeta[] = [
     contractSections: CONTRACT_5_TOTAL_SECTIONS,
   },
   {
+    id: 13,
+    title: 'Risky Play Acknowledgment',
+    subtitle: 'Review and sign the risky play form',
+    required: true,
+    isContract: true,
+    contractId: CONTRACT_12_ID,
+    contractSections: CONTRACT_12_TOTAL_SECTIONS,
+  },
+  {
     id: 7,
     title: 'Assumption of Risk and Liability Release',
     subtitle: 'Review and sign the liability release',
@@ -118,7 +154,10 @@ export const ENROLLMENT_CHECKLIST_ITEMS: EnrollmentChecklistItemMeta[] = [
   },
 ]
 
-export const ENROLLMENT_CHECKLIST_TOTAL_COUNT = ENROLLMENT_CHECKLIST_ITEMS.length
+/** Steps that must be done before this child is enrolled. */
+export function requiredItemsFor(signatureMap: SignatureMap): EnrollmentChecklistItemMeta[] {
+  return ENROLLMENT_CHECKLIST_ITEMS.filter((i) => isStepRequired(i, signatureMap))
+}
 
 export const ENROLLMENT_ITEM_TITLES: Record<number, string> = Object.fromEntries(
   ENROLLMENT_CHECKLIST_ITEMS.map((item) => [item.id, item.title])
@@ -133,7 +172,8 @@ export function isChecklistItemComplete(
   if (item.id === 5) return immunizationFileCount > 0
   if (item.id === 9) return registrationFeePaid
   if (item.contractId && item.contractSections) {
-    return isContractComplete(signatureMap, item.contractId, item.contractSections)
+    const version = contractVersionFor(signatureMap, item.contractId, item.contractSections)
+    return isContractComplete(signatureMap, version.contractId, version.totalSections)
   }
   return false
 }
@@ -143,8 +183,7 @@ export function computeIsEnrollmentComplete(
   immunizationFileCount: number,
   registrationFeePaid: boolean
 ): boolean {
-  const requiredItems = ENROLLMENT_CHECKLIST_ITEMS.filter((i) => i.required)
-  return requiredItems.every((item) =>
+  return requiredItemsFor(signatureMap).every((item) =>
     isChecklistItemComplete(item, signatureMap, immunizationFileCount, registrationFeePaid)
   )
 }
@@ -156,6 +195,9 @@ export function getChecklistCompletionStatus(
 ) {
   const items = ENROLLMENT_CHECKLIST_ITEMS.map((item) => ({
     ...item,
+    required: isStepRequired(item, signatureMap),
+    /** Policies an existing family may sign are listed, but don't count toward the total. */
+    counted: !isOptionalNewPolicy(item.contractId, signatureMap),
     complete: isChecklistItemComplete(
       item,
       signatureMap,
@@ -163,11 +205,12 @@ export function getChecklistCompletionStatus(
       registrationFeePaid
     ),
   }))
-  const completedCount = items.filter((i) => i.complete).length
+  const counted = items.filter((i) => i.counted)
+  const completedCount = counted.filter((i) => i.complete).length
   return {
     items,
     completedCount,
-    totalCount: ENROLLMENT_CHECKLIST_TOTAL_COUNT,
+    totalCount: counted.length,
     isEnrollmentComplete: computeIsEnrollmentComplete(
       signatureMap,
       immunizationFileCount,

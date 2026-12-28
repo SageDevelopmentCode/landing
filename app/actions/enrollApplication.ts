@@ -5,8 +5,6 @@ import { resolveActingParentId } from '@/app/lib/parent-access'
 import {
   CONTRACT_1_ID,
   CONTRACT_1_TOTAL_SECTIONS,
-  CONTRACT_2_ID,
-  CONTRACT_2_TOTAL_SECTIONS,
   CONTRACT_3_ID,
   CONTRACT_3_TOTAL_SECTIONS,
   CONTRACT_5_ID,
@@ -15,16 +13,31 @@ import {
   CONTRACT_6_TOTAL_SECTIONS,
   CONTRACT_8_ID,
   CONTRACT_8_TOTAL_SECTIONS,
+  CONTRACT_9_ID,
+  CONTRACT_9_TOTAL_SECTIONS,
+  CONTRACT_10_ID,
+  CONTRACT_10_TOTAL_SECTIONS,
+  CONTRACT_11_ID,
+  CONTRACT_11_TOTAL_SECTIONS,
+  CONTRACT_12_ID,
+  CONTRACT_12_TOTAL_SECTIONS,
+  contractVersionFor,
+  isContractComplete,
+  isStepRequired,
 } from '@/app/types/enrollment-signatures'
 
 /** Contracts that must be fully signed before a parent can self-enroll (same as the checklist's required rows). */
 const REQUIRED_CONTRACTS: [number, number][] = [
   [CONTRACT_1_ID, CONTRACT_1_TOTAL_SECTIONS],
-  [CONTRACT_2_ID, CONTRACT_2_TOTAL_SECTIONS],
+  [CONTRACT_9_ID, CONTRACT_9_TOTAL_SECTIONS], // or the original Community Agreement, if already signed
   [CONTRACT_3_ID, CONTRACT_3_TOTAL_SECTIONS],
   [CONTRACT_8_ID, CONTRACT_8_TOTAL_SECTIONS],
   [CONTRACT_5_ID, CONTRACT_5_TOTAL_SECTIONS],
   [CONTRACT_6_ID, CONTRACT_6_TOTAL_SECTIONS],
+  // Not needed from families who signed the original Community Agreement.
+  [CONTRACT_10_ID, CONTRACT_10_TOTAL_SECTIONS],
+  [CONTRACT_11_ID, CONTRACT_11_TOTAL_SECTIONS],
+  [CONTRACT_12_ID, CONTRACT_12_TOTAL_SECTIONS],
 ]
 
 /**
@@ -95,9 +108,10 @@ async function isChecklistComplete(parentId: string, studentId: string, feePaid:
   const immunizationCount = (files ?? []).filter((f) => f.name !== '.emptyFolderPlaceholder').length
   if (immunizationCount === 0) return false
 
-  const signed = new Set((sigs ?? []).map((s) => `${s.contract_id}-${s.section_id}`))
+  const signed = Object.fromEntries((sigs ?? []).map((s) => [`${s.contract_id}-${s.section_id}`, true]))
   return REQUIRED_CONTRACTS.every(([contractId, total]) => {
-    for (let i = 1; i <= total; i++) if (!signed.has(`${contractId}-${i}`)) return false
-    return true
+    if (!isStepRequired({ required: true, contractId }, signed)) return true
+    const version = contractVersionFor(signed, contractId, total)
+    return isContractComplete(signed, version.contractId, version.totalSections)
   })
 }
